@@ -1,0 +1,151 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "first-circuit",
+ "title": "Your first circuit",
+ "difficulty": 1,
+ "summary": "A switch, an LED and a wire: how signals travel.",
+ "start": {
+  "circuit": {
+   "name": "First circuit",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 12,
+     "y": 2,
+     "label": "Y"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2
+ ],
+ "steps": [
+  {
+   "title": "Signals",
+   "text": "In a digital circuit every wire carries a signal that is either 0 (off) or 1 (on).\n\nOn the left is a switch called A, on the right an LED called Y. The switch sends a signal out of its pin on the right; the LED lights up when the signal on its pin is 1."
+  },
+  {
+   "title": "Draw a wire",
+   "text": "Press on the small dot on the right side of switch A (its output pin), drag to the dot on the left side of LED Y and let go. That is a wire.",
+   "hints": [
+    "The pins are the small dots on the edges of the parts.",
+    "Start the drag exactly on the switch's pin; a ring appears around a pin when the mouse is over it.",
+    "Drag from the right edge of A to the left edge of Y."
+   ],
+   "check": {
+    "type": "connected",
+    "from": {
+     "label": "A"
+    },
+    "to": {
+     "label": "Y"
+    }
+   },
+   "solution": {
+    "circuit": {
+     "name": "First circuit",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 12,
+       "y": 2,
+       "label": "Y"
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Flip the switch",
+   "text": "Click the switch to turn it on and off. The wire turns bright green when it carries a 1 and dark green when it carries a 0, and the LED follows.\n\nPress Check when Y lights up exactly when A is on.",
+   "hints": [
+    "Click on the switch itself, not on its pin.",
+    "The LED should simply copy the switch."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A"
+    ],
+    "outputs": [
+     "Y"
+    ],
+    "rows": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "First circuit",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 12,
+       "y": 2,
+       "label": "Y"
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

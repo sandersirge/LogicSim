@@ -1,0 +1,52 @@
+{
+ "format": "logicsim-course",
+ "version": 1,
+ "topics": [
+  {
+   "id": "signals",
+   "title": "Signals and gates",
+   "description": "Switches and LEDs; AND, OR and NOT; wires, branches and the unknown value X.",
+   "lessons": [
+    "first-circuit",
+    "and-gate",
+    "or-not"
+   ]
+  },
+  {
+   "id": "combining",
+   "title": "Combining gates",
+   "description": "NAND and NOR, building every gate from NAND, XOR, truth tables and De Morgan's laws.",
+   "lessons": []
+  },
+  {
+   "id": "numbers",
+   "title": "Numbers and buses",
+   "description": "Binary and hexadecimal, multi-bit wires, splitters, tunnels, decoders and displays.",
+   "lessons": []
+  },
+  {
+   "id": "arithmetic",
+   "title": "Arithmetic",
+   "description": "Adders, subtraction with two's complement, comparing numbers and an ALU.",
+   "lessons": []
+  },
+  {
+   "id": "memory",
+   "title": "Memory",
+   "description": "Latches, flip-flops, registers, counters and shift registers.",
+   "lessons": []
+  },
+  {
+   "id": "state",
+   "title": "Clocks and state machines",
+   "description": "Timing, state machines, a traffic light and a sequence detector.",
+   "lessons": []
+  },
+  {
+   "id": "computers",
+   "title": "Memory and computers",
+   "description": "RAM and ROM, a register file, a program counter and a tiny CPU.",
+   "lessons": []
+  }
+ ]
+}

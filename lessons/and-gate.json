@@ -1,0 +1,198 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "and-gate",
+ "title": "The AND gate",
+ "difficulty": 1,
+ "summary": "An output that is 1 only when both inputs are 1.",
+ "start": {
+  "circuit": {
+   "name": "AND gate",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 16,
+     "y": 4,
+     "label": "Y"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Place an AND gate",
+   "text": "A gate computes an output from its inputs. The AND gate's output is 1 only when all of its inputs are 1.\n\nClick AND in the toolbox on the left, then click on the grid between the switches and the LED.",
+   "hints": [
+    "The toolbox is the list of parts on the left; AND is the first button under Gates.",
+    "After clicking AND in the toolbox, click once on the grid to put it down."
+   ],
+   "check": {
+    "type": "has",
+    "kind": "and"
+   },
+   "solution": {
+    "circuit": {
+     "name": "AND gate",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "and",
+       "x": 9,
+       "y": 3
+      }
+     ],
+     "wires": []
+    }
+   }
+  },
+  {
+   "title": "Wire it up",
+   "text": "Wire switch A and switch B to the two inputs on the left of the gate, and the gate's output on the right to LED Y. Then try all four combinations of the switches.\n\n| A | B | Y |\n|---|---|---|\n| 0 | 0 | 0 |\n| 0 | 1 | 0 |\n| 1 | 0 | 0 |\n| 1 | 1 | 1 |",
+   "hints": [
+    "The gate has two input pins on its left side and one output pin on its right.",
+    "Three wires: A to the top input, B to the bottom input, the output to Y.",
+    "Y should light up only when both switches are on."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Y"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "AND gate",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "and",
+       "x": 9,
+       "y": 3
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        4,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

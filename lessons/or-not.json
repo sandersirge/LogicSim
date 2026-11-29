@@ -1,0 +1,348 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "or-not",
+ "title": "OR and NOT",
+ "difficulty": 1,
+ "summary": "An output that is 1 when any input is 1, and one that turns a signal around.",
+ "start": {
+  "circuit": {
+   "name": "OR and NOT",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 16,
+     "y": 4,
+     "label": "Y"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 16,
+     "y": 10,
+     "label": "Z",
+     "props": {
+      "color": "#40a0ff"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "The OR gate",
+   "text": "The OR gate's output is 1 when at least one of its inputs is 1.\n\nPlace an OR gate, wire A and B to its inputs and its output to LED Y.",
+   "hints": [
+    "OR is next to AND in the toolbox.",
+    "Y should be off only when both switches are off."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Y"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "OR and NOT",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 16,
+       "y": 10,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 5,
+       "type": "or",
+       "x": 9,
+       "y": 3
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "The NOT gate",
+   "text": "The NOT gate has one input and turns it around: 0 becomes 1 and 1 becomes 0.\n\nPlace a NOT gate and make the blue LED Z show the opposite of switch A. Switch A can drive both gates: draw a second wire from its pin, or drag a branch off the wire it already has.",
+   "hints": [
+    "NOT is under Gates in the toolbox; it is the small triangle with a circle at its tip.",
+    "One output can feed many inputs: start another wire at A's pin.",
+    "Z is on when A is off."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A"
+      ],
+      "outputs": [
+       "Z"
+      ],
+      "rows": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     },
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A",
+       "B"
+      ],
+      "outputs": [
+       "Y"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1
+       ],
+       [
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "OR and NOT",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 16,
+       "y": 10,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 5,
+       "type": "or",
+       "x": 9,
+       "y": 3
+      },
+      {
+       "id": 6,
+       "type": "not",
+       "x": 9,
+       "y": 10
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in"
+       ],
+       "bends": [
+        [
+         5,
+         3
+        ],
+        [
+         5,
+         11
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

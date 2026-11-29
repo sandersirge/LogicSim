@@ -18,7 +18,22 @@ rounds are done: **v1.0.0 is released**. Next is milestone 7, the learning mode 
 
 ## Next: Milestone 7
 
-The logo also goes on the start screen of the learning mode.
+Built in this order:
+
+1. **Lesson engine (done).** `inc/core/lesson.hpp`: lesson files (start circuit, locked parts,
+   steps with text, hints, a check and a solution), checks (`has`, `connected`, `truth_table`,
+   `sequence`, `all`) with messages that say what is wrong ("A=1, B=1: Y should be 0 but is 1"),
+   `lessons/course.json` with the seven topics. `inc/core/progress.hpp`: steps done, hints used
+   and finished lessons per lesson, fractions for the progress bars, saved atomically as
+   `progress.json` in the settings folder. Three seed lessons in topic 1 (first circuit, AND,
+   OR and NOT). `lessons_test` runs every lesson's solutions through its checks and makes sure
+   the start circuit does not pass already.
+2. **Learn window:** topics and lessons with difficulty dots, progress bars, ticks in green
+   circles; the logo on its start screen. Ship `lessons/` next to the program like `examples/`
+   (build folder, the three package formats, the macOS bundle, the AppImage).
+3. **Lesson panel:** step text, Check, hints, "Show me"; locked parts cannot be moved or deleted.
+4. **App tour.**
+5. **Lessons** for topics 1–6 (topic 7 with milestone 8).
 
 ## Milestone 7 (v1.1): learning mode
 

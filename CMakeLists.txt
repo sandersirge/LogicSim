@@ -194,7 +194,8 @@ if(BUILD_TESTING)
         add_executable(${name} ${source})
         target_link_libraries(${name} PRIVATE logicsim_core)
         target_compile_definitions(${name} PRIVATE
-            LOGICSIM_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples")
+            LOGICSIM_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples"
+            LOGICSIM_LESSONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/lessons")
         logicsim_warnings(${name})
         add_test(NAME ${name} COMMAND ${name})
     endforeach()
