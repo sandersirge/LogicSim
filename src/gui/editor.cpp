@@ -41,6 +41,7 @@ Editor::Editor() {
 // ----------------------------------------------------------------------------------- Document
 
 void Editor::newDocument() {
+	locked_.clear();
 	doc_ = {};
 	doc_.main.name = "Untitled";
 	path_.clear();
@@ -73,6 +74,7 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
 }
 
 void Editor::load(logic::Document document, const std::string& name) {
+	locked_.clear();
 	doc_ = std::move(document);
 	doc_.main.name = name;
 	loadWarnings.clear();
@@ -88,6 +90,23 @@ void Editor::load(logic::Document document, const std::string& name) {
 	parkedCameras_.clear();
 	rebuild(Restart::PowerOn);
 	fitView();
+}
+
+void Editor::replaceDocument(logic::Document document) {
+	endGesture(false);
+	if (mode_ == Mode::Placing) {
+		mode_ = Mode::Idle;
+	}
+	if (!editPath_.empty()) {
+		leaveTo(0);
+	}
+	pushUndo(doc_);
+	std::string name = doc_.main.name;
+	doc_ = std::move(document);
+	doc_.main.name = name;
+	selected_.clear();
+	selectedWire_ = -1;
+	rebuild(Restart::PowerOn);
 }
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
@@ -190,6 +209,7 @@ int Editor::overlapAt(ImVec2 world) const {
 }
 
 void Editor::rebuild(Restart restart, bool settle) {
+	revision_++;
 	compiled_ = logic::compile(current(), doc_.library);
 	logic::Simulator next(compiled_.netlist);
 	if (restart == Restart::Continue) {
@@ -432,7 +452,9 @@ void Editor::deleteSelection() {
 		current().wires.erase(current().wires.begin() + selectedWire_);
 	}
 	for (int id : selected_) {
-		current().remove(id);
+		if (!isLocked(id)) {
+			current().remove(id);
+		}
 	}
 	selected_.clear();
 	selectedWire_ = -1;
@@ -449,14 +471,14 @@ void Editor::rotateSelection() {
 	}
 	bool turnable = std::ranges::any_of(selected_, [&](int id) {
 		const Component* c = current().find(id);
-		return c != nullptr && c->kind != Kind::Text;
+		return c != nullptr && c->kind != Kind::Text && !isLocked(id);
 	});
 	if (!turnable) {
 		return;
 	}
 	beginChange();
 	for (int id : selected_) {
-		if (Component* c = current().find(id); c != nullptr && c->kind != Kind::Text) {
+		if (Component* c = current().find(id); c != nullptr && c->kind != Kind::Text && !isLocked(id)) {
 			c->rotation = (c->rotation + 1) & 3;
 		}
 	}
@@ -786,14 +808,15 @@ void Editor::mouseMoved(ImVec2 screen) {
 		if (dx == 0 && dy == 0) {
 			break;
 		}
+		auto moves = [&](int id) { return selected_.contains(id) && !isLocked(id); };
 		for (int id : selected_) {
-			if (Component* c = current().find(id)) {
+			if (Component* c = current().find(id); c != nullptr && moves(id)) {
 				c->pos.x += dx;
 				c->pos.y += dy;
 			}
 		}
 		for (Wire& w : current().wires) {
-			if (selected_.contains(w.from.component) && selected_.contains(w.to.component)) {
+			if (moves(w.from.component) && moves(w.to.component)) {
 				for (Point& b : w.bends) {
 					b.x += dx;
 					b.y += dy;
@@ -1326,6 +1349,15 @@ void Editor::propertiesPanel() {
 	const logic::KindInfo& kind = logic::info(c->kind);
 	ImGui::Text("%s", c->kind == Kind::Chip ? c->props.chip.c_str() : std::string(kind.name).c_str());
 	ImGui::TextDisabled("%s", std::string(kind.tooltip).c_str());
+	if (isLocked(c->id)) {
+		if (!c->label.empty()) {
+			ImGui::Text("Label: %s", c->label.c_str());
+		}
+		ImGui::Spacing();
+		ImGui::TextWrapped("Part of the lesson: it works (click it if it is a switch) but cannot be moved, "
+		                   "changed or deleted.");
+		return;
+	}
 	if (c->kind == Kind::Chip) {
 		const logic::ChipDef* def = doc_.library.find(c->props.chip);
 		if (def != nullptr && !def->description.empty()) {

@@ -113,7 +113,10 @@ register file and RAM.
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder
 (`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). The first
-lessons are there; the step-by-step lesson panel with checks and hints comes next.
+lessons are there. A lesson opens in a panel on the right: each step explains something and asks you to
+build or change part of the circuit; **Check** tests it (and says what is still wrong), up to three
+hints get more specific, and **Show me** puts the answer on the canvas (Ctrl+Z takes it back). A step
+you finish is noticed by itself; the parts the lesson gives you are locked in place.
 
 `logicsim circuit.json --screenshot out.png --ticks 50` saves a picture after 50 ticks and quits;
 `logicsim --help` lists the options. Help > About shows the version.

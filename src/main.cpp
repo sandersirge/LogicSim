@@ -84,6 +84,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --ticks N               run the simulation for N ticks first
   --about                 show the About dialog
   --learn                 show the Learn window
+  --lesson ID             open a lesson (where the saved progress says)
 )";
 
 } // namespace
@@ -106,7 +107,7 @@ int main(int argc, char* argv[]) {
 			options.about = true;
 		} else if (arg == "--learn") {
 			options.learn = true;
-		} else if (arg == "--screenshot" || arg == "--ticks") {
+		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson") {
 			if (i + 1 >= argc) {
 				useParentConsole();
 				std::cerr << "logicsim: " << arg << " needs a value\n\n" << USAGE;
@@ -114,6 +115,8 @@ int main(int argc, char* argv[]) {
 			}
 			if (arg == "--screenshot") {
 				options.screenshot = argv[++i];
+			} else if (arg == "--lesson") {
+				options.lesson = argv[++i];
 			} else {
 				options.ticks = static_cast<logic::Tick>(std::atoll(argv[++i]));
 			}

@@ -28,6 +28,7 @@ namespace {
 constexpr float TOOLBAR_HEIGHT = 46.f;
 constexpr float TOOLBOX_WIDTH = 232.f;
 constexpr float PROPERTIES_WIDTH = 290.f;
+constexpr float LESSON_WIDTH = 380.f; // the right-hand panel with a lesson in it
 constexpr float STATUS_HEIGHT = 30.f;
 
 constexpr ImGuiWindowFlags PANEL_FLAGS =
@@ -189,15 +190,54 @@ void App::showMessage(std::string text) {
 	messageOpen_ = true;
 }
 
-void App::startLesson(const std::string& id) {
-	guarded([this, id] {
+void App::startLesson(const std::string& id, bool ask) {
+	auto start = [this, id] {
 		const logic::Lesson* lesson = learn_->course().find(id);
 		if (lesson == nullptr) {
 			return;
 		}
-		editor_.load(lesson->start, lesson->title);
-		lessonId_ = id;
-	});
+		int step = LessonPanel::resumeStep(*lesson, learn_->progress().of(id));
+		editor_.load(LessonPanel::resumeCircuit(*lesson, step), lesson->title);
+		editor_.setLocked({lesson->locked.begin(), lesson->locked.end()});
+		lesson_.emplace(*lesson, step);
+	};
+	if (ask) {
+		guarded(start);
+	} else {
+		start();
+	}
+}
+
+void App::lessonAction(LessonPanel::Action action) {
+	switch (action) {
+	case LessonPanel::Action::ShowSolution:
+		if (const logic::Document* solution = lesson_->solution()) {
+			editor_.replaceDocument(*solution);
+		}
+		break;
+	case LessonPanel::Action::StartOver: {
+		const logic::Lesson& lesson = lesson_->lesson();
+		editor_.replaceDocument(lesson.start);
+		lesson_.emplace(lesson, 0);
+		break;
+	}
+	case LessonPanel::Action::NextLesson:
+		startLesson(lesson_->nextLesson(), false);
+		break;
+	case LessonPanel::Action::OpenCourse:
+		learn_->open();
+		break;
+	case LessonPanel::Action::Close:
+		lesson_.reset();
+		editor_.setLocked({});
+		break;
+	case LessonPanel::Action::None:
+		break;
+	}
+}
+
+float App::rightWidth() const {
+	return lesson_ ? LESSON_WIDTH : PROPERTIES_WIDTH;
 }
 
 void App::openFile(const std::filesystem::path& path) {
@@ -206,7 +246,7 @@ void App::openFile(const std::filesystem::path& path) {
 		showMessage(error);
 		return;
 	}
-	lessonId_.clear();
+	lesson_.reset();
 	dialogDir_ = path.parent_path();
 	if (!editor_.loadWarnings.empty()) {
 		std::string text = "Some parts of the file were skipped:\n";
@@ -539,7 +579,7 @@ void App::menuBar() {
 		if (ImGui::MenuItem("New", "Ctrl+N")) {
 			guarded([this] {
 				editor_.newDocument();
-				lessonId_.clear();
+				lesson_.reset();
 			});
 		}
 		if (ImGui::MenuItem("Open...", "Ctrl+O")) {
@@ -868,9 +908,19 @@ void App::toolbox(float y, float height) {
 }
 
 void App::properties(float y, float height) {
-	float x = static_cast<float>(window_.getSize().x) - PROPERTIES_WIDTH;
-	place(x, y, PROPERTIES_WIDTH, height);
+	float x = static_cast<float>(window_.getSize().x) - rightWidth();
+	place(x, y, rightWidth(), height);
 	ImGui::Begin("Properties", nullptr, PANEL_FLAGS);
+	if (lesson_) {
+		// The lesson on top (most of the height), the properties under it
+		ImGui::BeginChild("lesson", {0.f, std::floor(height * 0.64f)}, ImGuiChildFlags_None);
+		LessonPanel::Action action = lesson_->draw(editor_.document(), *learn_);
+		ImGui::EndChild();
+		ImGui::Separator();
+		if (action != LessonPanel::Action::None) {
+			lessonAction(action);
+		}
+	}
 	ImGui::TextDisabled("PROPERTIES");
 	ImGui::Separator();
 	editor_.propertiesPanel();
@@ -909,9 +959,11 @@ void App::statusBar() {
 	ImGui::TextDisabled("%s  |  %zu parts, %zu nets  |  %zu events/s",
 	                    editor_.running() ? "Running" : "Paused", netlist.prims.size(), netlist.nets.size(),
 	                    editor_.eventsPerSecond());
-	if (const logic::Lesson* lesson = lessonId_.empty() ? nullptr : learn_->course().find(lessonId_)) {
+	if (lesson_) {
 		ImGui::SameLine();
-		ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "  |  Lesson: %s", lesson->title.c_str());
+		ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "  |  Lesson: %s, step %d of %zu",
+		                   lesson_->lesson().title.c_str(), lesson_->step() + 1,
+		                   lesson_->lesson().steps.size());
 	}
 	std::string hover = editor_.hoverText();
 	if (!hover.empty()) {
@@ -936,7 +988,7 @@ bool App::appKey(const sf::Event::KeyPressed& key) {
 	case Key::N:
 		guarded([this] {
 			editor_.newDocument();
-			lessonId_.clear();
+			lesson_.reset();
 		});
 		return true;
 	case Key::O:
@@ -973,6 +1025,13 @@ int App::run(const Options& options) {
 	aboutOpen_ = options.about;
 	if (options.learn) {
 		learn_->open();
+	}
+	if (!options.lesson.empty()) {
+		if (learn_->course().find(options.lesson) == nullptr) {
+			return 2;
+		}
+		startLesson(options.lesson, false);
+		fitPending = true;
 	}
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
@@ -1043,7 +1102,10 @@ int App::run(const Options& options) {
 			startLesson(lesson);
 		}
 
-		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - PROPERTIES_WIDTH, size.y - STATUS_HEIGHT});
+		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), size.y - STATUS_HEIGHT});
+		if (lesson_) {
+			lesson_->update(editor_.document(), editor_.revision(), *learn_);
+		}
 		breadcrumbs({TOOLBOX_WIDTH + 10.f, panelsTop + 8.f});
 		if (fitPending && frames >= 1) {
 			editor_.fitView();

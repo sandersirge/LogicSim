@@ -2,6 +2,8 @@
 // delete, rotate, copy and paste. No window is opened.
 #include "check.hpp"
 #include "gui/editor.hpp"
+#include "gui/learn.hpp"
+#include "gui/lesson_panel.hpp"
 
 #include <filesystem>
 #include <format>
@@ -380,6 +382,63 @@ int main() {
 		check(lesson.circuit().name == "Your first circuit" && lesson.circuit().components.size() == 1,
 		      "it shows the start circuit under the lesson's name");
 		check(!lesson.canUndo(), "and there is nothing to undo");
+	}
+
+	// A lesson: locked parts, steps noticed when done, progress saved, Show me / Start over undoable
+	{
+		std::filesystem::path folder = std::filesystem::temp_directory_path() / "logicsim-lesson-test";
+		std::filesystem::remove_all(folder);
+		gui::Learn learn(LOGICSIM_LESSONS_DIR, folder / "progress.json");
+		const logic::Lesson* lesson = learn.course().find("and-gate");
+		if (check(lesson != nullptr, "the AND lesson is there")) {
+			gui::Editor l;
+			l.setRunning(false);
+			l.load(lesson->start, lesson->title);
+			l.setLocked({lesson->locked.begin(), lesson->locked.end()});
+			gui::LessonPanel panel(*lesson, 0);
+			panel.update(l.document(), l.revision(), learn);
+			check(learn.progress().of("and-gate").steps == 0, "step 1 is not done at the start");
+
+			// Locked parts: not deleted, not moved, not turned
+			Point aPos = l.circuit().find(1)->pos;
+			l.selectAll();
+			l.keyPressed(key(sf::Keyboard::Key::R));
+			l.keyPressed(key(sf::Keyboard::Key::Delete));
+			check(l.circuit().components.size() == 3 && l.circuit().find(1)->rotation == 0,
+			      "locked parts are neither deleted nor turned");
+			drag(l, static_cast<float>(aPos.x) + 0.6f, static_cast<float>(aPos.y) + 0.5f,
+			     static_cast<float>(aPos.x) + 4.6f, static_cast<float>(aPos.y) + 4.5f);
+			check(l.circuit().find(1)->pos == aPos, "a locked switch does not move");
+
+			// Placing the AND gate finishes step 1 by itself, and the progress file has it
+			l.startPlacing(Kind::And);
+			click(l, 11, 5);
+			panel.update(l.document(), l.revision(), learn);
+			check(learn.progress().of("and-gate").steps == 1, "placing the gate finishes step 1");
+			check(logic::loadProgressFile(folder / "progress.json").of("and-gate").steps == 1,
+			      "and it is saved");
+
+			// Continuing later starts at step 2 with step 1's solution
+			int resume = gui::LessonPanel::resumeStep(*lesson, learn.progress().of("and-gate"));
+			check(resume == 1 &&
+			          &gui::LessonPanel::resumeCircuit(*lesson, resume) == &*lesson->steps[0].solution,
+			      "a lesson continues where it was left, with the circuit of the step before");
+
+			// Step 2 on its own: Show me puts the answer there; it counts as done, and Ctrl+Z takes it back
+			gui::LessonPanel second(*lesson, 1);
+			size_t wires = l.circuit().wires.size();
+			l.replaceDocument(*lesson->steps[1].solution);
+			check(l.circuit().name == lesson->title && l.circuit().wires.size() == 3,
+			      "Show me shows the answer");
+			second.update(l.document(), l.revision(), learn);
+			check(learn.progress().completed(*lesson), "the last step done completes the lesson");
+			check(gui::LessonPanel::resumeStep(*lesson, learn.progress().of("and-gate")) == 0,
+			      "a finished lesson is looked at again from step 1");
+			l.undo();
+			check(l.circuit().wires.size() == wires, "Ctrl+Z takes the answer back");
+			check(l.isLocked(1) && !l.isLocked(4), "the lesson's parts stay locked");
+		}
+		std::filesystem::remove_all(folder);
 	}
 
 	return test::report("editor_test");

@@ -4,6 +4,7 @@
 // bar at the bottom and the circuit canvas in the middle.
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
+#include "gui/lesson_panel.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Texture.hpp>
@@ -29,6 +30,7 @@ public:
 		logic::Tick ticks = 0;            // simulation ticks before the screenshot
 		bool about = false;               // show Help > About (for screenshots)
 		bool learn = false;               // show the Learn window (for screenshots)
+		std::string lesson;               // start this lesson (where the progress says)
 	};
 	int run(const Options& options);
 
@@ -61,8 +63,12 @@ private:
 	std::filesystem::path examplesDir() const;
 	// A folder shipped with the program ("examples", "lessons"), wherever the install put it
 	std::filesystem::path dataDir(const char* name) const;
-	// Opens a lesson's start circuit (asking first about unsaved changes)
-	void startLesson(const std::string& id);
+	// Opens a lesson where it was left (asking first about unsaved changes, unless `ask` is false:
+	// from one lesson to the next, the lesson's circuit is let go)
+	void startLesson(const std::string& id, bool ask = true);
+	void lessonAction(LessonPanel::Action action);
+	// The right-hand panel is wider while a lesson is open
+	float rightWidth() const;
 	void showMessage(std::string text);
 
 	sf::RenderWindow window_;
@@ -96,7 +102,7 @@ private:
 	bool logoReady_ = false;
 	// The learning mode: the course, progress and the Learn window; the lesson being done
 	std::optional<Learn> learn_;
-	std::string lessonId_;
+	std::optional<LessonPanel> lesson_;
 	// Double clicks on the canvas
 	sf::Clock lastClick_;
 	sf::Vector2i lastClickAt_{-100, -100};

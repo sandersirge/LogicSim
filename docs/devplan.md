@@ -36,7 +36,14 @@ Built in this order:
    asking. Starting a lesson opens its start circuit as a new document (asking about unsaved
    changes) and names it in the status bar. `lessons/` is copied next to the program and into the
    packages (zip, tar.gz, AppImage, macOS bundle); `--learn` for screenshots, also in CI.
-3. **Lesson panel:** step text, Check, hints, "Show me"; locked parts cannot be moved or deleted.
+3. **Lesson panel (done).** `gui/lesson_panel.hpp`: at the top of a wider right-hand panel (the
+   properties under it): the lesson, steps done, the step's text (paragraphs and tables), Back /
+   Check / Next (Finish), what Check found wrong, hints one at a time, then Show me; Start over and
+   Course; a "Lesson complete" screen with the hints used and the next lesson. Steps are checked
+   quietly after every change, so a finished step is noticed by itself. Hints, Show me and finished
+   steps go to the progress file; a lesson continues at its first unfinished step with the circuit
+   of the step before. Locked parts work but cannot be moved, turned, changed or deleted; Show me
+   and Start over are undoable. `--lesson ID` for screenshots, also in CI; `editor_test` covers it.
 4. **App tour.**
 5. **Lessons** for topics 1–6 (topic 7 with milestone 8).
 

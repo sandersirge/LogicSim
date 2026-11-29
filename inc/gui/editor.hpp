@@ -28,6 +28,15 @@ public:
 	bool open(const std::filesystem::path& path, std::string& error);
 	// Shows a document that has no file yet (a lesson's start circuit), unmodified
 	void load(logic::Document document, const std::string& name);
+	// Puts another document in place of this one as one undoable change, keeping its name and file
+	// (a lesson's "Show me" and "Start over")
+	void replaceDocument(logic::Document document);
+	// Parts of the main circuit a lesson gives: they work (switches can be clicked) but cannot be
+	// moved, turned, changed or deleted. Cleared by New, Open and load().
+	void setLocked(std::set<int> ids) { locked_ = std::move(ids); }
+	bool isLocked(int id) const { return editPath_.empty() && locked_.contains(id); }
+	// Goes up by one whenever the circuit is recompiled (lessons check it again then)
+	std::uint64_t revision() const { return revision_; }
 	bool save(const std::filesystem::path& path, std::string& error);
 	const std::filesystem::path& path() const { return path_; }
 	bool modified() const { return modified_; }
@@ -169,6 +178,8 @@ private:
 	std::filesystem::path path_;
 	bool modified_ = false;
 	std::vector<logic::Document> undo_, redo_;
+	std::set<int> locked_;
+	std::uint64_t revision_ = 0;
 	// Editing inside chips: the chip names, and for each level above the simulation and the view
 	// to go back to
 	std::vector<std::string> editPath_;
