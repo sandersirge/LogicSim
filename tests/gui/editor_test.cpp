@@ -370,5 +370,17 @@ int main() {
 		      std::format("{}: no overlapping wires ({})", name, example.overlaps().size()));
 	}
 
+	// A document without a file (a lesson's start circuit): shown unmodified, under its own name
+	{
+		gui::Editor lesson;
+		logic::Document start;
+		start.main.add(Kind::Switch, 2, 2, defaultProps(Kind::Switch), "A");
+		lesson.load(start, "Your first circuit");
+		check(!lesson.modified() && lesson.path().empty(), "a loaded lesson is unmodified and has no file");
+		check(lesson.circuit().name == "Your first circuit" && lesson.circuit().components.size() == 1,
+		      "it shows the start circuit under the lesson's name");
+		check(!lesson.canUndo(), "and there is nothing to undo");
+	}
+
 	return test::report("editor_test");
 }

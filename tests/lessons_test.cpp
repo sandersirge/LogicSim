@@ -271,10 +271,12 @@ void testProgress() {
 
 	Progress p;
 	check(p.fraction(course) == 0.0 && !p.completed(course, course.topics[0]), "nothing done yet");
+	check(p.next(course) == &a && p.completedCount(course) == 0, "the next lesson is the first");
 	p.completeStep(a, 0);
 	check(p.fraction(a) == 0.5 && !p.completed(a), "half of lesson a");
 	p.completeStep(a, 1);
 	check(p.completed(a) && p.fraction(a) == 1.0, "lesson a done");
+	check(p.next(course) == &b && p.completedCount(course) == 1, "then the next one");
 	p.completeStep(b, 2);
 	check(p.of("b").steps == 3, "steps done count from the first");
 	p.completeStep(b, 0);
@@ -301,6 +303,7 @@ void testProgress() {
 	p.completeStep(b, 5);
 	check(saveProgressFile(file, p, error), "second save replaces it: " + error);
 	check(loadProgressFile(file).completed(b), "the saved file has the latest progress");
+	check(p.next(course) == nullptr && p.completedCount(course) == 2, "all done: no next lesson");
 	check(!std::filesystem::exists(file.string() + ".tmp"), "no temporary file left");
 	check(loadProgressFile(folder / "missing.json").lessons.empty(), "a missing file is empty progress");
 	std::filesystem::remove_all(folder);

@@ -65,12 +65,18 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
 		error = result.error;
 		return false;
 	}
-	doc_ = std::move(result.document);
-	if (doc_.main.name.empty()) {
-		doc_.main.name = path.stem().string();
-	}
+	std::string name = result.document.main.name.empty() ? path.stem().string() : result.document.main.name;
+	load(std::move(result.document), name);
 	loadWarnings = std::move(result.warnings);
 	path_ = path;
+	return true;
+}
+
+void Editor::load(logic::Document document, const std::string& name) {
+	doc_ = std::move(document);
+	doc_.main.name = name;
+	loadWarnings.clear();
+	path_.clear();
 	modified_ = false;
 	undo_.clear();
 	redo_.clear();
@@ -82,7 +88,6 @@ bool Editor::open(const std::filesystem::path& path, std::string& error) {
 	parkedCameras_.clear();
 	rebuild(Restart::PowerOn);
 	fitView();
-	return true;
 }
 
 bool Editor::save(const std::filesystem::path& path, std::string& error) {

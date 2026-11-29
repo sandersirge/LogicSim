@@ -3,6 +3,7 @@
 // The window: menu bar, simulation toolbar, toolbox on the left, properties on the right, status
 // bar at the bottom and the circuit canvas in the middle.
 #include "gui/editor.hpp"
+#include "gui/learn.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Texture.hpp>
@@ -27,6 +28,7 @@ public:
 		std::filesystem::path screenshot; // save a picture and quit
 		logic::Tick ticks = 0;            // simulation ticks before the screenshot
 		bool about = false;               // show Help > About (for screenshots)
+		bool learn = false;               // show the Learn window (for screenshots)
 	};
 	int run(const Options& options);
 
@@ -57,6 +59,10 @@ private:
 	void importChips(const std::filesystem::path& path);
 	void showFileDialog(FileTask task);
 	std::filesystem::path examplesDir() const;
+	// A folder shipped with the program ("examples", "lessons"), wherever the install put it
+	std::filesystem::path dataDir(const char* name) const;
+	// Opens a lesson's start circuit (asking first about unsaved changes)
+	void startLesson(const std::string& id);
 	void showMessage(std::string text);
 
 	sf::RenderWindow window_;
@@ -88,6 +94,9 @@ private:
 	bool aboutOpen_ = false;
 	sf::Texture logo_;
 	bool logoReady_ = false;
+	// The learning mode: the course, progress and the Learn window; the lesson being done
+	std::optional<Learn> learn_;
+	std::string lessonId_;
 	// Double clicks on the canvas
 	sf::Clock lastClick_;
 	sf::Vector2i lastClickAt_{-100, -100};

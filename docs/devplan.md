@@ -28,9 +28,14 @@ Built in this order:
    `progress.json` in the settings folder. Three seed lessons in topic 1 (first circuit, AND,
    OR and NOT). `lessons_test` runs every lesson's solutions through its checks and makes sure
    the start circuit does not pass already.
-2. **Learn window:** topics and lessons with difficulty dots, progress bars, ticks in green
-   circles; the logo on its start screen. Ship `lessons/` next to the program like `examples/`
-   (build folder, the three package formats, the macOS bundle, the AppImage).
+2. **Learn window (done).** `gui/learn.hpp`: the Learn button in the toolbar, Help > Learn and
+   F1 open it; the logo, overall progress bar and a Continue / Start the course button for the next
+   unfinished lesson; topics (the one with the next lesson open) with a status mark and progress
+   bar, "Coming soon" for empty ones; lessons with a tick in a green circle (or a ring filling up),
+   difficulty dots, summary, progress bar and Start / Continue / Review; Reset progress after
+   asking. Starting a lesson opens its start circuit as a new document (asking about unsaved
+   changes) and names it in the status bar. `lessons/` is copied next to the program and into the
+   packages (zip, tar.gz, AppImage, macOS bundle); `--learn` for screenshots, also in CI.
 3. **Lesson panel:** step text, Check, hints, "Show me"; locked parts cannot be moved or deleted.
 4. **App tour.**
 5. **Lessons** for topics 1–6 (topic 7 with milestone 8).

@@ -83,6 +83,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --screenshot FILE       save a PNG of the window with the circuit to FILE
   --ticks N               run the simulation for N ticks first
   --about                 show the About dialog
+  --learn                 show the Learn window
 )";
 
 } // namespace
@@ -103,6 +104,8 @@ int main(int argc, char* argv[]) {
 		}
 		if (arg == "--about") {
 			options.about = true;
+		} else if (arg == "--learn") {
+			options.learn = true;
 		} else if (arg == "--screenshot" || arg == "--ticks") {
 			if (i + 1 >= argc) {
 				useParentConsole();

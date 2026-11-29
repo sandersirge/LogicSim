@@ -140,15 +140,15 @@ jobs:
           case "${{ runner.os }}" in
             Windows)
               cp "$APP" "dist/$PACKAGE/"
-              cp -r examples "dist/$PACKAGE/"
+              cp -r examples lessons "dist/$PACKAGE/"
               (cd dist && zip -r "$PACKAGE.zip" "$PACKAGE") ;;
             Linux)
               cp "$APP" "dist/$PACKAGE/"
-              cp -r examples "dist/$PACKAGE/"
+              cp -r examples lessons "dist/$PACKAGE/"
               (cd dist && tar -czf "$PACKAGE.tar.gz" "$PACKAGE") ;;
             macOS)
-              # The examples are inside the bundle (Contents/Resources/examples)
-              ls "build/bin/LogicSim.app/Contents/Resources/examples"
+              # The examples and lessons are inside the bundle (Contents/Resources)
+              ls "build/bin/LogicSim.app/Contents/Resources/examples" "build/bin/LogicSim.app/Contents/Resources/lessons"
               cp -R "build/bin/LogicSim.app" "dist/$PACKAGE/"
               # Ad-hoc signature (no Apple developer certificate): the first start still needs
               # right-click > Open, or: xattr -dr com.apple.quarantine LogicSim.app
@@ -166,9 +166,9 @@ jobs:
         run: |
           wget -q -O linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x linuxdeploy
-          # The app finds the examples in ../share/logicsim/examples next to usr/bin/logicsim
+          # The app finds the examples and lessons in ../share/logicsim next to usr/bin/logicsim
           mkdir -p AppDir/usr/share/logicsim AppDir/usr/share/doc/logicsim
-          cp -r examples AppDir/usr/share/logicsim/
+          cp -r examples lessons AppDir/usr/share/logicsim/
           cp -r "dist/$PACKAGE/licenses" README.md AppDir/usr/share/doc/logicsim/
           OUTPUT="$PACKAGE.AppImage" ./linuxdeploy --appdir AppDir --executable "$APP" \
             --desktop-file res/logicsim.desktop --icon-file res/logicsim.png --output appimage

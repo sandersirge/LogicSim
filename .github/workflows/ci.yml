@@ -49,6 +49,9 @@ jobs:
             echo "$name.png: $size bytes"
             test "$size" -gt 30000
           done
+          # The Learn window (it finds the lessons next to the program)
+          xvfb-run -a -s "-screen 0 1920x1080x24" build/bin/logicsim --learn --screenshot smoke/learn.png
+          test "$(stat -c %s smoke/learn.png)" -gt 30000
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.runner == 'ubuntu-26.04'

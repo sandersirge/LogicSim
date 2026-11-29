@@ -85,6 +85,23 @@ bool Progress::completed(const Course& course, const Topic& topic) const {
 	});
 }
 
+int Progress::completedCount(const Course& course) const {
+	return static_cast<int>(
+	    std::ranges::count_if(course.lessons, [&](const Lesson& lesson) { return completed(lesson); }));
+}
+
+const Lesson* Progress::next(const Course& course) const {
+	for (const Topic& topic : course.topics) {
+		for (int index : topic.lessons) {
+			const Lesson& lesson = course.lessons[static_cast<size_t>(index)];
+			if (!completed(lesson)) {
+				return &lesson;
+			}
+		}
+	}
+	return nullptr;
+}
+
 std::string saveProgress(const Progress& progress) {
 	nlohmann::json lessons = nlohmann::json::object();
 	for (const auto& [id, p] : progress.lessons) {

@@ -174,7 +174,8 @@ if(LOGICSIM_BUILD_GUI)
     # The example circuits next to the program (in the bundle's Resources on macOS), so File > Examples
     # finds them
     add_custom_command(TARGET logicsim POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/examples ${EXAMPLES_DESTINATION})
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/examples ${EXAMPLES_DESTINATION}
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/lessons ${EXAMPLES_DESTINATION}/../lessons)
 
     # Writes res/logicsim.png, .ico and .icns from the logo drawn in code (not built by default:
     # make icons, or build it and run logicsim_icons res)

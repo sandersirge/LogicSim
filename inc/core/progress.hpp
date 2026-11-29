@@ -37,6 +37,9 @@ struct Progress {
 	bool completed(const Lesson& lesson) const { return of(lesson.id).completed; }
 	// Every lesson of the topic completed (false for a topic without lessons)
 	bool completed(const Course& course, const Topic& topic) const;
+	int completedCount(const Course& course) const;
+	// The first lesson of the course, in topic order, that is not completed (nullptr: all done)
+	const Lesson* next(const Course& course) const;
 };
 
 std::string saveProgress(const Progress& progress);

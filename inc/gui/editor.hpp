@@ -26,6 +26,8 @@ public:
 	const logic::Document& document() const { return doc_; }
 	void newDocument();
 	bool open(const std::filesystem::path& path, std::string& error);
+	// Shows a document that has no file yet (a lesson's start circuit), unmodified
+	void load(logic::Document document, const std::string& name);
 	bool save(const std::filesystem::path& path, std::string& error);
 	const std::filesystem::path& path() const { return path_; }
 	bool modified() const { return modified_; }

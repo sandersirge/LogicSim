@@ -3,6 +3,7 @@
 #include "core/json_io.hpp"
 #include "core/version.hpp"
 #include "gui/draw.hpp"
+#include "gui/learn.hpp"
 #include "gui/logo.hpp"
 
 #include <SFML/Config.hpp>
@@ -112,6 +113,8 @@ App::App(std::filesystem::path programDir)
 	applyTheme();
 	loadFonts();
 	dialogDir_ = examplesDir();
+	std::filesystem::path settings = logic::settingsFolder();
+	learn_.emplace(dataDir("lessons"), settings.empty() ? settings : settings / "progress.json");
 }
 
 App::~App() {
@@ -143,12 +146,16 @@ void App::loadFonts() {
 }
 
 std::filesystem::path App::examplesDir() const {
+	return dataDir("examples");
+}
+
+std::filesystem::path App::dataDir(const char* name) const {
 	// Next to the program, in an install's share folder (and an AppImage), in the macOS app bundle's
 	// Resources, or the working folder (a source checkout)
 	std::error_code error;
 	for (const std::filesystem::path& dir :
-	     {programDir_ / "examples", programDir_ / ".." / "share" / "logicsim" / "examples",
-	      programDir_ / ".." / "Resources" / "examples", std::filesystem::current_path() / "examples"}) {
+	     {programDir_ / name, programDir_ / ".." / "share" / "logicsim" / name,
+	      programDir_ / ".." / "Resources" / name, std::filesystem::current_path() / name}) {
 		if (std::filesystem::is_directory(dir, error)) {
 			return std::filesystem::weakly_canonical(dir, error);
 		}
@@ -182,12 +189,24 @@ void App::showMessage(std::string text) {
 	messageOpen_ = true;
 }
 
+void App::startLesson(const std::string& id) {
+	guarded([this, id] {
+		const logic::Lesson* lesson = learn_->course().find(id);
+		if (lesson == nullptr) {
+			return;
+		}
+		editor_.load(lesson->start, lesson->title);
+		lessonId_ = id;
+	});
+}
+
 void App::openFile(const std::filesystem::path& path) {
 	std::string error;
 	if (!editor_.open(path, error)) {
 		showMessage(error);
 		return;
 	}
+	lessonId_.clear();
 	dialogDir_ = path.parent_path();
 	if (!editor_.loadWarnings.empty()) {
 		std::string text = "Some parts of the file were skipped:\n";
@@ -518,7 +537,10 @@ void App::menuBar() {
 	menuHeight_ = ImGui::GetWindowSize().y;
 	if (ImGui::BeginMenu("File")) {
 		if (ImGui::MenuItem("New", "Ctrl+N")) {
-			guarded([this] { editor_.newDocument(); });
+			guarded([this] {
+				editor_.newDocument();
+				lessonId_.clear();
+			});
 		}
 		if (ImGui::MenuItem("Open...", "Ctrl+O")) {
 			guarded([this] { showFileDialog(FileTask::Open); });
@@ -618,6 +640,10 @@ void App::menuBar() {
 		ImGui::EndMenu();
 	}
 	if (ImGui::BeginMenu("Help")) {
+		if (ImGui::MenuItem("Learn...", "F1")) {
+			learn_->open();
+		}
+		ImGui::Separator();
 		ImGui::TextDisabled("Mouse");
 		ImGui::BulletText("Toolbox click, then grid click: place (Shift: place more)");
 		ImGui::BulletText("Drag from a pin to a pin: wire (click on the grid adds bends)");
@@ -709,11 +735,21 @@ void App::toolbar(float y) {
 		ImGui::SameLine();
 		ImGui::TextColored(ImVec4{0.96f, 0.72f, 0.38f, 1.f}, "Does not settle (oscillating)");
 	}
-	// Exit at the right end; asks first when there are unsaved changes
-	const float exitWidth = 80.f;
+	// Learn and Exit at the right end; Exit asks first when there are unsaved changes
+	const float exitWidth = 80.f, learnWidth = 90.f;
 	ImGui::SameLine();
 	ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
-	                     std::max(0.f, ImGui::GetContentRegionAvail().x - exitWidth));
+	                     std::max(0.f, ImGui::GetContentRegionAvail().x - exitWidth - learnWidth -
+	                                       ImGui::GetStyle().ItemSpacing.x));
+	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.20f, 0.45f, 0.28f, 1.f});
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.24f, 0.58f, 0.34f, 1.f});
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{0.28f, 0.68f, 0.40f, 1.f});
+	if (ImGui::Button("Learn", {learnWidth, 0.f})) {
+		learn_->open();
+	}
+	ImGui::PopStyleColor(3);
+	ImGui::SetItemTooltip("Lessons from the ground up, with your progress  (F1)");
+	ImGui::SameLine();
 	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.62f, 0.17f, 0.17f, 1.f});
 	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.80f, 0.23f, 0.22f, 1.f});
 	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{0.92f, 0.31f, 0.28f, 1.f});
@@ -873,6 +909,10 @@ void App::statusBar() {
 	ImGui::TextDisabled("%s  |  %zu parts, %zu nets  |  %zu events/s",
 	                    editor_.running() ? "Running" : "Paused", netlist.prims.size(), netlist.nets.size(),
 	                    editor_.eventsPerSecond());
+	if (const logic::Lesson* lesson = lessonId_.empty() ? nullptr : learn_->course().find(lessonId_)) {
+		ImGui::SameLine();
+		ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "  |  Lesson: %s", lesson->title.c_str());
+	}
 	std::string hover = editor_.hoverText();
 	if (!hover.empty()) {
 		ImGui::SameLine();
@@ -885,12 +925,19 @@ void App::statusBar() {
 
 bool App::appKey(const sf::Event::KeyPressed& key) {
 	using Key = sf::Keyboard::Key;
+	if (key.code == Key::F1) {
+		learn_->open();
+		return true;
+	}
 	if (!key.control) {
 		return false;
 	}
 	switch (key.code) {
 	case Key::N:
-		guarded([this] { editor_.newDocument(); });
+		guarded([this] {
+			editor_.newDocument();
+			lessonId_.clear();
+		});
 		return true;
 	case Key::O:
 		guarded([this] { showFileDialog(FileTask::Open); });
@@ -924,6 +971,9 @@ int App::run(const Options& options) {
 	}
 	bool fitPending = !options.file.empty();
 	aboutOpen_ = options.about;
+	if (options.learn) {
+		learn_->open();
+	}
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
 		// without cursor support (a bare Xvfb in a container)
@@ -989,6 +1039,9 @@ int App::run(const Options& options) {
 		confirmDialog();
 		messageDialog();
 		aboutDialog();
+		if (std::string lesson = learn_->draw(logoReady_ ? &logo_ : nullptr); !lesson.empty()) {
+			startLesson(lesson);
+		}
 
 		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - PROPERTIES_WIDTH, size.y - STATUS_HEIGHT});
 		breadcrumbs({TOOLBOX_WIDTH + 10.f, panelsTop + 8.f});
