@@ -118,7 +118,10 @@ Progress loadProgress(std::string_view text) {
 		if (j.value("format", std::string{}) != "logicsim-progress") {
 			return progress;
 		}
-		for (const auto& [id, jp] : j.value("lessons", nlohmann::json::object()).items()) {
+		// Kept in a variable: a range-for over items() of a temporary would use it after it is gone
+		// (before C++23's lifetime extension, which not every compiler has yet)
+		const nlohmann::json lessons = j.value("lessons", nlohmann::json::object());
+		for (const auto& [id, jp] : lessons.items()) {
 			LessonProgress p;
 			p.steps = std::max(0, jp.value("steps", 0));
 			p.hints = std::max(0, jp.value("hints", 0));
