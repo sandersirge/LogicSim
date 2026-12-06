@@ -1,0 +1,415 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "shift-register",
+ "title": "A shift register",
+ "difficulty": 3,
+ "summary": "Bits marching one place along at every clock edge.",
+ "start": {
+  "circuit": {
+   "name": "A shift register",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "SI"
+    },
+    {
+     "id": 2,
+     "type": "button",
+     "x": 2,
+     "y": 10,
+     "label": "CLK"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 16,
+     "y": 7,
+     "label": "Q0"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 26,
+     "y": 7,
+     "label": "Q1"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 36,
+     "y": 7,
+     "label": "Q2"
+    },
+    {
+     "id": 6,
+     "type": "led",
+     "x": 46,
+     "y": 7,
+     "label": "Q3"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "steps": [
+  {
+   "title": "Shift",
+   "text": "Chain four D flip-flops: SI into the first, each Q into the next D, and CLK to all four clocks. At every press each flip-flop takes the value of the one before it, so the bits move one place right. Q0 to Q3 show the four flip-flops.",
+   "hints": [
+    "All four flip-flops share the clock: branch the CLK wire.",
+    "Q of each flip-flop goes to the D of the next one and to its LED.",
+    "Change SI between presses, not while holding CLK."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "register",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "counter",
+      "max": 0
+     },
+     {
+      "type": "sequence",
+      "inputs": [
+       "SI",
+       "CLK"
+      ],
+      "outputs": [
+       "Q0",
+       "Q1",
+       "Q2",
+       "Q3"
+      ],
+      "steps": [
+       {
+        "set": {
+         "SI": 1
+        },
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 0,
+         "Q2": 0,
+         "Q3": 0
+        }
+       },
+       {
+        "set": {
+         "SI": 0
+        },
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 0,
+         "Q1": 1,
+         "Q2": 0,
+         "Q3": 0
+        }
+       },
+       {
+        "set": {
+         "SI": 1
+        },
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 0,
+         "Q2": 1,
+         "Q3": 0
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 1,
+         "Q2": 0,
+         "Q3": 1
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A shift register",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "SI"
+      },
+      {
+       "id": 2,
+       "type": "button",
+       "x": 2,
+       "y": 10,
+       "label": "CLK"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 7,
+       "label": "Q0"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 26,
+       "y": 7,
+       "label": "Q1"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 36,
+       "y": 7,
+       "label": "Q2"
+      },
+      {
+       "id": 6,
+       "type": "led",
+       "x": 46,
+       "y": 7,
+       "label": "Q3"
+      },
+      {
+       "id": 7,
+       "type": "d_flip_flop",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 8,
+       "type": "d_flip_flop",
+       "x": 20,
+       "y": 2
+      },
+      {
+       "id": 9,
+       "type": "d_flip_flop",
+       "x": 30,
+       "y": 2
+      },
+      {
+       "id": 10,
+       "type": "d_flip_flop",
+       "x": 40,
+       "y": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        7,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        7,
+        "CLK"
+       ],
+       "bends": [
+        [
+         8,
+         11
+        ],
+        [
+         8,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "Q"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         16,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "Q"
+       ],
+       "to": [
+        8,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        8,
+        "CLK"
+       ],
+       "bends": [
+        [
+         18,
+         11
+        ],
+        [
+         18,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        8,
+        "Q"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         26,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        8,
+        "Q"
+       ],
+       "to": [
+        9,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        9,
+        "CLK"
+       ],
+       "bends": [
+        [
+         28,
+         11
+        ],
+        [
+         28,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        9,
+        "Q"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         36,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        9,
+        "Q"
+       ],
+       "to": [
+        10,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        10,
+        "CLK"
+       ],
+       "bends": [
+        [
+         38,
+         11
+        ],
+        [
+         38,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        10,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in"
+       ],
+       "bends": [
+        [
+         46,
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Parallel load",
+   "text": "Put a multiplexer in front of each D and the register can also load all four bits at once: see the shift register example under File > Examples."
+  }
+ ]
+}

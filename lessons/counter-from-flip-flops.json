@@ -1,0 +1,358 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "counter-from-flip-flops",
+ "title": "Counting with flip-flops",
+ "difficulty": 3,
+ "summary": "A ripple counter from three T flip-flops.",
+ "start": {
+  "circuit": {
+   "name": "Counting with flip-flops",
+   "components": [
+    {
+     "id": 1,
+     "type": "button",
+     "x": 2,
+     "y": 6,
+     "label": "CLK"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 15,
+     "y": 10,
+     "label": "Q0"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 25,
+     "y": 10,
+     "label": "Q1"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 35,
+     "y": 10,
+     "label": "Q2"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "A ripple counter",
+   "text": "A T flip-flop toggles (0 to 1 or 1 to 0) at each rising clock edge while T is 1. Each bit of a binary count toggles when the bit before it goes from 1 to 0, which is when that bit's Qn rises.\n\nBuild a 3-bit counter from three T flip-flops: T of each from a Constant 1, the first clocked by CLK, the next ones by the Qn of the one before. Q0 to Q2 show the count.",
+   "hints": [
+    "A free T input is unknown (X): wire a Constant with Value 1 to all three.",
+    "Clock the second flip-flop from the first one's Qn (its lower output).",
+    "Q0 is the lowest bit: it toggles at every press."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "counter",
+      "max": 0
+     },
+     {
+      "type": "sequence",
+      "inputs": [
+       "CLK"
+      ],
+      "outputs": [
+       "Q0",
+       "Q1",
+       "Q2"
+      ],
+      "steps": [
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 0,
+         "Q2": 0
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 0,
+         "Q1": 1,
+         "Q2": 0
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 1,
+         "Q2": 0
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 0,
+         "Q1": 0,
+         "Q2": 1
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 0,
+         "Q2": 1
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 0,
+         "Q1": 1,
+         "Q2": 1
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 1,
+         "Q2": 1
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 0,
+         "Q1": 0,
+         "Q2": 0
+        }
+       },
+       {
+        "pulse": "CLK",
+        "expect": {
+         "Q0": 1,
+         "Q1": 0,
+         "Q2": 0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Counting with flip-flops",
+     "components": [
+      {
+       "id": 1,
+       "type": "button",
+       "x": 2,
+       "y": 6,
+       "label": "CLK"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 15,
+       "y": 10,
+       "label": "Q0"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 25,
+       "y": 10,
+       "label": "Q1"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 35,
+       "y": 10,
+       "label": "Q2"
+      },
+      {
+       "id": 5,
+       "type": "constant",
+       "x": 2,
+       "y": 1,
+       "props": {
+        "value": 1
+       }
+      },
+      {
+       "id": 6,
+       "type": "t_flip_flop",
+       "x": 10,
+       "y": 4
+      },
+      {
+       "id": 7,
+       "type": "t_flip_flop",
+       "x": 20,
+       "y": 4
+      },
+      {
+       "id": 8,
+       "type": "t_flip_flop",
+       "x": 30,
+       "y": 4
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        6,
+        "T"
+       ],
+       "bends": [
+        [
+         8,
+         2
+        ],
+        [
+         8,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "Q"
+       ],
+       "to": [
+        2,
+        "in"
+       ],
+       "bends": [
+        [
+         15,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        7,
+        "T"
+       ],
+       "bends": [
+        [
+         18,
+         2
+        ],
+        [
+         18,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "Qn"
+       ],
+       "to": [
+        7,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "Q"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         25,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        8,
+        "T"
+       ],
+       "bends": [
+        [
+         28,
+         2
+        ],
+        [
+         28,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "Qn"
+       ],
+       "to": [
+        8,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        8,
+        "Q"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         35,
+         5
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

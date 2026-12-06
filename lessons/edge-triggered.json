@@ -1,0 +1,162 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "edge-triggered",
+ "title": "The D flip-flop",
+ "difficulty": 2,
+ "summary": "Storing a bit at one moment: the rising clock edge.",
+ "start": {
+  "circuit": {
+   "name": "The D flip-flop",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "D"
+    },
+    {
+     "id": 2,
+     "type": "button",
+     "x": 2,
+     "y": 8,
+     "label": "CLK"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 20,
+     "y": 2,
+     "label": "Q"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Clock it",
+   "text": "A latch follows D for as long as it is enabled. A flip-flop stores D only at the moment its clock goes from 0 to 1, the rising edge, and ignores D at all other times. That makes every part of a computer change at the same instant.\n\nPlace a D flip-flop, wire D, the button CLK (hold it to keep it pressed) and Q. Set D, press CLK, then change D without pressing: Q stays.",
+   "hints": [
+    "D flip-flop is under Flip-flops; its clock input has a small triangle.",
+    "The button is 1 only while held down: one press is one rising edge."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "D",
+     "CLK"
+    ],
+    "outputs": [
+     "Q"
+    ],
+    "steps": [
+     {
+      "set": {
+       "D": 1
+      },
+      "expect": {
+       "Q": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "Q": 1
+      }
+     },
+     {
+      "set": {
+       "D": 0
+      },
+      "expect": {
+       "Q": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "Q": 0
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The D flip-flop",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "D"
+      },
+      {
+       "id": 2,
+       "type": "button",
+       "x": 2,
+       "y": 8,
+       "label": "CLK"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 20,
+       "y": 2,
+       "label": "Q"
+      },
+      {
+       "id": 4,
+       "type": "d_flip_flop",
+       "x": 10,
+       "y": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        4,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "Q"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Why edges",
+   "text": "Because flip-flops only change on the clock edge, a circuit can read its own outputs, work out new values, and store them all at the next edge without the new values running ahead. Counters, registers and CPUs are built on that."
+  }
+ ]
+}

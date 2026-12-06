@@ -1,0 +1,348 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "nand-nor",
+ "title": "NAND and NOR",
+ "difficulty": 1,
+ "summary": "AND and OR with the output turned around.",
+ "start": {
+  "circuit": {
+   "name": "NAND and NOR",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 22,
+     "y": 4,
+     "label": "Y"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 22,
+     "y": 10,
+     "label": "Z",
+     "props": {
+      "color": "#40a0ff"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "NAND",
+   "text": "NAND means NOT AND: its output is 0 only when all inputs are 1. The small circle at its output is the NOT.\n\nMake Y show A NAND B.",
+   "hints": [
+    "NAND is under Gates, next to NOT.",
+    "Y should be off only when both switches are on."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Y"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "NAND and NOR",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 22,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 22,
+       "y": 10,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 5,
+       "type": "nand",
+       "x": 12,
+       "y": 3
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         11
+        ],
+        [
+         6,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "NOR",
+   "text": "NOR means NOT OR: its output is 1 only when all inputs are 0.\n\nMake Z show A NOR B.",
+   "hints": [
+    "NOR is in the toolbox next to NAND.",
+    "Z should be on only when both switches are off."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Y",
+     "Z"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      1,
+      1
+     ],
+     [
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "NAND and NOR",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 22,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 22,
+       "y": 10,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 5,
+       "type": "nand",
+       "x": 12,
+       "y": 3
+      },
+      {
+       "id": 6,
+       "type": "nor",
+       "x": 12,
+       "y": 9
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         11
+        ],
+        [
+         6,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,270 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "sequence-detector",
+ "title": "A sequence detector",
+ "difficulty": 3,
+ "summary": "Remembering the last two inputs to spot a pattern.",
+ "start": {
+  "circuit": {
+   "name": "A sequence detector",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "X"
+    },
+    {
+     "id": 2,
+     "type": "button",
+     "x": 2,
+     "y": 10,
+     "label": "CLK"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 36,
+     "y": 5,
+     "label": "Z",
+     "props": {
+      "color": "#30e060"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Spotting 1, 1",
+   "text": "At every press of CLK the circuit reads X. Z should light up when the last two values read were both 1.\n\nTwo D flip-flops in a row remember them: the first stores X, the second stores what the first had. Z is the AND of the two."
+  },
+  {
+   "title": "Build the detector",
+   "text": "Two D flip-flops (X into the first, its Q into the second, CLK to both) and an AND gate of both Q outputs for Z.",
+   "hints": [
+    "Both flip-flops are clocked by CLK: branch its wire.",
+    "The first flip-flop's Q goes to the second's D and to the AND gate.",
+    "Z is 1 after two presses with X on."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "X",
+     "CLK"
+    ],
+    "outputs": [
+     "Z"
+    ],
+    "steps": [
+     {
+      "set": {
+       "X": 1
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Z": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "Z": 1
+      }
+     },
+     {
+      "set": {
+       "X": 0
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Z": 0
+      }
+     },
+     {
+      "set": {
+       "X": 1
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Z": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "Z": 1
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A sequence detector",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "X"
+      },
+      {
+       "id": 2,
+       "type": "button",
+       "x": 2,
+       "y": 10,
+       "label": "CLK"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 36,
+       "y": 5,
+       "label": "Z",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 4,
+       "type": "d_flip_flop",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 5,
+       "type": "d_flip_flop",
+       "x": 20,
+       "y": 2
+      },
+      {
+       "id": 6,
+       "type": "and",
+       "x": 28,
+       "y": 4
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        4,
+        "CLK"
+       ],
+       "bends": [
+        [
+         7,
+         11
+        ],
+        [
+         7,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        4,
+        "Q"
+       ],
+       "to": [
+        5,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ],
+       "bends": [
+        [
+         18,
+         11
+        ],
+        [
+         18,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         16,
+         3
+        ],
+        [
+         16,
+         9
+        ],
+        [
+         27,
+         9
+        ],
+        [
+         27,
+         7
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

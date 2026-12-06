@@ -1,0 +1,352 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "half-adder",
+ "title": "The half adder",
+ "difficulty": 2,
+ "summary": "Adding two bits: a sum and a carry.",
+ "start": {
+  "circuit": {
+   "name": "The half adder",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 22,
+     "y": 4,
+     "label": "S"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 22,
+     "y": 10,
+     "label": "C",
+     "props": {
+      "color": "#ffd030"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Adding bits",
+   "text": "Adding two bits gives a two-bit answer:\n\n| A | B | A + B | C | S |\n|---|---|---|---|---|\n| 0 | 0 | 0 | 0 | 0 |\n| 0 | 1 | 1 | 0 | 1 |\n| 1 | 0 | 1 | 0 | 1 |\n| 1 | 1 | 2 | 1 | 0 |\n\nS is the sum bit and C the carry, worth 2. Look at the columns: S is A XOR B, and C is A AND B."
+  },
+  {
+   "title": "The sum",
+   "text": "Make S the sum bit of A + B.",
+   "hints": [
+    "S is 1 when exactly one of A and B is 1.",
+    "That is an XOR gate."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "S"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The half adder",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 22,
+       "y": 4,
+       "label": "S"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 22,
+       "y": 10,
+       "label": "C",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 5,
+       "type": "xor",
+       "x": 12,
+       "y": 3
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         11
+        ],
+        [
+         6,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "The carry",
+   "text": "Make C the carry of A + B.",
+   "hints": [
+    "The carry is 1 only for 1 + 1.",
+    "That is an AND gate, with the same inputs as the XOR."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "S",
+     "C"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The half adder",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 22,
+       "y": 4,
+       "label": "S"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 22,
+       "y": 10,
+       "label": "C",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 5,
+       "type": "xor",
+       "x": 12,
+       "y": 3
+      },
+      {
+       "id": 6,
+       "type": "and",
+       "x": 12,
+       "y": 9
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         11
+        ],
+        [
+         6,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

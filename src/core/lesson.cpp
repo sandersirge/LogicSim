@@ -154,10 +154,16 @@ private:
 CheckResult checkHas(const Check& check, const Document& doc) {
 	int found = static_cast<int>(std::ranges::count_if(
 	    doc.main.components, [&](const Component& c) { return matches(check.what, c); }));
+	std::string what = describe(check.what);
+	if (check.max >= 0 && found > check.max) {
+		if (check.max == 0) {
+			return {false, std::format("Do it without {}: take {} out", what, found == 1 ? "it" : "them")};
+		}
+		return {false, std::format("Use at most {} of {} ({} now)", check.max, what, found)};
+	}
 	if (found >= check.count) {
 		return {true, {}};
 	}
-	std::string what = describe(check.what);
 	if (check.count > 1) {
 		return {false, std::format("Place {} of {} ({} so far)", check.count, what, found)};
 	}
@@ -312,7 +318,8 @@ Check checkFromJson(const json& j) {
 	if (type == "has") {
 		check.type = Check::Type::Has;
 		check.what = selectorFromJson(j);
-		check.count = j.value("count", 1);
+		check.max = j.value("max", -1);
+		check.count = j.value("count", check.max >= 0 ? 0 : 1);
 	} else if (type == "connected") {
 		check.type = Check::Type::Connected;
 		check.from = selectorFromJson(j.at("from"));

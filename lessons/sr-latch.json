@@ -1,0 +1,333 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "sr-latch",
+ "title": "The SR latch",
+ "difficulty": 2,
+ "summary": "Two gates that remember a bit by feeding each other.",
+ "start": {
+  "circuit": {
+   "name": "The SR latch",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "R"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 11,
+     "label": "S"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 24,
+     "y": 3,
+     "label": "Q"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 24,
+     "y": 10,
+     "label": "Qn",
+     "props": {
+      "color": "#ffd030"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Two NOR gates",
+   "text": "Memory comes from feedback: gates whose outputs come back to their own inputs. Place two NOR gates, one above the other.",
+   "hints": [
+    "NOR is under Gates.",
+    "Put one gate between R and Q and the other between S and Qn."
+   ],
+   "check": {
+    "type": "has",
+    "kind": "nor",
+    "count": 2
+   },
+   "solution": {
+    "circuit": {
+     "name": "The SR latch",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "R"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 11,
+       "label": "S"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 24,
+       "y": 3,
+       "label": "Q"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 24,
+       "y": 10,
+       "label": "Qn",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 5,
+       "type": "nor",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 6,
+       "type": "nor",
+       "x": 10,
+       "y": 9
+      }
+     ],
+     "wires": []
+    }
+   }
+  },
+  {
+   "title": "Cross them",
+   "text": "Wire R to the top gate and S to the bottom one; the top gate's output is Q, the bottom one's Qn. Then cross-couple them: each output also goes to the other gate's free input.\n\nAt first Q is unknown (blue): nothing has decided it yet. Turn S on and off: Q becomes 1 and stays 1. Turn R on and off: Q becomes 0 and stays 0. The latch remembers.",
+   "hints": [
+    "The top gate's output goes to Q and to the bottom gate's top input.",
+    "The bottom gate's output goes to Qn and to the top gate's bottom input.",
+    "S (set) makes Q 1, R (reset) makes Q 0; with both off it keeps its value."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "S",
+     "R"
+    ],
+    "outputs": [
+     "Q",
+     "Qn"
+    ],
+    "steps": [
+     {
+      "set": {
+       "S": 1
+      },
+      "expect": {
+       "Q": 1,
+       "Qn": 0
+      }
+     },
+     {
+      "set": {
+       "S": 0
+      },
+      "expect": {
+       "Q": 1,
+       "Qn": 0
+      }
+     },
+     {
+      "set": {
+       "R": 1
+      },
+      "expect": {
+       "Q": 0,
+       "Qn": 1
+      }
+     },
+     {
+      "set": {
+       "R": 0
+      },
+      "expect": {
+       "Q": 0,
+       "Qn": 1
+      }
+     },
+     {
+      "set": {
+       "S": 1
+      },
+      "expect": {
+       "Q": 1
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The SR latch",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "R"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 11,
+       "label": "S"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 24,
+       "y": 3,
+       "label": "Q"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 24,
+       "y": 10,
+       "label": "Qn",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 5,
+       "type": "nor",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 6,
+       "type": "nor",
+       "x": 10,
+       "y": 9
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         16,
+         11
+        ],
+        [
+         16,
+         7
+        ],
+        [
+         8,
+         7
+        ],
+        [
+         8,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ],
+       "bends": [
+        [
+         17,
+         4
+        ],
+        [
+         17,
+         8
+        ],
+        [
+         9,
+         8
+        ],
+        [
+         9,
+         10
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

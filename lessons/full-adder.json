@@ -1,0 +1,621 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "full-adder",
+ "title": "The full adder",
+ "difficulty": 2,
+ "summary": "Adding three bits, so carries can be passed along.",
+ "start": {
+  "circuit": {
+   "name": "The full adder",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 14,
+     "label": "Cin"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 34,
+     "y": 6,
+     "label": "S"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 34,
+     "y": 14,
+     "label": "Cout",
+     "props": {
+      "color": "#ffd030"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "A carry in",
+   "text": "To add numbers of many bits, each column adds two bits and the carry from the column before: three bits. S = A XOR B XOR Cin, and there is a carry out when at least two of them are 1."
+  },
+  {
+   "title": "The sum",
+   "text": "Make S = A XOR B XOR Cin with two XOR gates.",
+   "hints": [
+    "XOR A and B first, then XOR the result with Cin.",
+    "S is 1 when an odd number of inputs are 1."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B",
+     "Cin"
+    ],
+    "outputs": [
+     "S"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1
+     ],
+     [
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The full adder",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 14,
+       "label": "Cin"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 34,
+       "y": 6,
+       "label": "S"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 34,
+       "y": 14,
+       "label": "Cout",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 6,
+       "type": "xor",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 7,
+       "type": "xor",
+       "x": 20,
+       "y": 5
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         7,
+         7
+        ],
+        [
+         7,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        7,
+        "in0"
+       ],
+       "bends": [
+        [
+         17,
+         4
+        ],
+        [
+         17,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "in1"
+       ],
+       "bends": [
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "The carry out",
+   "text": "There is a carry out when A and B are both 1, or when exactly one of them is 1 and Cin is 1: Cout = (A AND B) OR ((A XOR B) AND Cin).",
+   "hints": [
+    "The first XOR's output (A XOR B) is needed again: branch it.",
+    "One AND gate for A AND B, one for (A XOR B) AND Cin, an OR gate for both.",
+    "Cout is 1 when at least two of the three inputs are 1."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B",
+     "Cin"
+    ],
+    "outputs": [
+     "S",
+     "Cout"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The full adder",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 14,
+       "label": "Cin"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 34,
+       "y": 6,
+       "label": "S"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 34,
+       "y": 14,
+       "label": "Cout",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 6,
+       "type": "xor",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 7,
+       "type": "xor",
+       "x": 20,
+       "y": 5
+      },
+      {
+       "id": 8,
+       "type": "and",
+       "x": 20,
+       "y": 11
+      },
+      {
+       "id": 9,
+       "type": "and",
+       "x": 20,
+       "y": 17
+      },
+      {
+       "id": 10,
+       "type": "or",
+       "x": 28,
+       "y": 13
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         7,
+         7
+        ],
+        [
+         7,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        7,
+        "in0"
+       ],
+       "bends": [
+        [
+         17,
+         4
+        ],
+        [
+         17,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "in1"
+       ],
+       "bends": [
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        8,
+        "in0"
+       ],
+       "bends": [
+        [
+         17,
+         4
+        ],
+        [
+         17,
+         12
+        ]
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        8,
+        "in1"
+       ],
+       "bends": [
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         14
+        ]
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in0"
+       ],
+       "bends": [
+        [
+         5,
+         3
+        ],
+        [
+         5,
+         18
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        9,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         7
+        ],
+        [
+         6,
+         20
+        ]
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        10,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "out"
+       ],
+       "to": [
+        10,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

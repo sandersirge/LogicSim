@@ -1,0 +1,201 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "de-morgan",
+ "title": "De Morgan's laws",
+ "difficulty": 2,
+ "summary": "Turning AND into OR (and back) by inverting.",
+ "start": {
+  "circuit": {
+   "name": "De Morgan's laws",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 24,
+     "y": 6,
+     "label": "Y"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Two laws",
+   "text": "Augustus De Morgan noticed two rules:\n\nNOT (A AND B) = (NOT A) OR (NOT B)\n\nNOT (A OR B) = (NOT A) AND (NOT B)\n\nIn words: invert the inputs, swap AND and OR, and invert the output. They let you change one kind of gate into the other."
+  },
+  {
+   "title": "NAND without NAND",
+   "text": "Make Y show A NAND B (that is NOT (A AND B)) using two NOT gates and an OR gate, with no AND or NAND.",
+   "hints": [
+    "Following the first law: invert A and invert B, then OR them.",
+    "Y is off only when both switches are on, like a NAND."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A",
+       "B"
+      ],
+      "outputs": [
+       "Y"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        0,
+        1,
+        1
+       ],
+       [
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        0
+       ]
+      ]
+     },
+     {
+      "type": "has",
+      "kind": "and",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "nand",
+      "max": 0
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "De Morgan's laws",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 24,
+       "y": 6,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "not",
+       "x": 9,
+       "y": 2
+      },
+      {
+       "id": 5,
+       "type": "not",
+       "x": 9,
+       "y": 10
+      },
+      {
+       "id": 6,
+       "type": "or",
+       "x": 16,
+       "y": 5
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

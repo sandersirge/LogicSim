@@ -1,0 +1,208 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "tunnels",
+ "title": "Tunnels",
+ "difficulty": 2,
+ "summary": "Connecting far-away parts without a long wire.",
+ "start": {
+  "circuit": {
+   "name": "Tunnels",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 4,
+     "label": "N",
+     "props": {
+      "width": 4,
+      "value": 9
+     }
+    },
+    {
+     "id": 2,
+     "type": "probe",
+     "x": 40,
+     "y": 14,
+     "label": "P",
+     "props": {
+      "width": 4
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2
+ ],
+ "steps": [
+  {
+   "title": "Through a tunnel",
+   "text": "Tunnels with the same name are connected, as if by an invisible wire. Place two Tunnels (under Wiring), give both the name N and Bits 4 in the properties, wire one to the input pin N and the other to the probe P.",
+   "hints": [
+    "Select a tunnel to set its name and width in the properties.",
+    "R turns a part: turn the second tunnel so its pin faces the probe.",
+    "Both tunnels need the same name and 4 bits, like the bus they carry."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "tunnel",
+      "count": 2
+     },
+     {
+      "type": "truth_table",
+      "inputs": [
+       "N"
+      ],
+      "outputs": [
+       "P"
+      ],
+      "rows": [
+       [
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        2
+       ],
+       [
+        3,
+        3
+       ],
+       [
+        4,
+        4
+       ],
+       [
+        5,
+        5
+       ],
+       [
+        6,
+        6
+       ],
+       [
+        7,
+        7
+       ],
+       [
+        8,
+        8
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        10,
+        10
+       ],
+       [
+        11,
+        11
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        13,
+        13
+       ],
+       [
+        14,
+        14
+       ],
+       [
+        15,
+        15
+       ]
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Tunnels",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 4,
+       "label": "N",
+       "props": {
+        "width": 4,
+        "value": 9
+       }
+      },
+      {
+       "id": 2,
+       "type": "probe",
+       "x": 40,
+       "y": 14,
+       "label": "P",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 3,
+       "type": "tunnel",
+       "x": 9,
+       "y": 4,
+       "props": {
+        "width": 4,
+        "text": "N"
+       }
+      },
+      {
+       "id": 4,
+       "type": "tunnel",
+       "x": 32,
+       "y": 14,
+       "rotation": 2,
+       "props": {
+        "width": 4,
+        "text": "N"
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        3,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "io"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -9,38 +9,69 @@
    "lessons": [
     "first-circuit",
     "and-gate",
-    "or-not"
+    "or-not",
+    "branches",
+    "unknown-and-delay"
    ]
   },
   {
    "id": "combining",
    "title": "Combining gates",
-   "description": "NAND and NOR, building every gate from NAND, XOR, truth tables and De Morgan's laws.",
-   "lessons": []
+   "description": "NAND and NOR, building every gate from NAND, XOR, De Morgan's laws and a multiplexer.",
+   "lessons": [
+    "nand-nor",
+    "nand-only",
+    "xor-from-gates",
+    "de-morgan",
+    "mux-from-gates"
+   ]
   },
   {
    "id": "numbers",
    "title": "Numbers and buses",
-   "description": "Binary and hexadecimal, multi-bit wires, splitters, tunnels, decoders and displays.",
-   "lessons": []
+   "description": "Binary numbers, multi-bit wires, splitters, decoders and tunnels.",
+   "lessons": [
+    "binary",
+    "splitting",
+    "decoder",
+    "tunnels"
+   ]
   },
   {
    "id": "arithmetic",
    "title": "Arithmetic",
-   "description": "Adders, subtraction with two's complement, comparing numbers and an ALU.",
-   "lessons": []
+   "description": "Adders from gates and chips, comparing numbers and subtraction with two's complement.",
+   "lessons": [
+    "half-adder",
+    "full-adder",
+    "adder-chips",
+    "comparator",
+    "four-bit-adder",
+    "subtraction"
+   ]
   },
   {
    "id": "memory",
    "title": "Memory",
    "description": "Latches, flip-flops, registers, counters and shift registers.",
-   "lessons": []
+   "lessons": [
+    "sr-latch",
+    "d-latch",
+    "edge-triggered",
+    "register",
+    "counter-from-flip-flops",
+    "shift-register"
+   ]
   },
   {
    "id": "state",
    "title": "Clocks and state machines",
-   "description": "Timing, state machines, a traffic light and a sequence detector.",
-   "lessons": []
+   "description": "Clocks, a traffic light and a sequence detector.",
+   "lessons": [
+    "clock-divider",
+    "traffic-light",
+    "sequence-detector"
+   ]
   },
   {
    "id": "computers",

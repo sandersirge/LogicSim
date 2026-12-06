@@ -7,7 +7,7 @@
  "summary": "An output that is 1 only when both inputs are 1.",
  "start": {
   "circuit": {
-   "name": "AND gate",
+   "name": "The AND gate",
    "components": [
     {
      "id": 1,
@@ -53,7 +53,7 @@
    },
    "solution": {
     "circuit": {
-     "name": "AND gate",
+     "name": "The AND gate",
      "components": [
       {
        "id": 1,
@@ -129,7 +129,7 @@
    },
    "solution": {
     "circuit": {
-     "name": "AND gate",
+     "name": "The AND gate",
      "components": [
       {
        "id": 1,

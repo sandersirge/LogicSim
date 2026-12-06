@@ -6,6 +6,7 @@
 #include "gui/lesson_panel.hpp"
 #include "gui/tour.hpp"
 
+#include <array>
 #include <filesystem>
 #include <format>
 
@@ -371,6 +372,44 @@ int main() {
 		check(opened, std::format("{} opens: {}", name, error));
 		check(example.overlaps().empty(),
 		      std::format("{}: no overlapping wires ({})", name, example.overlaps().size()));
+	}
+
+	// Every lesson circuit (start and solutions) is laid out cleanly: no wires of different signals on
+	// top of each other, no parts on top of each other
+	{
+		logic::Course course = logic::loadCourse(LOGICSIM_LESSONS_DIR);
+		int circuits = 0;
+		auto layout = [&](const logic::Document& doc, const std::string& where) {
+			gui::Editor e;
+			e.load(doc, where);
+			check(e.overlaps().empty(),
+			      std::format("{}: no overlapping wires ({})", where, e.overlaps().size()));
+			const auto& parts = doc.main.components;
+			auto box = [&](const Component& c) {
+				ImVec2 size = gui::rotatedSize(c, specOf(c, doc.library));
+				return std::array<float, 4>{static_cast<float>(c.pos.x), static_cast<float>(c.pos.y),
+				                            static_cast<float>(c.pos.x) + size.x,
+				                            static_cast<float>(c.pos.y) + size.y};
+			};
+			for (size_t i = 0; i < parts.size(); i++) {
+				for (size_t k = i + 1; k < parts.size(); k++) {
+					auto a = box(parts[i]), b = box(parts[k]);
+					bool apart = a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+					check(apart,
+					      std::format("{}: parts {} and {} do not overlap", where, parts[i].id, parts[k].id));
+				}
+			}
+			circuits++;
+		};
+		for (const logic::Lesson& lesson : course.lessons) {
+			layout(lesson.start, lesson.id + " start");
+			for (size_t i = 0; i < lesson.steps.size(); i++) {
+				if (lesson.steps[i].solution) {
+					layout(*lesson.steps[i].solution, std::format("{} step {}", lesson.id, i + 1));
+				}
+			}
+		}
+		check(circuits > 50, std::format("all lesson circuits looked at ({})", circuits));
 	}
 
 	// A document without a file (a lesson's start circuit): shown unmodified, under its own name

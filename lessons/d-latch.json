@@ -1,0 +1,279 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "d-latch",
+ "title": "The D latch",
+ "difficulty": 2,
+ "summary": "Store whatever is on D while EN is on.",
+ "start": {
+  "circuit": {
+   "name": "The D latch",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "D"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "EN"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 30,
+     "y": 4,
+     "label": "Q"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Setting with one wire",
+   "text": "An SR latch needs two inputs, and S and R must not both be 1. A D latch has one data input: while EN (enable) is 1, Q follows D; when EN goes to 0, Q keeps the last value.\n\nS = D AND EN and R = (NOT D) AND EN turn an SR latch into a D latch."
+  },
+  {
+   "title": "Build it",
+   "text": "Use an SR latch part (under Flip-flops), two AND gates and a NOT gate: S = D AND EN, R = (NOT D) AND EN, and Q from the latch.",
+   "hints": [
+    "The top AND gets D and EN and drives S.",
+    "The bottom AND gets NOT D and EN and drives R.",
+    "With EN off both ANDs give 0, so the latch keeps its value."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "d_latch",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "d_flip_flop",
+      "max": 0
+     },
+     {
+      "type": "sequence",
+      "inputs": [
+       "D",
+       "EN"
+      ],
+      "outputs": [
+       "Q"
+      ],
+      "steps": [
+       {
+        "set": {
+         "EN": 1,
+         "D": 1
+        },
+        "expect": {
+         "Q": 1
+        }
+       },
+       {
+        "set": {
+         "D": 0
+        },
+        "expect": {
+         "Q": 0
+        }
+       },
+       {
+        "set": {
+         "EN": 0
+        },
+        "expect": {
+         "Q": 0
+        }
+       },
+       {
+        "set": {
+         "D": 1
+        },
+        "expect": {
+         "Q": 0
+        }
+       },
+       {
+        "set": {
+         "EN": 1
+        },
+        "expect": {
+         "Q": 1
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The D latch",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "D"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "EN"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 30,
+       "y": 4,
+       "label": "Q"
+      },
+      {
+       "id": 4,
+       "type": "not",
+       "x": 8,
+       "y": 6
+      },
+      {
+       "id": 5,
+       "type": "and",
+       "x": 12,
+       "y": 2
+      },
+      {
+       "id": 6,
+       "type": "and",
+       "x": 12,
+       "y": 8
+      },
+      {
+       "id": 7,
+       "type": "sr_latch",
+       "x": 20,
+       "y": 4
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         6,
+         3
+        ],
+        [
+         6,
+         7
+        ]
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         7,
+         11
+        ],
+        [
+         7,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        7,
+        "S"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        7,
+        "R"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "Q"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

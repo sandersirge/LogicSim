@@ -1,0 +1,143 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "clock-divider",
+ "title": "Dividing a clock",
+ "difficulty": 2,
+ "summary": "A flip-flop that runs at half the clock's speed.",
+ "start": {
+  "circuit": {
+   "name": "Dividing a clock",
+   "components": [
+    {
+     "id": 1,
+     "type": "clock",
+     "x": 2,
+     "y": 4,
+     "label": "clock"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 20,
+     "y": 3,
+     "label": "Q"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2
+ ],
+ "steps": [
+  {
+   "title": "The clock",
+   "text": "A clock part switches between 0 and 1 by itself: its period (8 ticks unless you change it) is one full cycle. Everything in a computer happens at its edges."
+  },
+  {
+   "title": "Half the speed",
+   "text": "A T flip-flop with T = 1 toggles at every rising edge, so its output changes half as often as the clock: a cycle of Q takes two clock cycles. Build it and watch Q blink at half the rate.",
+   "hints": [
+    "Use a T flip-flop with a Constant 1 on T.",
+    "The clock goes to its CLK input, Q to the LED."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [],
+    "outputs": [
+     "Q"
+    ],
+    "steps": [
+     {
+      "ticks": 6,
+      "expect": {
+       "Q": 1
+      }
+     },
+     {
+      "ticks": 8,
+      "expect": {
+       "Q": 0
+      }
+     },
+     {
+      "ticks": 8,
+      "expect": {
+       "Q": 1
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Dividing a clock",
+     "components": [
+      {
+       "id": 1,
+       "type": "clock",
+       "x": 2,
+       "y": 4,
+       "label": "clock"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 20,
+       "y": 3,
+       "label": "Q"
+      },
+      {
+       "id": 3,
+       "type": "constant",
+       "x": 2,
+       "y": 0,
+       "props": {
+        "value": 1
+       }
+      },
+      {
+       "id": 4,
+       "type": "t_flip_flop",
+       "x": 10,
+       "y": 3
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        4,
+        "T"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "Q"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

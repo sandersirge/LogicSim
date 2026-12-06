@@ -1,0 +1,651 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "traffic-light",
+ "title": "A traffic light",
+ "difficulty": 3,
+ "summary": "A state machine: a counter and some gates.",
+ "start": {
+  "circuit": {
+   "name": "A traffic light",
+   "components": [
+    {
+     "id": 1,
+     "type": "button",
+     "x": 2,
+     "y": 6,
+     "label": "CLK"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 34,
+     "y": 2,
+     "label": "R",
+     "props": {
+      "color": "#ff3c32"
+     }
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 34,
+     "y": 8,
+     "label": "Y",
+     "props": {
+      "color": "#ffd030"
+     }
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 34,
+     "y": 14,
+     "label": "G",
+     "props": {
+      "color": "#30e060"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "States",
+   "text": "A state machine moves through states at each clock edge, and its outputs depend on the state. A traffic light has four:\n\n| state | Q1 Q0 | R | Y | G |\n|---|---|---|---|---|\n| 0 | 00 | 1 | 0 | 0 |\n| 1 | 01 | 1 | 1 | 0 |\n| 2 | 10 | 0 | 0 | 1 |\n| 3 | 11 | 0 | 1 | 0 |\n\nA 2-bit counter can hold the state. Reading the table: R = NOT Q1, Y = Q0, G = Q1 AND NOT Q0."
+  },
+  {
+   "title": "The state",
+   "text": "Place a Counter (under Memory), set its Bits to 2, wire CLK to it, and split its output into Q0 and Q1 with a Splitter.",
+   "hints": [
+    "The counter's CLK input is the one with the triangle.",
+    "Select the counter and set Bits to 2: it counts 0, 1, 2, 3, 0..."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "counter"
+     },
+     {
+      "type": "has",
+      "kind": "splitter"
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A traffic light",
+     "components": [
+      {
+       "id": 1,
+       "type": "button",
+       "x": 2,
+       "y": 6,
+       "label": "CLK"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 34,
+       "y": 2,
+       "label": "R",
+       "props": {
+        "color": "#ff3c32"
+       }
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 34,
+       "y": 8,
+       "label": "Y",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 34,
+       "y": 14,
+       "label": "G",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 5,
+       "type": "counter",
+       "x": 8,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 6,
+       "type": "splitter",
+       "x": 15,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Red and yellow",
+   "text": "R = NOT Q1 and Y = Q0. Wire them up and press CLK to step through the states.",
+   "hints": [
+    "Q1 is the splitter's output 1 (the lower one).",
+    "A NOT gate turns Q1 into R."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "CLK"
+    ],
+    "outputs": [
+     "R",
+     "Y"
+    ],
+    "steps": [
+     {
+      "expect": {
+       "R": 1,
+       "Y": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 0,
+       "Y": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 0,
+       "Y": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 1
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A traffic light",
+     "components": [
+      {
+       "id": 1,
+       "type": "button",
+       "x": 2,
+       "y": 6,
+       "label": "CLK"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 34,
+       "y": 2,
+       "label": "R",
+       "props": {
+        "color": "#ff3c32"
+       }
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 34,
+       "y": 8,
+       "label": "Y",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 34,
+       "y": 14,
+       "label": "G",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 5,
+       "type": "counter",
+       "x": 8,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 6,
+       "type": "splitter",
+       "x": 15,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 7,
+       "type": "not",
+       "x": 22,
+       "y": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "1"
+       ],
+       "to": [
+        7,
+        "in"
+       ],
+       "bends": [
+        [
+         20,
+         5
+        ],
+        [
+         20,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "0"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         19,
+         4
+        ],
+        [
+         19,
+         9
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Green",
+   "text": "G = Q1 AND NOT Q0: green only in state 2.",
+   "hints": [
+    "Branch Q0 into a NOT gate and Q1 into an AND gate.",
+    "The AND gets Q1 and NOT Q0."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "CLK"
+    ],
+    "outputs": [
+     "R",
+     "Y",
+     "G"
+    ],
+    "steps": [
+     {
+      "expect": {
+       "R": 1,
+       "Y": 0,
+       "G": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 1,
+       "G": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 0,
+       "Y": 0,
+       "G": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 0,
+       "Y": 1,
+       "G": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 0,
+       "G": 0
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "R": 1,
+       "Y": 1,
+       "G": 0
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A traffic light",
+     "components": [
+      {
+       "id": 1,
+       "type": "button",
+       "x": 2,
+       "y": 6,
+       "label": "CLK"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 34,
+       "y": 2,
+       "label": "R",
+       "props": {
+        "color": "#ff3c32"
+       }
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 34,
+       "y": 8,
+       "label": "Y",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 34,
+       "y": 14,
+       "label": "G",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 5,
+       "type": "counter",
+       "x": 8,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 6,
+       "type": "splitter",
+       "x": 15,
+       "y": 3,
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 7,
+       "type": "not",
+       "x": 22,
+       "y": 2
+      },
+      {
+       "id": 8,
+       "type": "not",
+       "x": 22,
+       "y": 15
+      },
+      {
+       "id": 9,
+       "type": "and",
+       "x": 26,
+       "y": 13
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "1"
+       ],
+       "to": [
+        7,
+        "in"
+       ],
+       "bends": [
+        [
+         20,
+         5
+        ],
+        [
+         20,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "0"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         19,
+         4
+        ],
+        [
+         19,
+         9
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "0"
+       ],
+       "to": [
+        8,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         4
+        ],
+        [
+         18,
+         16
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "1"
+       ],
+       "to": [
+        9,
+        "in0"
+       ],
+       "bends": [
+        [
+         21,
+         5
+        ],
+        [
+         21,
+         14
+        ]
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        9,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,227 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "branches",
+ "title": "One signal, many places",
+ "difficulty": 1,
+ "summary": "One output can drive many inputs: branches and junctions.",
+ "start": {
+  "circuit": {
+   "name": "One signal, many places",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 22,
+     "y": 4,
+     "label": "Y"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 22,
+     "y": 10,
+     "label": "Z",
+     "props": {
+      "color": "#40a0ff"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Branches",
+   "text": "An output can drive as many inputs as you like. To split a wire, press on the middle of it and drag: the new wire starts where you pressed, and a dot shows where it splits.\n\nWires of different signals must not run on top of each other: they would look connected but are not. LogicSim marks such places in orange."
+  },
+  {
+   "title": "Two gates, the same inputs",
+   "text": "Make Y show A AND B and Z show A OR B. Both gates need both switches, so each switch drives two inputs.",
+   "hints": [
+    "Place an AND gate for Y and an OR gate for Z.",
+    "Wire A to the AND gate first, then drag a branch from the middle of that wire to the OR gate.",
+    "If a wire turns orange it lies on top of another signal: move one of them."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A",
+     "B"
+    ],
+    "outputs": [
+     "Y",
+     "Z"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "One signal, many places",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 22,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 22,
+       "y": 10,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 5,
+       "type": "and",
+       "x": 12,
+       "y": 3
+      },
+      {
+       "id": 6,
+       "type": "or",
+       "x": 12,
+       "y": 9
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ],
+       "bends": [
+        [
+         6,
+         11
+        ],
+        [
+         6,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

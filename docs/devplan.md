@@ -51,7 +51,16 @@ Built in this order:
    began); every step can be skipped. It opens on the first start (remembered as `"tour"` in
    `progress.json`, kept by Reset progress) and from Help > Tour of the window; `--tour N` for
    screenshots, also in CI; `editor_test` covers its steps.
-5. **Lessons** for topics 1–6 (topic 7 with milestone 8).
+5. **Lessons (done for topics 1–6).** 29 lessons, written by `tools/lessons/make_lessons.py`
+   (helpers in `common.py`; run it after changing a lesson): signals and gates (5), combining gates
+   (5: NAND/NOR, everything from NAND, XOR from gates, De Morgan, a multiplexer), numbers and buses
+   (4: binary, splitting, a decoder, tunnels), arithmetic (6: half and full adder, a full adder from
+   half adder chips, a comparator, a 4-bit adder from full adder chips, subtraction), memory (6: SR
+   and D latch, D flip-flop, register, a ripple counter, a shift register) and clocks and state
+   machines (3: a clock divider, a traffic light, a sequence detector). The `has` check takes a
+   `max` ("do it without an XOR gate"). `lessons_test` runs every solution through its check;
+   `editor_test` checks that no lesson circuit has overlapping wires or parts. Topic 7 comes with
+   milestone 8.
 
 ## Milestone 7 (v1.1): learning mode
 

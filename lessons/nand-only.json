@@ -1,0 +1,843 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "nand-only",
+ "title": "Everything from NAND",
+ "difficulty": 2,
+ "summary": "NOT, AND and OR built only from NAND gates.",
+ "start": {
+  "circuit": {
+   "name": "Everything from NAND",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A1"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 24,
+     "y": 2,
+     "label": "N"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 8,
+     "label": "A2"
+    },
+    {
+     "id": 4,
+     "type": "switch",
+     "x": 2,
+     "y": 12,
+     "label": "B2"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 32,
+     "y": 10,
+     "label": "Y"
+    },
+    {
+     "id": 6,
+     "type": "switch",
+     "x": 2,
+     "y": 17,
+     "label": "A3"
+    },
+    {
+     "id": 7,
+     "type": "switch",
+     "x": 2,
+     "y": 23,
+     "label": "B3"
+    },
+    {
+     "id": 8,
+     "type": "led",
+     "x": 32,
+     "y": 20,
+     "label": "Z",
+     "props": {
+      "color": "#40a0ff"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "steps": [
+  {
+   "title": "A universal gate",
+   "text": "NAND is universal: any circuit at all can be built from NAND gates alone. Chips used to be made like that, with one kind of gate copied many times.\n\nIn this lesson you may only use NAND gates. Each row of switches gets its own little circuit."
+  },
+  {
+   "title": "NOT from NAND",
+   "text": "When both inputs of a NAND are the same signal, it is a NOT gate. Make N the opposite of A1 with one NAND gate.",
+   "hints": [
+    "Wire A1 to both inputs of the NAND gate.",
+    "1 NAND 1 is 0, and 0 NAND 0 is 1."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A1"
+      ],
+      "outputs": [
+       "N"
+      ],
+      "rows": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     },
+     {
+      "type": "has",
+      "kind": "and",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "or",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "not",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "nor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xnor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "buffer",
+      "max": 0
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Everything from NAND",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A1"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 24,
+       "y": 2,
+       "label": "N"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 8,
+       "label": "A2"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 2,
+       "y": 12,
+       "label": "B2"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 32,
+       "y": 10,
+       "label": "Y"
+      },
+      {
+       "id": 6,
+       "type": "switch",
+       "x": 2,
+       "y": 17,
+       "label": "A3"
+      },
+      {
+       "id": 7,
+       "type": "switch",
+       "x": 2,
+       "y": 23,
+       "label": "B3"
+      },
+      {
+       "id": 8,
+       "type": "led",
+       "x": 32,
+       "y": 20,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 9,
+       "type": "nand",
+       "x": 12,
+       "y": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "AND from NAND",
+   "text": "AND is NAND followed by NOT. Make Y show A2 AND B2 with two NAND gates.",
+   "hints": [
+    "The first NAND gets A2 and B2.",
+    "The second NAND is a NOT: both its inputs come from the first."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A2",
+       "B2"
+      ],
+      "outputs": [
+       "Y"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        0
+       ],
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "type": "has",
+      "kind": "and",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "or",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "not",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "nor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xnor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "buffer",
+      "max": 0
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Everything from NAND",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A1"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 24,
+       "y": 2,
+       "label": "N"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 8,
+       "label": "A2"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 2,
+       "y": 12,
+       "label": "B2"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 32,
+       "y": 10,
+       "label": "Y"
+      },
+      {
+       "id": 6,
+       "type": "switch",
+       "x": 2,
+       "y": 17,
+       "label": "A3"
+      },
+      {
+       "id": 7,
+       "type": "switch",
+       "x": 2,
+       "y": 23,
+       "label": "B3"
+      },
+      {
+       "id": 8,
+       "type": "led",
+       "x": 32,
+       "y": 20,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 9,
+       "type": "nand",
+       "x": 12,
+       "y": 1
+      },
+      {
+       "id": 10,
+       "type": "nand",
+       "x": 12,
+       "y": 9
+      },
+      {
+       "id": 11,
+       "type": "nand",
+       "x": 22,
+       "y": 9
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        10,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        10,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "out"
+       ],
+       "to": [
+        11,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "out"
+       ],
+       "to": [
+        11,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        11,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "OR from NAND",
+   "text": "A OR B is the same as NOT A NAND NOT B. Make Z show A3 OR B3 with three NAND gates.",
+   "hints": [
+    "Turn A3 and B3 around first, each with a NAND used as NOT.",
+    "Then one more NAND of the two turned-around signals.",
+    "Z is off only when both A3 and B3 are off."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A3",
+       "B3"
+      ],
+      "outputs": [
+       "Z"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1
+       ],
+       [
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "type": "has",
+      "kind": "and",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "or",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "not",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "nor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "xnor",
+      "max": 0
+     },
+     {
+      "type": "has",
+      "kind": "buffer",
+      "max": 0
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Everything from NAND",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A1"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 24,
+       "y": 2,
+       "label": "N"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 8,
+       "label": "A2"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 2,
+       "y": 12,
+       "label": "B2"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 32,
+       "y": 10,
+       "label": "Y"
+      },
+      {
+       "id": 6,
+       "type": "switch",
+       "x": 2,
+       "y": 17,
+       "label": "A3"
+      },
+      {
+       "id": 7,
+       "type": "switch",
+       "x": 2,
+       "y": 23,
+       "label": "B3"
+      },
+      {
+       "id": 8,
+       "type": "led",
+       "x": 32,
+       "y": 20,
+       "label": "Z",
+       "props": {
+        "color": "#40a0ff"
+       }
+      },
+      {
+       "id": 9,
+       "type": "nand",
+       "x": 12,
+       "y": 1
+      },
+      {
+       "id": 10,
+       "type": "nand",
+       "x": 12,
+       "y": 9
+      },
+      {
+       "id": 11,
+       "type": "nand",
+       "x": 22,
+       "y": 9
+      },
+      {
+       "id": 12,
+       "type": "nand",
+       "x": 10,
+       "y": 16
+      },
+      {
+       "id": 13,
+       "type": "nand",
+       "x": 10,
+       "y": 22
+      },
+      {
+       "id": 14,
+       "type": "nand",
+       "x": 22,
+       "y": 19
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        9,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        10,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        10,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "out"
+       ],
+       "to": [
+        11,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "out"
+       ],
+       "to": [
+        11,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        11,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        12,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        12,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        13,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        13,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        12,
+        "out"
+       ],
+       "to": [
+        14,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        13,
+        "out"
+       ],
+       "to": [
+        14,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        14,
+        "out"
+       ],
+       "to": [
+        8,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

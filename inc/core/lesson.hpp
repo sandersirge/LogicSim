@@ -18,6 +18,7 @@
 // }
 // Checks ("check"; leave it out for a step that is only read):
 //   {"type": "has", "kind": "and", "label": "", "count": 1}       at least count such parts
+//   {"type": "has", "kind": "xor", "max": 0}                      at most max ("build it without")
 //   {"type": "connected", "from": {"label": "A"}, "to": {"label": "Y"}}
 //       a part's pins share a wire; "pin" in a selector picks one pin by name
 //   {"type": "truth_table", "inputs": ["A", "B"], "outputs": ["Y"],
@@ -61,7 +62,8 @@ struct Check {
 	Type type = Type::None;
 	// Has
 	Selector what;
-	int count = 1;
+	int count = 1; // at least
+	int max = -1;  // at most (-1: any number)
 	// Connected
 	Selector from, to;
 	// TruthTable and Sequence

@@ -1,0 +1,360 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "binary",
+ "title": "Counting in binary",
+ "difficulty": 1,
+ "summary": "Four switches make a number from 0 to 15.",
+ "start": {
+  "circuit": {
+   "name": "Counting in binary",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "B0"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 5,
+     "label": "B1"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 8,
+     "label": "B2"
+    },
+    {
+     "id": 4,
+     "type": "switch",
+     "x": 2,
+     "y": 11,
+     "label": "B3"
+    },
+    {
+     "id": 5,
+     "type": "probe",
+     "x": 20,
+     "y": 2,
+     "label": "V",
+     "props": {
+      "width": 4
+     }
+    },
+    {
+     "id": 6,
+     "type": "hex_display",
+     "x": 20,
+     "y": 6
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "Place values",
+   "text": "In binary every bit is worth twice the one before it:\n\n| bit | B3 | B2 | B1 | B0 |\n|---|---|---|---|---|\n| worth | 8 | 4 | 2 | 1 |\n\nSo 1011 is 8 + 2 + 1 = 11. Four bits count from 0 to 15; the hex digit shows the same number as 0-9 and A-F."
+  },
+  {
+   "title": "Make a bus",
+   "text": "A merger joins single wires into a bus, a wire that carries several bits; buses are drawn thicker. Place a Merger (under Wiring), wire B0 to its top input (bit 0) up to B3 at its bottom, and its output to the probe V and the hex digit.",
+   "hints": [
+    "The merger's inputs are numbered 0 to 3 from the top: bit 0 is worth 1.",
+    "Its output on the right carries all four bits: wire it to V.",
+    "Try 1011 on the switches: V should say 11."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "B3",
+     "B2",
+     "B1",
+     "B0"
+    ],
+    "outputs": [
+     "V"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     [
+      0,
+      0,
+      1,
+      0,
+      2
+     ],
+     [
+      0,
+      0,
+      1,
+      1,
+      3
+     ],
+     [
+      0,
+      1,
+      0,
+      0,
+      4
+     ],
+     [
+      0,
+      1,
+      0,
+      1,
+      5
+     ],
+     [
+      0,
+      1,
+      1,
+      0,
+      6
+     ],
+     [
+      0,
+      1,
+      1,
+      1,
+      7
+     ],
+     [
+      1,
+      0,
+      0,
+      0,
+      8
+     ],
+     [
+      1,
+      0,
+      0,
+      1,
+      9
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      10
+     ],
+     [
+      1,
+      0,
+      1,
+      1,
+      11
+     ],
+     [
+      1,
+      1,
+      0,
+      0,
+      12
+     ],
+     [
+      1,
+      1,
+      0,
+      1,
+      13
+     ],
+     [
+      1,
+      1,
+      1,
+      0,
+      14
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      15
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Counting in binary",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "B0"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 5,
+       "label": "B1"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 8,
+       "label": "B2"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 2,
+       "y": 11,
+       "label": "B3"
+      },
+      {
+       "id": 5,
+       "type": "probe",
+       "x": 20,
+       "y": 2,
+       "label": "V",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 6,
+       "type": "hex_display",
+       "x": 20,
+       "y": 6
+      },
+      {
+       "id": 7,
+       "type": "merger",
+       "x": 12,
+       "y": 2,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        7,
+        "0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        7,
+        "1"
+       ],
+       "bends": [
+        [
+         6,
+         6
+        ],
+        [
+         6,
+         4
+        ]
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "2"
+       ],
+       "bends": [
+        [
+         8,
+         9
+        ],
+        [
+         8,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        7,
+        "3"
+       ],
+       "bends": [
+        [
+         10,
+         12
+        ],
+        [
+         10,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

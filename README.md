@@ -112,11 +112,11 @@ register file and RAM.
 **First start:** a short tour points at each part of the window and has you place a switch and an
 LED, wire them and switch the light on (Help > Tour of the window shows it again).
 
-**Learning mode (in progress):** the green **Learn** button (or F1) opens the course: topics from
+**Learning mode:** the green **Learn** button (or F1) opens the course: topics from
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder
 (`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). The first
-lessons are there. A lesson opens in a panel on the right: each step explains something and asks you to
+29 lessons in six topics are there (the seventh, computers, comes with the CPU). A lesson opens in a panel on the right: each step explains something and asks you to
 build or change part of the circuit; **Check** tests it (and says what is still wrong), up to three
 hints get more specific, and **Show me** puts the answer on the canvas (Ctrl+Z takes it back). A step
 you finish is noticed by itself; the parts the lesson gives you are locked in place.

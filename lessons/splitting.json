@@ -1,0 +1,346 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "splitting",
+ "title": "Splitting a bus",
+ "difficulty": 2,
+ "summary": "Taking a number apart into its bits.",
+ "start": {
+  "circuit": {
+   "name": "Splitting a bus",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 3,
+     "label": "N",
+     "props": {
+      "width": 4,
+      "value": 6
+     }
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 16,
+     "y": 2,
+     "label": "L0"
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 16,
+     "y": 5,
+     "label": "L1"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 16,
+     "y": 8,
+     "label": "L2"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 16,
+     "y": 11,
+     "label": "L3"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "Split it",
+   "text": "N is a 4-bit input pin: click its digits to change them. A splitter does the opposite of a merger: it takes a bus apart. Place a Splitter, wire N to it and each bit to its LED: bit 0 to L0, up to bit 3 to L3.",
+   "hints": [
+    "The splitter's outputs are numbered from the top: 0 is the lowest bit.",
+    "L0 shows bit 0 (worth 1) and L3 bit 3 (worth 8).",
+    "With N = 0110 (six), L1 and L2 light up."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "N"
+    ],
+    "outputs": [
+     "L0",
+     "L1",
+     "L2",
+     "L3"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      1,
+      0,
+      0
+     ],
+     [
+      3,
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      4,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      5,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      6,
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      7,
+      1,
+      1,
+      1,
+      0
+     ],
+     [
+      8,
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      9,
+      1,
+      0,
+      0,
+      1
+     ],
+     [
+      10,
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      11,
+      1,
+      1,
+      0,
+      1
+     ],
+     [
+      12,
+      0,
+      0,
+      1,
+      1
+     ],
+     [
+      13,
+      1,
+      0,
+      1,
+      1
+     ],
+     [
+      14,
+      0,
+      1,
+      1,
+      1
+     ],
+     [
+      15,
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Splitting a bus",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 3,
+       "label": "N",
+       "props": {
+        "width": 4,
+        "value": 6
+       }
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 16,
+       "y": 2,
+       "label": "L0"
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 16,
+       "y": 5,
+       "label": "L1"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 16,
+       "y": 8,
+       "label": "L2"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 16,
+       "y": 11,
+       "label": "L3"
+      },
+      {
+       "id": 6,
+       "type": "splitter",
+       "x": 9,
+       "y": 3,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "0"
+       ],
+       "to": [
+        2,
+        "in"
+       ],
+       "bends": [
+        [
+         15,
+         4
+        ],
+        [
+         15,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "1"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         14,
+         5
+        ],
+        [
+         14,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "2"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         13,
+         6
+        ],
+        [
+         13,
+         9
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "3"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         12,
+         7
+        ],
+        [
+         12,
+         12
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -70,6 +70,12 @@ void testHasMessages() {
 	      runCheck(has(Kind::Xor), doc).message);
 	doc.main.add(Kind::And);
 	check(runCheck(has(Kind::And), doc).passed, "one AND is enough");
+	Check none = has(Kind::And, 0);
+	none.max = 0;
+	CheckResult without = runCheck(none, doc);
+	check(!without.passed && without.message == "Do it without an AND gate: take it out", without.message);
+	none.max = 1;
+	check(runCheck(none, doc).passed, "one AND is allowed with max 1");
 	CheckResult two = runCheck(has(Kind::And, 2), doc);
 	check(!two.passed && two.message == "Place 2 of an AND gate (1 so far)", two.message);
 }

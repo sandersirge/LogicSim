@@ -1,0 +1,332 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "comparator",
+ "title": "Are they equal?",
+ "difficulty": 2,
+ "summary": "Comparing two numbers bit by bit.",
+ "start": {
+  "circuit": {
+   "name": "Are they equal?",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A0"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "B0"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 12,
+     "label": "A1"
+    },
+    {
+     "id": 4,
+     "type": "switch",
+     "x": 2,
+     "y": 16,
+     "label": "B1"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 28,
+     "y": 8,
+     "label": "EQ",
+     "props": {
+      "color": "#30e060"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "Equal numbers",
+   "text": "A1 A0 and B1 B0 are two 2-bit numbers. Light EQ when they are equal: when A0 equals B0 and A1 equals B1. XNOR is 1 when its two inputs are equal.",
+   "hints": [
+    "One XNOR gate compares A0 with B0, another A1 with B1.",
+    "Both must say equal: AND them."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A1",
+     "A0",
+     "B1",
+     "B0"
+    ],
+    "outputs": [
+     "EQ"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      1,
+      1
+     ],
+     [
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      1,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Are they equal?",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A0"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B0"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 12,
+       "label": "A1"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 2,
+       "y": 16,
+       "label": "B1"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 28,
+       "y": 8,
+       "label": "EQ",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 6,
+       "type": "xnor",
+       "x": 10,
+       "y": 2
+      },
+      {
+       "id": 7,
+       "type": "xnor",
+       "x": 10,
+       "y": 12
+      },
+      {
+       "id": 8,
+       "type": "and",
+       "x": 20,
+       "y": 7
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        7,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        8,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        8,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

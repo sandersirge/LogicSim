@@ -7,7 +7,7 @@
  "summary": "A switch, an LED and a wire: how signals travel.",
  "start": {
   "circuit": {
-   "name": "First circuit",
+   "name": "Your first circuit",
    "components": [
     {
      "id": 1,
@@ -55,7 +55,7 @@
    },
    "solution": {
     "circuit": {
-     "name": "First circuit",
+     "name": "Your first circuit",
      "components": [
       {
        "id": 1,
@@ -115,7 +115,7 @@
    },
    "solution": {
     "circuit": {
-     "name": "First circuit",
+     "name": "Your first circuit",
      "components": [
       {
        "id": 1,

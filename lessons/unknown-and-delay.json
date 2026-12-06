@@ -1,0 +1,162 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "unknown-and-delay",
+ "title": "Unknown values and delays",
+ "difficulty": 1,
+ "summary": "Why some wires are blue, and how a signal takes time to travel.",
+ "start": {
+  "circuit": {
+   "name": "Unknown values and delays",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 4,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 24,
+     "y": 4,
+     "label": "Y"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2
+ ],
+ "steps": [
+  {
+   "title": "Unknown: X",
+   "text": "Besides 0 and 1 there is a third value: X, unknown. A wire that nothing drives yet is X, and it is drawn blue. LED Y is not connected, so it reads X.\n\nGates pass X on when it matters: NOT X is X, but 0 AND X is still 0, because one 0 is enough for AND."
+  },
+  {
+   "title": "A chain of NOT gates",
+   "text": "Put three NOT gates in a row between A and Y and wire them one after another. Three times the opposite is the opposite: Y should be on when A is off.",
+   "hints": [
+    "Place the three NOT gates in a line from left to right.",
+    "Wire A to the first gate, each gate's output to the next gate's input, and the last one to Y."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "not",
+      "count": 3
+     },
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A"
+      ],
+      "outputs": [
+       "Y"
+      ],
+      "rows": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Unknown values and delays",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 4,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 24,
+       "y": 4,
+       "label": "Y"
+      },
+      {
+       "id": 3,
+       "type": "not",
+       "x": 8,
+       "y": 4
+      },
+      {
+       "id": 4,
+       "type": "not",
+       "x": 13,
+       "y": 4
+      },
+      {
+       "id": 5,
+       "type": "not",
+       "x": 18,
+       "y": 4
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Gate delays",
+   "text": "Every gate takes a moment to react: its delay, one tick unless you change it in the properties. Drag the speed slider in the toolbar down to about 2 ticks per second and flip A: the change hops from gate to gate.\n\nDelays are why circuits have a top speed, and why the order in which signals arrive can matter, as you will see with flip-flops."
+  }
+ ]
+}

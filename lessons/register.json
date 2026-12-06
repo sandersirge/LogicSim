@@ -1,0 +1,222 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "register",
+ "title": "A register",
+ "difficulty": 2,
+ "summary": "Four flip-flops side by side store a number.",
+ "start": {
+  "circuit": {
+   "name": "A register",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 2,
+     "label": "D",
+     "props": {
+      "width": 4,
+      "value": 5
+     }
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "LOAD"
+    },
+    {
+     "id": 3,
+     "type": "button",
+     "x": 2,
+     "y": 10,
+     "label": "CLK"
+    },
+    {
+     "id": 4,
+     "type": "probe",
+     "x": 22,
+     "y": 2,
+     "label": "Q",
+     "props": {
+      "width": 4
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Load a number",
+   "text": "A register is a row of flip-flops with a shared clock: it stores a whole number. Its EN (enable) input decides whether a clock edge loads D or is ignored.\n\nPlace a Register (under Memory), wire D, LOAD to EN, CLK and Q. Store a number, then change D with LOAD off and press CLK: Q keeps the old number.",
+   "hints": [
+    "The register's inputs from the top: D, EN, CLK; RST is at the bottom (leave it free).",
+    "A free EN counts as on: wire LOAD to it, or every edge loads."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "D",
+     "LOAD",
+     "CLK"
+    ],
+    "outputs": [
+     "Q"
+    ],
+    "steps": [
+     {
+      "set": {
+       "D": 5,
+       "LOAD": 1
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 5
+      }
+     },
+     {
+      "set": {
+       "D": 9,
+       "LOAD": 0
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 5
+      }
+     },
+     {
+      "set": {
+       "LOAD": 1
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 9
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A register",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 2,
+       "label": "D",
+       "props": {
+        "width": 4,
+        "value": 5
+       }
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "LOAD"
+      },
+      {
+       "id": 3,
+       "type": "button",
+       "x": 2,
+       "y": 10,
+       "label": "CLK"
+      },
+      {
+       "id": 4,
+       "type": "probe",
+       "x": 22,
+       "y": 2,
+       "label": "Q",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 5,
+       "type": "register",
+       "x": 12,
+       "y": 2,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "EN"
+       ],
+       "bends": [
+        [
+         9,
+         7
+        ],
+        [
+         9,
+         4
+        ]
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ],
+       "bends": [
+        [
+         7,
+         11
+        ],
+        [
+         7,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

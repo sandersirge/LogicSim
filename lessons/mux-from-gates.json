@@ -1,0 +1,297 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "mux-from-gates",
+ "title": "A multiplexer from gates",
+ "difficulty": 3,
+ "summary": "A switch that chooses which signal gets through.",
+ "start": {
+  "circuit": {
+   "name": "A multiplexer from gates",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "D0"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 8,
+     "label": "D1"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 16,
+     "label": "S"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 36,
+     "y": 8,
+     "label": "Y"
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Choosing",
+   "text": "A multiplexer (mux) passes one of its inputs on, chosen by a select signal: when S is 0, Y follows D0; when S is 1, Y follows D1.\n\nY = (D0 AND NOT S) OR (D1 AND S)\n\nBuild it from gates; the Multiplexer part itself is not allowed here."
+  },
+  {
+   "title": "Build the multiplexer",
+   "text": "Make Y follow D0 when S is off and D1 when S is on.",
+   "hints": [
+    "One AND gate lets D0 through when S is 0 (it gets D0 and NOT S).",
+    "The other lets D1 through when S is 1 (it gets D1 and S).",
+    "An OR gate joins the two AND gates into Y."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "truth_table",
+      "inputs": [
+       "S",
+       "D1",
+       "D0"
+      ],
+      "outputs": [
+       "Y"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1
+       ],
+       [
+        0,
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        1,
+        1,
+        1
+       ],
+       [
+        1,
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        0,
+        1,
+        0
+       ],
+       [
+        1,
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1
+       ]
+      ]
+     },
+     {
+      "type": "has",
+      "kind": "mux",
+      "max": 0
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A multiplexer from gates",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "D0"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 8,
+       "label": "D1"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 16,
+       "label": "S"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 36,
+       "y": 8,
+       "label": "Y"
+      },
+      {
+       "id": 5,
+       "type": "not",
+       "x": 8,
+       "y": 13
+      },
+      {
+       "id": 6,
+       "type": "and",
+       "x": 16,
+       "y": 2
+      },
+      {
+       "id": 7,
+       "type": "and",
+       "x": 16,
+       "y": 9
+      },
+      {
+       "id": 8,
+       "type": "or",
+       "x": 24,
+       "y": 7
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         13,
+         14
+        ],
+        [
+         13,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        7,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "in1"
+       ],
+       "bends": [
+        [
+         12,
+         17
+        ],
+        [
+         12,
+         12
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        8,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        8,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,615 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "adder-chips",
+ "title": "Chips: a full adder from half adders",
+ "difficulty": 3,
+ "summary": "Packing a circuit into a chip and using it twice.",
+ "start": {
+  "circuit": {
+   "name": "Chips",
+   "components": [
+    {
+     "id": 1,
+     "type": "switch",
+     "x": 2,
+     "y": 2,
+     "label": "A"
+    },
+    {
+     "id": 2,
+     "type": "switch",
+     "x": 2,
+     "y": 6,
+     "label": "B"
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 12,
+     "label": "Cin"
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 40,
+     "y": 6,
+     "label": "S"
+    },
+    {
+     "id": 5,
+     "type": "led",
+     "x": 40,
+     "y": 13,
+     "label": "Cout",
+     "props": {
+      "color": "#ffd030"
+     }
+    }
+   ],
+   "wires": []
+  },
+  "chips": {
+   "Half adder": {
+    "circuit": {
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 0,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "input_pin",
+       "x": 0,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "output_pin",
+       "x": 18,
+       "y": 2,
+       "label": "S"
+      },
+      {
+       "id": 4,
+       "type": "output_pin",
+       "x": 18,
+       "y": 8,
+       "label": "C"
+      },
+      {
+       "id": 5,
+       "type": "xor",
+       "x": 8,
+       "y": 1
+      },
+      {
+       "id": 6,
+       "type": "and",
+       "x": 8,
+       "y": 7
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        5,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in0"
+       ],
+       "bends": [
+        [
+         5,
+         3
+        ],
+        [
+         5,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         4,
+         7
+        ],
+        [
+         4,
+         10
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         14,
+         9
+        ]
+       ]
+      }
+     ]
+    },
+    "color": "#3a6ea5",
+    "description": "S = A xor B, C = A and B"
+   }
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "Chips",
+   "text": "A chip is a circuit packed into one part: its input pins and output pins become the chip's pins. This lesson comes with a Half adder chip; find it in the Chips section at the bottom of the toolbox, and double-click a placed chip to look inside.\n\nYou make your own chips by selecting a circuit with its input and output pins and clicking New chip from selection."
+  },
+  {
+   "title": "Two half adders",
+   "text": "A full adder is two half adders and an OR gate: the first adds A and B, the second adds Cin to that sum, and the OR gate joins the two carries. Build it with two Half adder chips.",
+   "hints": [
+    "The first chip gets A and B; its S goes to the second chip's A, and Cin to its B.",
+    "S comes from the second chip's S.",
+    "Cout is the first chip's C OR the second chip's C."
+   ],
+   "check": {
+    "type": "all",
+    "checks": [
+     {
+      "type": "has",
+      "kind": "chip",
+      "count": 2,
+      "chip": "Half adder"
+     },
+     {
+      "type": "has",
+      "kind": "xor",
+      "max": 0
+     },
+     {
+      "type": "truth_table",
+      "inputs": [
+       "A",
+       "B",
+       "Cin"
+      ],
+      "outputs": [
+       "S",
+       "Cout"
+      ],
+      "rows": [
+       [
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1,
+        1,
+        0
+       ],
+       [
+        0,
+        1,
+        0,
+        1,
+        0
+       ],
+       [
+        0,
+        1,
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        0,
+        1,
+        0
+       ],
+       [
+        1,
+        0,
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        1,
+        1,
+        1,
+        1
+       ]
+      ]
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Chips",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "switch",
+       "x": 2,
+       "y": 6,
+       "label": "B"
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 12,
+       "label": "Cin"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 40,
+       "y": 6,
+       "label": "S"
+      },
+      {
+       "id": 5,
+       "type": "led",
+       "x": 40,
+       "y": 13,
+       "label": "Cout",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 6,
+       "type": "chip",
+       "x": 10,
+       "y": 2,
+       "chip": "Half adder"
+      },
+      {
+       "id": 7,
+       "type": "chip",
+       "x": 22,
+       "y": 6,
+       "chip": "Half adder"
+      },
+      {
+       "id": 8,
+       "type": "or",
+       "x": 32,
+       "y": 12
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "B"
+       ],
+       "bends": [
+        [
+         7,
+         7
+        ],
+        [
+         7,
+         4
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "S"
+       ],
+       "to": [
+        7,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        7,
+        "B"
+       ],
+       "bends": [
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "S"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "C"
+       ],
+       "to": [
+        8,
+        "in0"
+       ],
+       "bends": [
+        [
+         18,
+         4
+        ],
+        [
+         18,
+         13
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "C"
+       ],
+       "to": [
+        8,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      }
+     ]
+    },
+    "chips": {
+     "Half adder": {
+      "circuit": {
+       "components": [
+        {
+         "id": 1,
+         "type": "input_pin",
+         "x": 0,
+         "y": 2,
+         "label": "A"
+        },
+        {
+         "id": 2,
+         "type": "input_pin",
+         "x": 0,
+         "y": 6,
+         "label": "B"
+        },
+        {
+         "id": 3,
+         "type": "output_pin",
+         "x": 18,
+         "y": 2,
+         "label": "S"
+        },
+        {
+         "id": 4,
+         "type": "output_pin",
+         "x": 18,
+         "y": 8,
+         "label": "C"
+        },
+        {
+         "id": 5,
+         "type": "xor",
+         "x": 8,
+         "y": 1
+        },
+        {
+         "id": 6,
+         "type": "and",
+         "x": 8,
+         "y": 7
+        }
+       ],
+       "wires": [
+        {
+         "from": [
+          1,
+          "out"
+         ],
+         "to": [
+          5,
+          "in0"
+         ]
+        },
+        {
+         "from": [
+          2,
+          "out"
+         ],
+         "to": [
+          5,
+          "in1"
+         ]
+        },
+        {
+         "from": [
+          1,
+          "out"
+         ],
+         "to": [
+          6,
+          "in0"
+         ],
+         "bends": [
+          [
+           5,
+           3
+          ],
+          [
+           5,
+           8
+          ]
+         ]
+        },
+        {
+         "from": [
+          2,
+          "out"
+         ],
+         "to": [
+          6,
+          "in1"
+         ],
+         "bends": [
+          [
+           4,
+           7
+          ],
+          [
+           4,
+           10
+          ]
+         ]
+        },
+        {
+         "from": [
+          5,
+          "out"
+         ],
+         "to": [
+          3,
+          "in"
+         ]
+        },
+        {
+         "from": [
+          6,
+          "out"
+         ],
+         "to": [
+          4,
+          "in"
+         ],
+         "bends": [
+          [
+           14,
+           9
+          ]
+         ]
+        }
+       ]
+      },
+      "color": "#3a6ea5",
+      "description": "S = A xor B, C = A and B"
+     }
+    }
+   }
+  }
+ ]
+}
