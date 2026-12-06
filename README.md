@@ -109,6 +109,9 @@ register, a 4-bit ALU built from nested adder chips, a D latch and a master-slav
 of gates, a ring oscillator, a counter on a 7-segment display, a multiplexer and decoder, a
 register file and RAM.
 
+**First start:** a short tour points at each part of the window and has you place a switch and an
+LED, wire them and switch the light on (Help > Tour of the window shows it again).
+
 **Learning mode (in progress):** the green **Learn** button (or F1) opens the course: topics from
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder

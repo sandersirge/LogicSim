@@ -288,7 +288,11 @@ void testProgress() {
 	p.restart(a);
 	check(p.of("a").steps == 0 && p.completed(a) && p.fraction(a) == 1.0, "restarting keeps the tick");
 
+	p.tourSeen = true;
 	Progress loaded = loadProgress(saveProgress(p));
+	check(loaded.tourSeen, "the tour being seen is kept");
+	check(!loadProgress(R"({"format": "logicsim-progress", "lessons": {}})").tourSeen,
+	      "a file without it: not seen");
 	check(saveProgress(loaded) == saveProgress(p), "save -> load -> save is identical");
 	check(loaded.of("b").hints == 2 && loaded.of("b").steps == 3 && loaded.completed(a), "values kept");
 	check(loadProgress("garbage").lessons.empty() && loadProgress("{}").lessons.empty(),

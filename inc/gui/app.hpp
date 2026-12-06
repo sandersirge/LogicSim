@@ -5,6 +5,7 @@
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
 #include "gui/lesson_panel.hpp"
+#include "gui/tour.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Texture.hpp>
@@ -12,6 +13,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -31,6 +33,7 @@ public:
 		bool about = false;               // show Help > About (for screenshots)
 		bool learn = false;               // show the Learn window (for screenshots)
 		std::string lesson;               // start this lesson (where the progress says)
+		int tour = 0;                     // show this step of the tour (1 = the first; 0 = none)
 	};
 	int run(const Options& options);
 
@@ -103,6 +106,11 @@ private:
 	// The learning mode: the course, progress and the Learn window; the lesson being done
 	std::optional<Learn> learn_;
 	std::optional<LessonPanel> lesson_;
+	// The tour of the window, and where its parts are (recorded while drawing them)
+	Tour tour_;
+	std::map<std::string, Box> anchors_;
+	void startTour();
+	TourState tourState() const;
 	// Double clicks on the canvas
 	sf::Clock lastClick_;
 	sf::Vector2i lastClickAt_{-100, -100};

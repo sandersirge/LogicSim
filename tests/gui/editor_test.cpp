@@ -4,6 +4,7 @@
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
 #include "gui/lesson_panel.hpp"
+#include "gui/tour.hpp"
 
 #include <filesystem>
 #include <format>
@@ -439,6 +440,47 @@ int main() {
 			check(l.isLocked(1) && !l.isLocked(4), "the lesson's parts stay locked");
 		}
 		std::filesystem::remove_all(folder);
+	}
+
+	// The tour: steps that wait go on by themselves once the thing is done
+	{
+		gui::Tour tour;
+		gui::TourState s;
+		tour.start();
+		check(tour.active() && tour.step() == 0 && !tour.update(s), "the welcome step waits for a click");
+		tour.next();
+		tour.update(s); // the step begins: what is there now does not count
+		check(!tour.update(s) && tour.step() == 1, "nothing placed yet");
+		s.switches++;
+		check(tour.update(s) && tour.step() == 2, "placing a switch goes on");
+		tour.update(s);
+		s.leds++;
+		tour.update(s);
+		tour.update(s);
+		s.wires++;
+		tour.update(s);
+		check(tour.step() == 4,
+		      std::format("an LED and a wire go on to flipping the switch ({})", tour.step()));
+		tour.update(s);
+		s.ledLit = true;
+		tour.update(s);
+		tour.update(s);
+		s.running = false;
+		check(tour.update(s) && tour.step() == 6, "pausing goes on");
+		check(!tour.update(s) && tour.step() == 6, "a step without waiting needs Next");
+		tour.back();
+		check(tour.step() == 5, "Back");
+		while (tour.active()) {
+			tour.next();
+		}
+		check(!tour.active(), "Next on the last step ends the tour");
+		gui::Tour already;
+		gui::TourState lit;
+		lit.ledLit = true;
+		already.start(4);
+		already.update(lit);
+		check(!already.update(lit) && already.step() == 4,
+		      "a light that was on before the step does not count");
 	}
 
 	return test::report("editor_test");

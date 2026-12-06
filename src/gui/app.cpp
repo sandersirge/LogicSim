@@ -94,6 +94,16 @@ bool toggleButton(const char* label, bool active, ImVec2 size = {0.f, 0.f}) {
 	return clicked;
 }
 
+// Where the last ImGui item / the current window is on the screen (for the tour)
+Box itemBox() {
+	return {ImGui::GetItemRectMin(), ImGui::GetItemRectMax()};
+}
+
+Box windowBox() {
+	ImVec2 pos = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+	return {pos, {pos.x + size.x, pos.y + size.y}};
+}
+
 } // namespace
 
 App::App(std::filesystem::path programDir)
@@ -206,6 +216,31 @@ void App::startLesson(const std::string& id, bool ask) {
 	} else {
 		start();
 	}
+}
+
+void App::startTour() {
+	tour_.start();
+	// It opens by itself only until it was shown once
+	if (!learn_->progress().tourSeen) {
+		learn_->progress().tourSeen = true;
+		learn_->saveProgress();
+	}
+}
+
+TourState App::tourState() const {
+	TourState state;
+	const logic::Circuit& circuit = editor_.document().main;
+	for (const logic::Component& c : circuit.components) {
+		if (c.kind == logic::Kind::Switch) {
+			state.switches++;
+		} else if (c.kind == logic::Kind::Led) {
+			state.leds++;
+			state.ledLit = state.ledLit || (editor_.editPath().empty() && editor_.pinValue(c.id, 0).isOne());
+		}
+	}
+	state.wires = static_cast<int>(circuit.wires.size());
+	state.running = editor_.running();
+	return state;
 }
 
 void App::lessonAction(LessonPanel::Action action) {
@@ -683,6 +718,9 @@ void App::menuBar() {
 		if (ImGui::MenuItem("Learn...", "F1")) {
 			learn_->open();
 		}
+		if (ImGui::MenuItem("Tour of the window")) {
+			startTour();
+		}
 		ImGui::Separator();
 		ImGui::TextDisabled("Mouse");
 		ImGui::BulletText("Toolbox click, then grid click: place (Shift: place more)");
@@ -743,9 +781,11 @@ void App::toolbar(float y) {
 	float width = static_cast<float>(window_.getSize().x);
 	place(0.f, y, width, TOOLBAR_HEIGHT);
 	ImGui::Begin("Toolbar", nullptr, PANEL_FLAGS | ImGuiWindowFlags_NoScrollbar);
+	anchors_["toolbar"] = windowBox();
 	if (toggleButton(editor_.running() ? "Pause" : "Run", editor_.running(), {80.f, 0.f})) {
 		editor_.setRunning(!editor_.running());
 	}
+	anchors_["run"] = itemBox();
 	ImGui::SetItemTooltip("Run or pause the simulation  (Space)");
 	ImGui::SameLine();
 	if (ImGui::Button("Step tick")) {
@@ -787,6 +827,7 @@ void App::toolbar(float y) {
 	if (ImGui::Button("Learn", {learnWidth, 0.f})) {
 		learn_->open();
 	}
+	anchors_["learn"] = itemBox();
 	ImGui::PopStyleColor(3);
 	ImGui::SetItemTooltip("Lessons from the ground up, with your progress  (F1)");
 	ImGui::SameLine();
@@ -804,6 +845,7 @@ void App::toolbar(float y) {
 void App::toolbox(float y, float height) {
 	place(0.f, y, TOOLBOX_WIDTH, height);
 	ImGui::Begin("Toolbox", nullptr, PANEL_FLAGS);
+	anchors_["toolbox"] = windowBox();
 	float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
 	for (logic::Category category :
 	     {logic::Category::Gates, logic::Category::InputOutput, logic::Category::Wiring,
@@ -836,6 +878,7 @@ void App::toolbox(float y, float height) {
 			if (ImGui::Button(label.c_str(), {twoColumns ? buttonWidth : -1.f, 0.f})) {
 				editor_.startPlacing(kind.kind);
 			}
+			anchors_[std::string(kind.id)] = itemBox();
 			ImGui::SetItemTooltip("%s", std::string(kind.tooltip).c_str());
 			column++;
 		}
@@ -911,6 +954,7 @@ void App::properties(float y, float height) {
 	float x = static_cast<float>(window_.getSize().x) - rightWidth();
 	place(x, y, rightWidth(), height);
 	ImGui::Begin("Properties", nullptr, PANEL_FLAGS);
+	anchors_["properties"] = windowBox();
 	if (lesson_) {
 		// The lesson on top (most of the height), the properties under it
 		ImGui::BeginChild("lesson", {0.f, std::floor(height * 0.64f)}, ImGuiChildFlags_None);
@@ -954,6 +998,7 @@ void App::statusBar() {
 	place(0.f, size.y - STATUS_HEIGHT, size.x, STATUS_HEIGHT);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {12.f, 5.f});
 	ImGui::Begin("Status", nullptr, PANEL_FLAGS | ImGuiWindowFlags_NoScrollbar);
+	anchors_["status"] = windowBox();
 	ImGui::PopStyleVar();
 	const logic::Netlist& netlist = editor_.compiled().netlist;
 	ImGui::TextDisabled("%s  |  %zu parts, %zu nets  |  %zu events/s",
@@ -1025,6 +1070,12 @@ int App::run(const Options& options) {
 	aboutOpen_ = options.about;
 	if (options.learn) {
 		learn_->open();
+	}
+	if (options.tour > 0) {
+		tour_.start(options.tour - 1);
+	} else if (options.screenshot.empty() && options.file.empty() && options.lesson.empty() &&
+	           !options.learn && !learn_->progress().tourSeen) {
+		startTour(); // the first start
 	}
 	if (!options.lesson.empty()) {
 		if (learn_->course().find(options.lesson) == nullptr) {
@@ -1103,6 +1154,11 @@ int App::run(const Options& options) {
 		}
 
 		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), size.y - STATUS_HEIGHT});
+		anchors_["canvas"] = Box{{TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), size.y - STATUS_HEIGHT}};
+		tour_.update(tourState());
+		if (tour_.draw(anchors_) == Tour::Result::OpenCourse) {
+			learn_->open();
+		}
 		if (lesson_) {
 			lesson_->update(editor_.document(), editor_.revision(), *learn_);
 		}

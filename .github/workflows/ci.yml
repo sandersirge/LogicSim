@@ -55,6 +55,9 @@ jobs:
           # A lesson in its panel
           xvfb-run -a -s "-screen 0 1920x1080x24" build/bin/logicsim --lesson and-gate --screenshot smoke/lesson.png
           test "$(stat -c %s smoke/lesson.png)" -gt 30000
+          # A step of the tour of the window
+          xvfb-run -a -s "-screen 0 1920x1080x24" build/bin/logicsim --tour 2 --screenshot smoke/tour.png
+          test "$(stat -c %s smoke/tour.png)" -gt 30000
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.runner == 'ubuntu-26.04'

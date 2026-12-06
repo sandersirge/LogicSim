@@ -203,7 +203,7 @@ if(BUILD_TESTING)
     if(LOGICSIM_BUILD_GUI)
         # Editing through the editor's mouse and keyboard handlers (no window is opened)
         add_executable(editor_test tests/gui/editor_test.cpp src/gui/editor.cpp src/gui/geometry.cpp
-                       src/gui/draw.cpp src/gui/learn.cpp src/gui/lesson_panel.cpp
+                       src/gui/draw.cpp src/gui/learn.cpp src/gui/lesson_panel.cpp src/gui/tour.cpp
                        ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp)
         target_include_directories(editor_test PRIVATE ${imgui_SOURCE_DIR}/misc/cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests)
         target_link_libraries(editor_test PRIVATE logicsim_core ImGui-SFML::ImGui-SFML SFML::Graphics)

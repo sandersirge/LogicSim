@@ -107,7 +107,10 @@ std::string saveProgress(const Progress& progress) {
 	for (const auto& [id, p] : progress.lessons) {
 		lessons[id] = {{"steps", p.steps}, {"hints", p.hints}, {"completed", p.completed}};
 	}
-	nlohmann::json j = {{"format", "logicsim-progress"}, {"version", PROGRESS_VERSION}, {"lessons", lessons}};
+	nlohmann::json j = {{"format", "logicsim-progress"},
+	                    {"version", PROGRESS_VERSION},
+	                    {"tour", progress.tourSeen},
+	                    {"lessons", lessons}};
 	return j.dump(1, '\t') + "\n";
 }
 
@@ -118,6 +121,7 @@ Progress loadProgress(std::string_view text) {
 		if (j.value("format", std::string{}) != "logicsim-progress") {
 			return progress;
 		}
+		progress.tourSeen = j.value("tour", false);
 		// Kept in a variable: a range-for over items() of a temporary would use it after it is gone
 		// (before C++23's lifetime extension, which not every compiler has yet)
 		const nlohmann::json lessons = j.value("lessons", nlohmann::json::object());

@@ -264,7 +264,9 @@ std::string Learn::draw(const sf::Texture* logo) {
 		ImGui::TextColored(WARNING, "Forget which lessons you have done?");
 		ImGui::SameLine();
 		if (ImGui::Button("Yes, reset")) {
+			bool tour = progress_.tourSeen; // resetting the lessons does not bring the tour back
 			progress_ = {};
+			progress_.tourSeen = tour;
 			saveError_ = saveProgress();
 			confirmReset_ = false;
 		}

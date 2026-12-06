@@ -44,7 +44,13 @@ Built in this order:
    steps go to the progress file; a lesson continues at its first unfinished step with the circuit
    of the step before. Locked parts work but cannot be moved, turned, changed or deleted; Show me
    and Start over are undoable. `--lesson ID` for screenshots, also in CI; `editor_test` covers it.
-4. **App tour.**
+4. **App tour (done).** `gui/tour.hpp`: nine steps in a callout beside the part of the window
+   they are about, which glows: welcome; place a switch; place an LED; wire them; flip the switch;
+   pause with Space; properties; status bar; the Learn button (with "Open the course"). The steps
+   that ask for something go on by themselves once it is done (compared with the moment the step
+   began); every step can be skipped. It opens on the first start (remembered as `"tour"` in
+   `progress.json`, kept by Reset progress) and from Help > Tour of the window; `--tour N` for
+   screenshots, also in CI; `editor_test` covers its steps.
 5. **Lessons** for topics 1–6 (topic 7 with milestone 8).
 
 ## Milestone 7 (v1.1): learning mode

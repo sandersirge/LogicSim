@@ -21,6 +21,7 @@ struct LessonProgress {
 
 struct Progress {
 	std::map<std::string, LessonProgress, std::less<>> lessons;
+	bool tourSeen = false; // the app tour was shown (it opens by itself only before that)
 
 	// The progress of a lesson (all zero when it was never started)
 	LessonProgress of(std::string_view lesson) const;
