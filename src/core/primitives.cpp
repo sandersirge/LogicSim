@@ -58,6 +58,62 @@ Value gateFold(Kind kind, std::span<const Value> in) {
 	return invert ? logicNot(acc) : acc;
 }
 
+// ALU: inputs A, B, OP; outputs Y, C (carry, borrow or the bit shifted out), Z (Y is 0), N (top bit of Y)
+void evaluateAlu(std::span<const Value> in, std::span<Value> out) {
+	Value a = in[0], b = in[1], op = in[2];
+	int w = out[0].width;
+	std::uint32_t mask = widthMask(w);
+	Value y = Value::x(w);
+	Value carry = Value::of(0, 1);
+	bool known = a.fullyKnown() && b.fullyKnown();
+	switch (op.fullyKnown() ? static_cast<int>(op.bits) : -1) {
+	case 0: // add
+		if (known) {
+			std::uint64_t sum = std::uint64_t{a.bits} + b.bits;
+			y = Value::of(static_cast<std::uint32_t>(sum), w);
+			carry = Value::of(static_cast<std::uint32_t>(sum >> w) & 1, 1);
+		} else {
+			carry = Value::x(1);
+		}
+		break;
+	case 1: // subtract; C is the borrow (A < B)
+		if (known) {
+			y = Value::of(a.bits - b.bits, w);
+			carry = Value::of(a.bits < b.bits, 1);
+		} else {
+			carry = Value::x(1);
+		}
+		break;
+	case 2:
+		y = logicAnd(a, b);
+		break;
+	case 3:
+		y = logicOr(a, b);
+		break;
+	case 4:
+		y = logicXor(a, b);
+		break;
+	case 5:
+		y = logicNot(a);
+		break;
+	case 6: // shift A left by one; C is the bit shifted out
+		y = Value::make(a.bits << 1, (a.known << 1) | 1, w);
+		carry = Value::make(a.bits >> (w - 1), a.known >> (w - 1), 1);
+		break;
+	case 7:
+		y = b;
+		break;
+	default: // unknown operation
+		carry = Value::x(1);
+		break;
+	}
+	out[0] = y;
+	out[1] = carry;
+	// Z: every bit known 0 -> 1; a known 1 -> 0; otherwise unknown
+	out[2] = y.ones() != 0 ? Value::of(0, 1) : y.zeros() == mask ? Value::of(1, 1) : Value::x(1);
+	out[3] = Value::make(y.bits >> (w - 1), y.known >> (w - 1), 1);
+}
+
 void outputQ(const Prim& p, std::span<Value> out) {
 	out[0] = p.state;
 	out[1] = logicNot(p.state);
@@ -320,6 +376,39 @@ void evaluate(Prim& p, std::span<const Value> in, std::span<Value> out) {
 		out[0] = address.fullyKnown() ? p.memory[address.bits] : Value::x(out[0].width);
 		break;
 	}
+
+	case Adder: {
+		// Inputs: A, B, Cin; outputs S, Cout
+		int w = out[0].width;
+		if (in[0].fullyKnown() && in[1].fullyKnown() && in[2].fullyKnown()) {
+			std::uint64_t sum = std::uint64_t{in[0].bits} + in[1].bits + (in[2].bits & 1);
+			out[0] = Value::of(static_cast<std::uint32_t>(sum), w);
+			out[1] = Value::of(static_cast<std::uint32_t>(sum >> w) & 1, 1);
+		} else {
+			out[0] = Value::x(w);
+			out[1] = Value::x(1);
+		}
+		break;
+	}
+	case Comparator: {
+		// Outputs LT, EQ, GT (unsigned)
+		Value a = in[0], b = in[1];
+		if (a.fullyKnown() && b.fullyKnown()) {
+			out[0] = Value::of(a.bits < b.bits, 1);
+			out[1] = Value::of(a.bits == b.bits, 1);
+			out[2] = Value::of(a.bits > b.bits, 1);
+		} else {
+			// One known bit that differs already says "not equal"
+			bool differ = (a.known & b.known & (a.bits ^ b.bits)) != 0;
+			out[0] = Value::x(1);
+			out[1] = differ ? Value::of(0, 1) : Value::x(1);
+			out[2] = Value::x(1);
+		}
+		break;
+	}
+	case Alu:
+		evaluateAlu(in, out);
+		break;
 
 	default:
 		// Displays, probes, output pins, tunnels and text have no outputs

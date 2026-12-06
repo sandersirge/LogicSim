@@ -415,6 +415,22 @@ void drawBody(const Painter& p, const Library& library) {
 		p.pinLabels(0.48f);
 		break;
 
+	case Kind::Alu: {
+		// The classic ALU shape: wide on the input side with a notch between A and B
+		p.polygon({{0.f, 0.f},
+		           {w, 1.5f},
+		           {w, h - 1.5f},
+		           {0.f, h},
+		           {0.f, h * 0.58f},
+		           {0.9f, h / 2},
+		           {0.f, h * 0.42f}},
+		          colors::BODY);
+		p.line(2.f, h, 2.f, h - 0.6f, valueColor(p.pin("OP")), 0.08f);
+		p.text(w * 0.58f, h / 2, "ALU", 0.6f, colors::TEXT);
+		p.pinLabels(0.42f);
+		break;
+	}
+
 	case Kind::Chip: {
 		const logic::ChipDef* def = library.find(c.props.chip);
 		ImU32 tint = def ? parseColor(def->color, IM_COL32(52, 70, 104, 255)) : colors::ERROR;
@@ -455,6 +471,12 @@ void drawBody(const Painter& p, const Library& library) {
 			break;
 		case Kind::Rom:
 			title = "ROM";
+			break;
+		case Kind::Adder:
+			title = "ADD";
+			break;
+		case Kind::Comparator:
+			title = "CMP";
 			break;
 		default:
 			break;

@@ -54,11 +54,15 @@ enum class Kind {
 	Counter,
 	Ram,
 	Rom,
+	// Arithmetic
+	Adder,
+	Comparator,
+	Alu,
 	// An instance of a custom chip (Props::chip names it)
 	Chip,
 };
 
-enum class Category { Gates, InputOutput, Wiring, Plexers, FlipFlops, Memory, Chips };
+enum class Category { Gates, InputOutput, Wiring, Plexers, FlipFlops, Memory, Arithmetic, Chips };
 
 // Settings of a component. Each kind uses some of them (see KindInfo); the others keep their
 // defaults and are not saved.

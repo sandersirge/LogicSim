@@ -65,6 +65,12 @@ const std::vector<KindInfo> KINDS = {
      "Writes D at address A on a rising edge when WE is 1"},
     {Rom, "rom", "ROM", Category::Memory, P_WIDTH | P_ADDRESS | P_DATA | P_DELAY, "Fixed contents"},
 
+    {Adder, "adder", "Adder", Category::Arithmetic, P_WIDTH | P_DELAY, "S = A + B + Cin, with the carry out"},
+    {Comparator, "comparator", "Comparator", Category::Arithmetic, P_WIDTH | P_DELAY,
+     "A < B, A = B and A > B (unsigned)"},
+    {Alu, "alu", "ALU", Category::Arithmetic, P_WIDTH | P_DELAY,
+     "OP 0 add, 1 subtract, 2 and, 3 or, 4 xor, 5 not A, 6 shift A left, 7 pass B; flags C, Z, N"},
+
     {Chip, "chip", "Chip", Category::Chips, 0, "A custom chip"},
 };
 
@@ -132,6 +138,8 @@ std::string_view categoryName(Category category) {
 		return "Flip-flops";
 	case Category::Memory:
 		return "Memory";
+	case Category::Arithmetic:
+		return "Arithmetic";
 	case Category::Chips:
 		return "Chips";
 	}
@@ -165,6 +173,9 @@ Props defaultProps(Kind kind) {
 	case Counter:
 	case Ram:
 	case Rom:
+	case Adder:
+	case Comparator:
+	case Alu:
 		p.width = 4;
 		break;
 	default:
@@ -403,6 +414,22 @@ ComponentSpec builtinSpec(Kind kind, const Props& p) {
 		         in("CLK", 1, 0, 4), out("Q", p.width, 5, 1)}};
 	case Rom:
 		return {4, 3, {in("A", p.addressBits, 0, 1), out("Q", p.width, 4, 1)}};
+
+	case Adder:
+		return {4,
+		        4,
+		        {in("A", p.width, 0, 1), in("B", p.width, 0, 3), in("Cin", 1, 2, 0, 0),
+		         out("S", p.width, 4, 1), out("Cout", 1, 4, 3)}};
+	case Comparator:
+		return {4,
+		        4,
+		        {in("A", p.width, 0, 1), in("B", p.width, 0, 3), out("LT", 1, 4, 1), out("EQ", 1, 4, 2),
+		         out("GT", 1, 4, 3)}};
+	case Alu:
+		return {5,
+		        7,
+		        {in("A", p.width, 0, 1), in("B", p.width, 0, 6), in("OP", 3, 2, 7), out("Y", p.width, 5, 2),
+		         out("C", 1, 5, 3), out("Z", 1, 5, 4), out("N", 1, 5, 5)}};
 
 	case Chip:
 		break;

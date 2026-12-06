@@ -849,7 +849,8 @@ void App::toolbox(float y, float height) {
 	float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
 	for (logic::Category category :
 	     {logic::Category::Gates, logic::Category::InputOutput, logic::Category::Wiring,
-	      logic::Category::Plexers, logic::Category::FlipFlops, logic::Category::Memory}) {
+	      logic::Category::Plexers, logic::Category::FlipFlops, logic::Category::Memory,
+	      logic::Category::Arithmetic}) {
 		std::string header(logic::categoryName(category));
 		if (!ImGui::CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
 			continue;

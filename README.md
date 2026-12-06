@@ -27,6 +27,8 @@ right-click the app and choose Open the first time (it is not signed with an App
 - Plexers: multiplexer, demultiplexer, decoder, priority encoder
 - Flip-flops: SR latch, D latch, D / JK / T flip-flops with asynchronous set and reset
 - Memory: register, counter, RAM, ROM
+- Arithmetic: adder, comparator, and an ALU (add, subtract, AND, OR, XOR, NOT, shift left, pass B,
+  with carry, zero and negative flags)
 - Event-driven simulation with gate delays: feedback loops work (latches hold, ring
   oscillators oscillate), every wire is unknown (X, blue) until something drives it
 - Run, pause, step one tick or one event, speed from 1 to 100 000 ticks per second
