@@ -109,7 +109,9 @@ to see its value in the status bar.
 Example circuits are in `examples/` (File > Examples): basics, a gallery of every part, a shift
 register, a 4-bit ALU built from nested adder chips, a D latch and a master-slave flip-flop made
 of gates, a ring oscillator, a counter on a 7-segment display, a multiplexer and decoder, a
-register file and RAM.
+register file, RAM, and a tiny 8-bit computer (`cpu.json`): a program counter, a program ROM, a
+decoder and a few gates for control, RAM, an ALU and an accumulator, running a program that shows
+the Fibonacci numbers. `tools/examples/make_cpu.py` writes it and lists its 16 instructions.
 
 **First start:** a short tour points at each part of the window and has you place a switch and an
 LED, wire them and switch the light on (Help > Tour of the window shows it again).

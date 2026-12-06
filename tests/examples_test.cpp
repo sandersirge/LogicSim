@@ -5,6 +5,7 @@
 #include "core/json_io.hpp"
 
 #include <filesystem>
+#include <vector>
 
 using namespace test;
 
@@ -316,6 +317,41 @@ void testRam() {
 
 } // namespace
 
+void testCpu() {
+	// The tiny computer runs its Fibonacci program: the OUT register shows 1, 1, 2, 3 ... 144, then the
+	// program counter stops at the HLT instruction
+	LoadResult loaded = loadFile(std::filesystem::path(LOGICSIM_EXAMPLES_DIR) / "cpu.json");
+	if (!check(loaded.ok, "cpu.json loads")) {
+		return;
+	}
+	Bench b;
+	b.doc = loaded.document;
+	b.build();
+	const Circuit& c = b.doc.main;
+	int out = byLabel(c, "OUT"), pc = byLabel(c, "PC"), acc = byLabel(c, "A");
+	std::vector<std::uint32_t> shown;
+	std::uint32_t lastPc = ~0u;
+	int samePc = 0;
+	for (int tick = 0; tick < 6000 && samePc < 200; tick++) {
+		b.sim.advance(1, 1'000'000);
+		std::uint32_t value = b.get(out);
+		if (shown.empty() || shown.back() != value) {
+			shown.push_back(value);
+		}
+		std::uint32_t now = b.get(pc);
+		samePc = now == lastPc ? samePc + 1 : 0;
+		lastPc = now;
+	}
+	std::vector<std::uint32_t> fibonacci{0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144};
+	std::string text;
+	for (std::uint32_t v : shown) {
+		text += std::to_string(v) + " ";
+	}
+	check(shown == fibonacci, "the OUT register shows the Fibonacci numbers: " + text);
+	check(samePc >= 200 && lastPc == 13, std::format("the program halts at address 13 (PC {})", lastPc));
+	check(b.get(acc) == (144 + 233) % 256, std::format("A holds the sum that did not fit ({})", b.get(acc)));
+}
+
 int main() {
 	testAllExamples();
 	testShiftRegister();
@@ -326,5 +362,6 @@ int main() {
 	testPlexers();
 	testRegisterFile();
 	testRam();
+	testCpu();
 	return report("examples_test");
 }

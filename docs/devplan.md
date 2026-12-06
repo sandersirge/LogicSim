@@ -119,6 +119,12 @@ ground up in lessons of increasing difficulty.
 
 ## Milestone 8 (v1.2): a tiny CPU
 
+Done so far: the arithmetic parts (adder, comparator, ALU with eight operations and C/Z/N flags,
+`arith_test`), and `examples/cpu.json`, written by `tools/examples/make_cpu.py`: a single-cycle
+8-bit accumulator computer (12-bit instructions: 4-bit opcode, 8-bit operand; 16 instructions
+NOP LDI LDA STA ADD SUB AND OR XOR ADDI SUBI JMP JZ JC OUT HLT), wired through tunnels, running a
+Fibonacci program that `examples_test` checks. Left: topic 7's lessons, then v1.2.
+
 - Built-in arithmetic parts: adder, ALU, comparator (faster and smaller than gate-level chips).
 - An 8-bit accumulator CPU with about 16 instructions (load, store, add, subtract, logic, jumps,
   conditional jumps, halt) built from registers, a program counter, ROM, RAM and the ALU, as an
