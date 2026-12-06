@@ -110,6 +110,11 @@ def sequence(inputs, outputs, steps):
     return {"type": "sequence", "inputs": inputs, "outputs": outputs, "steps": steps}
 
 
+def watch(output, ticks, values):
+    """Runs the circuit for ticks and compares the values output shows (each change once)."""
+    return {"type": "watch", "output": output, "ticks": ticks, "values": values}
+
+
 def all_of(*checks):
     flat = []
     for check in checks:

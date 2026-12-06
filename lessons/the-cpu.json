@@ -1,0 +1,5110 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "the-cpu",
+ "title": "The tiny computer",
+ "difficulty": 3,
+ "summary": "A whole computer from the parts of this course, and a program of your own.",
+ "start": {
+  "circuit": {
+   "name": "The tiny computer",
+   "components": [
+    {
+     "id": 1,
+     "type": "clock",
+     "x": 2,
+     "y": 4,
+     "label": "clock",
+     "props": {
+      "period": 20
+     }
+    },
+    {
+     "id": 2,
+     "type": "tunnel",
+     "x": 6,
+     "y": 4,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 3,
+     "type": "button",
+     "x": 2,
+     "y": 9,
+     "label": "reset"
+    },
+    {
+     "id": 4,
+     "type": "tunnel",
+     "x": 6,
+     "y": 9,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 5,
+     "type": "counter",
+     "x": 20,
+     "y": 4,
+     "label": "program counter",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 6,
+     "type": "tunnel",
+     "x": 15,
+     "y": 4,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ARG"
+     }
+    },
+    {
+     "id": 7,
+     "type": "tunnel",
+     "x": 11,
+     "y": 5,
+     "rotation": 2,
+     "props": {
+      "text": "JUMP"
+     }
+    },
+    {
+     "id": 8,
+     "type": "tunnel",
+     "x": 15,
+     "y": 6,
+     "rotation": 2,
+     "props": {
+      "text": "RUN"
+     }
+    },
+    {
+     "id": 9,
+     "type": "tunnel",
+     "x": 11,
+     "y": 7,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 10,
+     "type": "tunnel",
+     "x": 21,
+     "y": 11,
+     "rotation": 1,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 11,
+     "type": "rom",
+     "x": 28,
+     "y": 4,
+     "label": "program",
+     "props": {
+      "width": 12,
+      "addressBits": 8,
+      "data": [
+       257,
+       768,
+       769,
+       512,
+       3584,
+       1025,
+       3341,
+       770,
+       513,
+       768,
+       514,
+       769,
+       2819,
+       3840
+      ]
+     }
+    },
+    {
+     "id": 12,
+     "type": "probe",
+     "x": 26,
+     "y": 0,
+     "label": "PC",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 13,
+     "type": "splitter",
+     "x": 35,
+     "y": 4,
+     "props": {
+      "width": 12,
+      "parts": [
+       8,
+       4
+      ]
+     }
+    },
+    {
+     "id": 14,
+     "type": "tunnel",
+     "x": 39,
+     "y": 4,
+     "props": {
+      "width": 8,
+      "text": "ARG"
+     }
+    },
+    {
+     "id": 15,
+     "type": "tunnel",
+     "x": 43,
+     "y": 5,
+     "props": {
+      "width": 4,
+      "text": "OPC"
+     }
+    },
+    {
+     "id": 16,
+     "type": "decoder",
+     "x": 56,
+     "y": 2,
+     "label": "decode",
+     "props": {
+      "selectBits": 4
+     }
+    },
+    {
+     "id": 17,
+     "type": "tunnel",
+     "x": 51,
+     "y": 10,
+     "rotation": 2,
+     "props": {
+      "width": 4,
+      "text": "OPC"
+     }
+    },
+    {
+     "id": 18,
+     "type": "tunnel",
+     "x": 62,
+     "y": 2,
+     "props": {
+      "text": "NOP"
+     }
+    },
+    {
+     "id": 19,
+     "type": "tunnel",
+     "x": 66,
+     "y": 3,
+     "props": {
+      "text": "LDI"
+     }
+    },
+    {
+     "id": 20,
+     "type": "tunnel",
+     "x": 62,
+     "y": 4,
+     "props": {
+      "text": "LDA"
+     }
+    },
+    {
+     "id": 21,
+     "type": "tunnel",
+     "x": 66,
+     "y": 5,
+     "props": {
+      "text": "STA"
+     }
+    },
+    {
+     "id": 22,
+     "type": "tunnel",
+     "x": 62,
+     "y": 6,
+     "props": {
+      "text": "ADD"
+     }
+    },
+    {
+     "id": 23,
+     "type": "tunnel",
+     "x": 66,
+     "y": 7,
+     "props": {
+      "text": "SUB"
+     }
+    },
+    {
+     "id": 24,
+     "type": "tunnel",
+     "x": 62,
+     "y": 8,
+     "props": {
+      "text": "AND"
+     }
+    },
+    {
+     "id": 25,
+     "type": "tunnel",
+     "x": 66,
+     "y": 9,
+     "props": {
+      "text": "OR"
+     }
+    },
+    {
+     "id": 26,
+     "type": "tunnel",
+     "x": 62,
+     "y": 11,
+     "props": {
+      "text": "XOR"
+     }
+    },
+    {
+     "id": 27,
+     "type": "tunnel",
+     "x": 66,
+     "y": 12,
+     "props": {
+      "text": "ADDI"
+     }
+    },
+    {
+     "id": 28,
+     "type": "tunnel",
+     "x": 62,
+     "y": 13,
+     "props": {
+      "text": "SUBI"
+     }
+    },
+    {
+     "id": 29,
+     "type": "tunnel",
+     "x": 66,
+     "y": 14,
+     "props": {
+      "text": "JMP"
+     }
+    },
+    {
+     "id": 30,
+     "type": "tunnel",
+     "x": 62,
+     "y": 15,
+     "props": {
+      "text": "JZ"
+     }
+    },
+    {
+     "id": 31,
+     "type": "tunnel",
+     "x": 66,
+     "y": 16,
+     "props": {
+      "text": "JC"
+     }
+    },
+    {
+     "id": 32,
+     "type": "tunnel",
+     "x": 62,
+     "y": 17,
+     "props": {
+      "text": "OUT"
+     }
+    },
+    {
+     "id": 33,
+     "type": "tunnel",
+     "x": 66,
+     "y": 18,
+     "props": {
+      "text": "HLT"
+     }
+    },
+    {
+     "id": 34,
+     "type": "or",
+     "x": 84,
+     "y": 2,
+     "props": {
+      "inputs": 3
+     }
+    },
+    {
+     "id": 35,
+     "type": "tunnel",
+     "x": 79,
+     "y": 2,
+     "rotation": 2,
+     "props": {
+      "text": "LDI"
+     }
+    },
+    {
+     "id": 36,
+     "type": "tunnel",
+     "x": 75,
+     "y": 3,
+     "rotation": 2,
+     "props": {
+      "text": "ADDI"
+     }
+    },
+    {
+     "id": 37,
+     "type": "tunnel",
+     "x": 79,
+     "y": 4,
+     "rotation": 2,
+     "props": {
+      "text": "SUBI"
+     }
+    },
+    {
+     "id": 38,
+     "type": "tunnel",
+     "x": 90,
+     "y": 3,
+     "props": {
+      "text": "IMM"
+     }
+    },
+    {
+     "id": 39,
+     "type": "nor",
+     "x": 84,
+     "y": 8,
+     "props": {
+      "inputs": 7
+     }
+    },
+    {
+     "id": 40,
+     "type": "tunnel",
+     "x": 79,
+     "y": 8,
+     "rotation": 2,
+     "props": {
+      "text": "NOP"
+     }
+    },
+    {
+     "id": 41,
+     "type": "tunnel",
+     "x": 75,
+     "y": 9,
+     "rotation": 2,
+     "props": {
+      "text": "STA"
+     }
+    },
+    {
+     "id": 42,
+     "type": "tunnel",
+     "x": 79,
+     "y": 10,
+     "rotation": 2,
+     "props": {
+      "text": "JMP"
+     }
+    },
+    {
+     "id": 43,
+     "type": "tunnel",
+     "x": 75,
+     "y": 11,
+     "rotation": 2,
+     "props": {
+      "text": "JZ"
+     }
+    },
+    {
+     "id": 44,
+     "type": "tunnel",
+     "x": 79,
+     "y": 12,
+     "rotation": 2,
+     "props": {
+      "text": "JC"
+     }
+    },
+    {
+     "id": 45,
+     "type": "tunnel",
+     "x": 75,
+     "y": 13,
+     "rotation": 2,
+     "props": {
+      "text": "OUT"
+     }
+    },
+    {
+     "id": 46,
+     "type": "tunnel",
+     "x": 79,
+     "y": 14,
+     "rotation": 2,
+     "props": {
+      "text": "HLT"
+     }
+    },
+    {
+     "id": 47,
+     "type": "tunnel",
+     "x": 90,
+     "y": 11,
+     "props": {
+      "text": "LOADA"
+     }
+    },
+    {
+     "id": 48,
+     "type": "or",
+     "x": 84,
+     "y": 18,
+     "props": {
+      "inputs": 5
+     }
+    },
+    {
+     "id": 49,
+     "type": "tunnel",
+     "x": 79,
+     "y": 18,
+     "rotation": 2,
+     "props": {
+      "text": "SUB"
+     }
+    },
+    {
+     "id": 50,
+     "type": "tunnel",
+     "x": 75,
+     "y": 19,
+     "rotation": 2,
+     "props": {
+      "text": "SUBI"
+     }
+    },
+    {
+     "id": 51,
+     "type": "tunnel",
+     "x": 79,
+     "y": 20,
+     "rotation": 2,
+     "props": {
+      "text": "OR"
+     }
+    },
+    {
+     "id": 52,
+     "type": "tunnel",
+     "x": 75,
+     "y": 21,
+     "rotation": 2,
+     "props": {
+      "text": "LDI"
+     }
+    },
+    {
+     "id": 53,
+     "type": "tunnel",
+     "x": 79,
+     "y": 22,
+     "rotation": 2,
+     "props": {
+      "text": "LDA"
+     }
+    },
+    {
+     "id": 54,
+     "type": "tunnel",
+     "x": 90,
+     "y": 20,
+     "props": {
+      "text": "OP0"
+     }
+    },
+    {
+     "id": 55,
+     "type": "or",
+     "x": 84,
+     "y": 26,
+     "props": {
+      "inputs": 4
+     }
+    },
+    {
+     "id": 56,
+     "type": "tunnel",
+     "x": 79,
+     "y": 26,
+     "rotation": 2,
+     "props": {
+      "text": "AND"
+     }
+    },
+    {
+     "id": 57,
+     "type": "tunnel",
+     "x": 75,
+     "y": 27,
+     "rotation": 2,
+     "props": {
+      "text": "OR"
+     }
+    },
+    {
+     "id": 58,
+     "type": "tunnel",
+     "x": 79,
+     "y": 29,
+     "rotation": 2,
+     "props": {
+      "text": "LDI"
+     }
+    },
+    {
+     "id": 59,
+     "type": "tunnel",
+     "x": 75,
+     "y": 30,
+     "rotation": 2,
+     "props": {
+      "text": "LDA"
+     }
+    },
+    {
+     "id": 60,
+     "type": "tunnel",
+     "x": 90,
+     "y": 28,
+     "props": {
+      "text": "OP1"
+     }
+    },
+    {
+     "id": 61,
+     "type": "or",
+     "x": 84,
+     "y": 34,
+     "props": {
+      "inputs": 3
+     }
+    },
+    {
+     "id": 62,
+     "type": "tunnel",
+     "x": 79,
+     "y": 34,
+     "rotation": 2,
+     "props": {
+      "text": "XOR"
+     }
+    },
+    {
+     "id": 63,
+     "type": "tunnel",
+     "x": 75,
+     "y": 35,
+     "rotation": 2,
+     "props": {
+      "text": "LDI"
+     }
+    },
+    {
+     "id": 64,
+     "type": "tunnel",
+     "x": 79,
+     "y": 36,
+     "rotation": 2,
+     "props": {
+      "text": "LDA"
+     }
+    },
+    {
+     "id": 65,
+     "type": "tunnel",
+     "x": 90,
+     "y": 35,
+     "props": {
+      "text": "OP2"
+     }
+    },
+    {
+     "id": 66,
+     "type": "and",
+     "x": 84,
+     "y": 42
+    },
+    {
+     "id": 67,
+     "type": "tunnel",
+     "x": 79,
+     "y": 42,
+     "rotation": 2,
+     "props": {
+      "text": "JZ"
+     }
+    },
+    {
+     "id": 68,
+     "type": "tunnel",
+     "x": 75,
+     "y": 44,
+     "rotation": 2,
+     "props": {
+      "text": "ZF"
+     }
+    },
+    {
+     "id": 69,
+     "type": "tunnel",
+     "x": 90,
+     "y": 43,
+     "props": {
+      "text": "TZ"
+     }
+    },
+    {
+     "id": 70,
+     "type": "and",
+     "x": 84,
+     "y": 48
+    },
+    {
+     "id": 71,
+     "type": "tunnel",
+     "x": 79,
+     "y": 48,
+     "rotation": 2,
+     "props": {
+      "text": "JC"
+     }
+    },
+    {
+     "id": 72,
+     "type": "tunnel",
+     "x": 75,
+     "y": 50,
+     "rotation": 2,
+     "props": {
+      "text": "CF"
+     }
+    },
+    {
+     "id": 73,
+     "type": "tunnel",
+     "x": 90,
+     "y": 49,
+     "props": {
+      "text": "TC"
+     }
+    },
+    {
+     "id": 74,
+     "type": "or",
+     "x": 100,
+     "y": 30,
+     "props": {
+      "inputs": 3
+     }
+    },
+    {
+     "id": 75,
+     "type": "tunnel",
+     "x": 95,
+     "y": 30,
+     "rotation": 2,
+     "props": {
+      "text": "JMP"
+     }
+    },
+    {
+     "id": 76,
+     "type": "tunnel",
+     "x": 91,
+     "y": 31,
+     "rotation": 2,
+     "props": {
+      "text": "TZ"
+     }
+    },
+    {
+     "id": 77,
+     "type": "tunnel",
+     "x": 95,
+     "y": 32,
+     "rotation": 2,
+     "props": {
+      "text": "TC"
+     }
+    },
+    {
+     "id": 78,
+     "type": "tunnel",
+     "x": 106,
+     "y": 31,
+     "props": {
+      "text": "JUMP"
+     }
+    },
+    {
+     "id": 79,
+     "type": "not",
+     "x": 100,
+     "y": 38
+    },
+    {
+     "id": 80,
+     "type": "tunnel",
+     "x": 95,
+     "y": 38,
+     "rotation": 2,
+     "props": {
+      "text": "HLT"
+     }
+    },
+    {
+     "id": 81,
+     "type": "tunnel",
+     "x": 104,
+     "y": 38,
+     "props": {
+      "text": "RUN"
+     }
+    },
+    {
+     "id": 82,
+     "type": "merger",
+     "x": 104,
+     "y": 18,
+     "props": {
+      "width": 3,
+      "parts": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "id": 83,
+     "type": "tunnel",
+     "x": 99,
+     "y": 18,
+     "rotation": 2,
+     "props": {
+      "text": "OP0"
+     }
+    },
+    {
+     "id": 84,
+     "type": "tunnel",
+     "x": 95,
+     "y": 19,
+     "rotation": 2,
+     "props": {
+      "text": "OP1"
+     }
+    },
+    {
+     "id": 85,
+     "type": "tunnel",
+     "x": 99,
+     "y": 20,
+     "rotation": 2,
+     "props": {
+      "text": "OP2"
+     }
+    },
+    {
+     "id": 86,
+     "type": "tunnel",
+     "x": 108,
+     "y": 18,
+     "props": {
+      "width": 3,
+      "text": "OP"
+     }
+    },
+    {
+     "id": 87,
+     "type": "ram",
+     "x": 20,
+     "y": 24,
+     "label": "data",
+     "props": {
+      "width": 8,
+      "addressBits": 8
+     }
+    },
+    {
+     "id": 88,
+     "type": "tunnel",
+     "x": 15,
+     "y": 24,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ARG"
+     }
+    },
+    {
+     "id": 89,
+     "type": "tunnel",
+     "x": 11,
+     "y": 25,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ACC"
+     }
+    },
+    {
+     "id": 90,
+     "type": "tunnel",
+     "x": 15,
+     "y": 26,
+     "rotation": 2,
+     "props": {
+      "text": "STA"
+     }
+    },
+    {
+     "id": 91,
+     "type": "tunnel",
+     "x": 11,
+     "y": 27,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 92,
+     "type": "mux",
+     "x": 30,
+     "y": 24,
+     "props": {
+      "selectBits": 1,
+      "width": 8
+     }
+    },
+    {
+     "id": 93,
+     "type": "tunnel",
+     "x": 25,
+     "y": 26,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ARG"
+     }
+    },
+    {
+     "id": 94,
+     "type": "tunnel",
+     "x": 31,
+     "y": 30,
+     "rotation": 1,
+     "props": {
+      "text": "IMM"
+     }
+    },
+    {
+     "id": 95,
+     "type": "alu",
+     "x": 38,
+     "y": 20,
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 96,
+     "type": "tunnel",
+     "x": 33,
+     "y": 20,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ACC"
+     }
+    },
+    {
+     "id": 97,
+     "type": "tunnel",
+     "x": 39,
+     "y": 29,
+     "rotation": 1,
+     "props": {
+      "width": 3,
+      "text": "OP"
+     }
+    },
+    {
+     "id": 98,
+     "type": "tunnel",
+     "x": 45,
+     "y": 21,
+     "props": {
+      "width": 8,
+      "text": "RESULT"
+     }
+    },
+    {
+     "id": 99,
+     "type": "tunnel",
+     "x": 49,
+     "y": 22,
+     "props": {
+      "text": "CNEW"
+     }
+    },
+    {
+     "id": 100,
+     "type": "tunnel",
+     "x": 45,
+     "y": 23,
+     "props": {
+      "text": "ZNEW"
+     }
+    },
+    {
+     "id": 101,
+     "type": "register",
+     "x": 66,
+     "y": 20,
+     "label": "accumulator",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 102,
+     "type": "tunnel",
+     "x": 61,
+     "y": 20,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "RESULT"
+     }
+    },
+    {
+     "id": 103,
+     "type": "tunnel",
+     "x": 57,
+     "y": 21,
+     "rotation": 2,
+     "props": {
+      "text": "LOADA"
+     }
+    },
+    {
+     "id": 104,
+     "type": "tunnel",
+     "x": 61,
+     "y": 22,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 105,
+     "type": "tunnel",
+     "x": 67,
+     "y": 26,
+     "rotation": 1,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 106,
+     "type": "tunnel",
+     "x": 72,
+     "y": 20,
+     "props": {
+      "width": 8,
+      "text": "ACC"
+     }
+    },
+    {
+     "id": 107,
+     "type": "register",
+     "x": 66,
+     "y": 30,
+     "label": "Z flag",
+     "props": {
+      "width": 1
+     }
+    },
+    {
+     "id": 108,
+     "type": "tunnel",
+     "x": 61,
+     "y": 30,
+     "rotation": 2,
+     "props": {
+      "text": "ZNEW"
+     }
+    },
+    {
+     "id": 109,
+     "type": "tunnel",
+     "x": 57,
+     "y": 31,
+     "rotation": 2,
+     "props": {
+      "text": "LOADA"
+     }
+    },
+    {
+     "id": 110,
+     "type": "tunnel",
+     "x": 61,
+     "y": 32,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 111,
+     "type": "tunnel",
+     "x": 67,
+     "y": 36,
+     "rotation": 1,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 112,
+     "type": "tunnel",
+     "x": 72,
+     "y": 30,
+     "props": {
+      "text": "ZF"
+     }
+    },
+    {
+     "id": 113,
+     "type": "register",
+     "x": 66,
+     "y": 40,
+     "label": "C flag",
+     "props": {
+      "width": 1
+     }
+    },
+    {
+     "id": 114,
+     "type": "tunnel",
+     "x": 61,
+     "y": 40,
+     "rotation": 2,
+     "props": {
+      "text": "CNEW"
+     }
+    },
+    {
+     "id": 115,
+     "type": "tunnel",
+     "x": 57,
+     "y": 41,
+     "rotation": 2,
+     "props": {
+      "text": "LOADA"
+     }
+    },
+    {
+     "id": 116,
+     "type": "tunnel",
+     "x": 61,
+     "y": 42,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 117,
+     "type": "tunnel",
+     "x": 67,
+     "y": 46,
+     "rotation": 1,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 118,
+     "type": "tunnel",
+     "x": 72,
+     "y": 40,
+     "props": {
+      "text": "CF"
+     }
+    },
+    {
+     "id": 119,
+     "type": "register",
+     "x": 20,
+     "y": 40,
+     "label": "out register",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 120,
+     "type": "tunnel",
+     "x": 15,
+     "y": 40,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ACC"
+     }
+    },
+    {
+     "id": 121,
+     "type": "tunnel",
+     "x": 11,
+     "y": 41,
+     "rotation": 2,
+     "props": {
+      "text": "OUT"
+     }
+    },
+    {
+     "id": 122,
+     "type": "tunnel",
+     "x": 15,
+     "y": 42,
+     "rotation": 2,
+     "props": {
+      "text": "CLK"
+     }
+    },
+    {
+     "id": 123,
+     "type": "tunnel",
+     "x": 21,
+     "y": 46,
+     "rotation": 1,
+     "props": {
+      "text": "RST"
+     }
+    },
+    {
+     "id": 124,
+     "type": "probe",
+     "x": 26,
+     "y": 36,
+     "label": "OUT",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 125,
+     "type": "splitter",
+     "x": 28,
+     "y": 40,
+     "props": {
+      "width": 8,
+      "parts": [
+       4,
+       4
+      ]
+     }
+    },
+    {
+     "id": 126,
+     "type": "tunnel",
+     "x": 32,
+     "y": 40,
+     "props": {
+      "width": 4,
+      "text": "OUTLO"
+     }
+    },
+    {
+     "id": 127,
+     "type": "tunnel",
+     "x": 36,
+     "y": 41,
+     "props": {
+      "width": 4,
+      "text": "OUTHI"
+     }
+    },
+    {
+     "id": 128,
+     "type": "hex_display",
+     "x": 34,
+     "y": 50,
+     "props": {
+      "color": "#30e060"
+     }
+    },
+    {
+     "id": 129,
+     "type": "tunnel",
+     "x": 29,
+     "y": 52,
+     "rotation": 2,
+     "props": {
+      "width": 4,
+      "text": "OUTHI"
+     }
+    },
+    {
+     "id": 130,
+     "type": "hex_display",
+     "x": 46,
+     "y": 50,
+     "props": {
+      "color": "#30e060"
+     }
+    },
+    {
+     "id": 131,
+     "type": "tunnel",
+     "x": 41,
+     "y": 52,
+     "rotation": 2,
+     "props": {
+      "width": 4,
+      "text": "OUTLO"
+     }
+    },
+    {
+     "id": 132,
+     "type": "probe",
+     "x": 56,
+     "y": 50,
+     "label": "A",
+     "props": {
+      "width": 8
+     }
+    },
+    {
+     "id": 133,
+     "type": "tunnel",
+     "x": 51,
+     "y": 50,
+     "rotation": 2,
+     "props": {
+      "width": 8,
+      "text": "ACC"
+     }
+    },
+    {
+     "id": 134,
+     "type": "text",
+     "x": 30,
+     "y": -6,
+     "props": {
+      "text": "A tiny computer: one instruction per clock tick (click reset to start again)"
+     }
+    },
+    {
+     "id": 135,
+     "type": "text",
+     "x": 120,
+     "y": 2,
+     "props": {
+      "text": "Instructions (opcode, name, what it does):\n0  NOP   do nothing\n1  LDI   A = n\n2  LDA   A = RAM[a]\n3  STA   RAM[a] = A\n4  ADD   A = A + RAM[a]\n5  SUB   A = A - RAM[a]\n6  AND   A = A and RAM[a]\n7  OR    A = A or RAM[a]\n8  XOR   A = A xor RAM[a]\n9  ADDI  A = A + n\nA  SUBI  A = A - n\nB  JMP   go to a\nC  JZ    go to a if the last result was 0\nD  JC    go to a if the last result carried (or borrowed)\nE  OUT   show A on the display\nF  HLT   stop"
+     }
+    },
+    {
+     "id": 136,
+     "type": "text",
+     "x": 120,
+     "y": 42,
+     "props": {
+      "text": "The program in the ROM (address: instruction = hex word):\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
+     }
+    },
+    {
+     "id": 137,
+     "type": "text",
+     "x": 30,
+     "y": 60,
+     "props": {
+      "text": "Fibonacci numbers: 1, 1, 2, 3, 5 ... up to 144, then it stops"
+     }
+    }
+   ],
+   "wires": [
+    {
+     "from": [
+      1,
+      "out"
+     ],
+     "to": [
+      2,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      3,
+      "out"
+     ],
+     "to": [
+      4,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      6,
+      "io"
+     ],
+     "to": [
+      5,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      7,
+      "io"
+     ],
+     "to": [
+      5,
+      "LD"
+     ]
+    },
+    {
+     "from": [
+      8,
+      "io"
+     ],
+     "to": [
+      5,
+      "EN"
+     ]
+    },
+    {
+     "from": [
+      9,
+      "io"
+     ],
+     "to": [
+      5,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      10,
+      "io"
+     ],
+     "to": [
+      5,
+      "RST"
+     ]
+    },
+    {
+     "from": [
+      5,
+      "Q"
+     ],
+     "to": [
+      11,
+      "A"
+     ]
+    },
+    {
+     "from": [
+      5,
+      "Q"
+     ],
+     "to": [
+      12,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      11,
+      "Q"
+     ],
+     "to": [
+      13,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      13,
+      "0-7"
+     ],
+     "to": [
+      14,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      13,
+      "8-11"
+     ],
+     "to": [
+      15,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      17,
+      "io"
+     ],
+     "to": [
+      16,
+      "sel"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o0"
+     ],
+     "to": [
+      18,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o1"
+     ],
+     "to": [
+      19,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o2"
+     ],
+     "to": [
+      20,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o3"
+     ],
+     "to": [
+      21,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o4"
+     ],
+     "to": [
+      22,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o5"
+     ],
+     "to": [
+      23,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o6"
+     ],
+     "to": [
+      24,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o7"
+     ],
+     "to": [
+      25,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o8"
+     ],
+     "to": [
+      26,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o9"
+     ],
+     "to": [
+      27,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o10"
+     ],
+     "to": [
+      28,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o11"
+     ],
+     "to": [
+      29,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o12"
+     ],
+     "to": [
+      30,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o13"
+     ],
+     "to": [
+      31,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o14"
+     ],
+     "to": [
+      32,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      16,
+      "o15"
+     ],
+     "to": [
+      33,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      35,
+      "io"
+     ],
+     "to": [
+      34,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      36,
+      "io"
+     ],
+     "to": [
+      34,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      37,
+      "io"
+     ],
+     "to": [
+      34,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      34,
+      "out"
+     ],
+     "to": [
+      38,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      40,
+      "io"
+     ],
+     "to": [
+      39,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      41,
+      "io"
+     ],
+     "to": [
+      39,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      42,
+      "io"
+     ],
+     "to": [
+      39,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      43,
+      "io"
+     ],
+     "to": [
+      39,
+      "in3"
+     ]
+    },
+    {
+     "from": [
+      44,
+      "io"
+     ],
+     "to": [
+      39,
+      "in4"
+     ]
+    },
+    {
+     "from": [
+      45,
+      "io"
+     ],
+     "to": [
+      39,
+      "in5"
+     ]
+    },
+    {
+     "from": [
+      46,
+      "io"
+     ],
+     "to": [
+      39,
+      "in6"
+     ]
+    },
+    {
+     "from": [
+      39,
+      "out"
+     ],
+     "to": [
+      47,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      49,
+      "io"
+     ],
+     "to": [
+      48,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      50,
+      "io"
+     ],
+     "to": [
+      48,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      51,
+      "io"
+     ],
+     "to": [
+      48,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      52,
+      "io"
+     ],
+     "to": [
+      48,
+      "in3"
+     ]
+    },
+    {
+     "from": [
+      53,
+      "io"
+     ],
+     "to": [
+      48,
+      "in4"
+     ]
+    },
+    {
+     "from": [
+      48,
+      "out"
+     ],
+     "to": [
+      54,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      56,
+      "io"
+     ],
+     "to": [
+      55,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      57,
+      "io"
+     ],
+     "to": [
+      55,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      58,
+      "io"
+     ],
+     "to": [
+      55,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      59,
+      "io"
+     ],
+     "to": [
+      55,
+      "in3"
+     ]
+    },
+    {
+     "from": [
+      55,
+      "out"
+     ],
+     "to": [
+      60,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      62,
+      "io"
+     ],
+     "to": [
+      61,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      63,
+      "io"
+     ],
+     "to": [
+      61,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      64,
+      "io"
+     ],
+     "to": [
+      61,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      61,
+      "out"
+     ],
+     "to": [
+      65,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      67,
+      "io"
+     ],
+     "to": [
+      66,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      68,
+      "io"
+     ],
+     "to": [
+      66,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      66,
+      "out"
+     ],
+     "to": [
+      69,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      71,
+      "io"
+     ],
+     "to": [
+      70,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      72,
+      "io"
+     ],
+     "to": [
+      70,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      70,
+      "out"
+     ],
+     "to": [
+      73,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      75,
+      "io"
+     ],
+     "to": [
+      74,
+      "in0"
+     ]
+    },
+    {
+     "from": [
+      76,
+      "io"
+     ],
+     "to": [
+      74,
+      "in1"
+     ]
+    },
+    {
+     "from": [
+      77,
+      "io"
+     ],
+     "to": [
+      74,
+      "in2"
+     ]
+    },
+    {
+     "from": [
+      74,
+      "out"
+     ],
+     "to": [
+      78,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      80,
+      "io"
+     ],
+     "to": [
+      79,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      79,
+      "out"
+     ],
+     "to": [
+      81,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      83,
+      "io"
+     ],
+     "to": [
+      82,
+      "0"
+     ]
+    },
+    {
+     "from": [
+      84,
+      "io"
+     ],
+     "to": [
+      82,
+      "1"
+     ]
+    },
+    {
+     "from": [
+      85,
+      "io"
+     ],
+     "to": [
+      82,
+      "2"
+     ]
+    },
+    {
+     "from": [
+      82,
+      "out"
+     ],
+     "to": [
+      86,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      88,
+      "io"
+     ],
+     "to": [
+      87,
+      "A"
+     ]
+    },
+    {
+     "from": [
+      89,
+      "io"
+     ],
+     "to": [
+      87,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      90,
+      "io"
+     ],
+     "to": [
+      87,
+      "WE"
+     ]
+    },
+    {
+     "from": [
+      91,
+      "io"
+     ],
+     "to": [
+      87,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      87,
+      "Q"
+     ],
+     "to": [
+      92,
+      "d0"
+     ]
+    },
+    {
+     "from": [
+      93,
+      "io"
+     ],
+     "to": [
+      92,
+      "d1"
+     ]
+    },
+    {
+     "from": [
+      94,
+      "io"
+     ],
+     "to": [
+      92,
+      "sel"
+     ]
+    },
+    {
+     "from": [
+      92,
+      "out"
+     ],
+     "to": [
+      95,
+      "B"
+     ]
+    },
+    {
+     "from": [
+      96,
+      "io"
+     ],
+     "to": [
+      95,
+      "A"
+     ]
+    },
+    {
+     "from": [
+      97,
+      "io"
+     ],
+     "to": [
+      95,
+      "OP"
+     ]
+    },
+    {
+     "from": [
+      95,
+      "Y"
+     ],
+     "to": [
+      98,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      95,
+      "C"
+     ],
+     "to": [
+      99,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      95,
+      "Z"
+     ],
+     "to": [
+      100,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      102,
+      "io"
+     ],
+     "to": [
+      101,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      103,
+      "io"
+     ],
+     "to": [
+      101,
+      "EN"
+     ]
+    },
+    {
+     "from": [
+      104,
+      "io"
+     ],
+     "to": [
+      101,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      105,
+      "io"
+     ],
+     "to": [
+      101,
+      "RST"
+     ]
+    },
+    {
+     "from": [
+      101,
+      "Q"
+     ],
+     "to": [
+      106,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      108,
+      "io"
+     ],
+     "to": [
+      107,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      109,
+      "io"
+     ],
+     "to": [
+      107,
+      "EN"
+     ]
+    },
+    {
+     "from": [
+      110,
+      "io"
+     ],
+     "to": [
+      107,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      111,
+      "io"
+     ],
+     "to": [
+      107,
+      "RST"
+     ]
+    },
+    {
+     "from": [
+      107,
+      "Q"
+     ],
+     "to": [
+      112,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      114,
+      "io"
+     ],
+     "to": [
+      113,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      115,
+      "io"
+     ],
+     "to": [
+      113,
+      "EN"
+     ]
+    },
+    {
+     "from": [
+      116,
+      "io"
+     ],
+     "to": [
+      113,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      117,
+      "io"
+     ],
+     "to": [
+      113,
+      "RST"
+     ]
+    },
+    {
+     "from": [
+      113,
+      "Q"
+     ],
+     "to": [
+      118,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      120,
+      "io"
+     ],
+     "to": [
+      119,
+      "D"
+     ]
+    },
+    {
+     "from": [
+      121,
+      "io"
+     ],
+     "to": [
+      119,
+      "EN"
+     ]
+    },
+    {
+     "from": [
+      122,
+      "io"
+     ],
+     "to": [
+      119,
+      "CLK"
+     ]
+    },
+    {
+     "from": [
+      123,
+      "io"
+     ],
+     "to": [
+      119,
+      "RST"
+     ]
+    },
+    {
+     "from": [
+      119,
+      "Q"
+     ],
+     "to": [
+      124,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      119,
+      "Q"
+     ],
+     "to": [
+      125,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      125,
+      "0-3"
+     ],
+     "to": [
+      126,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      125,
+      "4-7"
+     ],
+     "to": [
+      127,
+      "io"
+     ]
+    },
+    {
+     "from": [
+      129,
+      "io"
+     ],
+     "to": [
+      128,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      131,
+      "io"
+     ],
+     "to": [
+      130,
+      "in"
+     ]
+    },
+    {
+     "from": [
+      133,
+      "io"
+     ],
+     "to": [
+      132,
+      "in"
+     ]
+    }
+   ]
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78,
+  79,
+  80,
+  81,
+  82,
+  83,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  91,
+  92,
+  93,
+  94,
+  95,
+  96,
+  97,
+  98,
+  99,
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130,
+  131,
+  132,
+  133,
+  134,
+  135,
+  136,
+  137
+ ],
+ "steps": [
+  {
+   "title": "The parts",
+   "text": "This is a complete little computer. At every rising clock edge it does one instruction:\n\nThe program counter (top left) addresses the program ROM. The instruction's top 4 bits (the opcode) go to the decoder, and a few gates on the right turn its lines into control signals. The other 8 bits are a number or an address. The ALU computes with the accumulator A and either that number or a byte from the RAM; OUT shows A on the hex digits.\n\nSignals travel through tunnels named after them, so follow a name to see where it goes."
+  },
+  {
+   "title": "Run it",
+   "text": "Press Run if the simulation is paused and watch the hex digits: the program in the ROM shows the Fibonacci numbers 1, 1, 2, 3, 5 ... 144 and stops. Speed it up with the slider, and click reset to start it again. The note on the right lists the program and the instructions."
+  },
+  {
+   "title": "Your own program",
+   "text": "Change the program so the computer counts down: it should show 5, 4, 3, 2, 1 and stop. Select the ROM and type the new words into its contents (hex, address 0 first). A word is the opcode followed by two hex digits of the operand: LDI 5 is 105, OUT is E00.",
+   "hints": [
+    "Start with LDI 5 and OUT, then take 1 away with SUBI 1.",
+    "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT.",
+    "One answer: 105 E00 A01 C05 B01 F00."
+   ],
+   "check": {
+    "type": "watch",
+    "output": "OUT",
+    "ticks": 3000,
+    "values": [
+     0,
+     5,
+     4,
+     3,
+     2,
+     1
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "The tiny computer",
+     "components": [
+      {
+       "id": 1,
+       "type": "clock",
+       "x": 2,
+       "y": 4,
+       "label": "clock",
+       "props": {
+        "period": 20
+       }
+      },
+      {
+       "id": 2,
+       "type": "tunnel",
+       "x": 6,
+       "y": 4,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 3,
+       "type": "button",
+       "x": 2,
+       "y": 9,
+       "label": "reset"
+      },
+      {
+       "id": 4,
+       "type": "tunnel",
+       "x": 6,
+       "y": 9,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 5,
+       "type": "counter",
+       "x": 20,
+       "y": 4,
+       "label": "program counter",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 6,
+       "type": "tunnel",
+       "x": 15,
+       "y": 4,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ARG"
+       }
+      },
+      {
+       "id": 7,
+       "type": "tunnel",
+       "x": 11,
+       "y": 5,
+       "rotation": 2,
+       "props": {
+        "text": "JUMP"
+       }
+      },
+      {
+       "id": 8,
+       "type": "tunnel",
+       "x": 15,
+       "y": 6,
+       "rotation": 2,
+       "props": {
+        "text": "RUN"
+       }
+      },
+      {
+       "id": 9,
+       "type": "tunnel",
+       "x": 11,
+       "y": 7,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 10,
+       "type": "tunnel",
+       "x": 21,
+       "y": 11,
+       "rotation": 1,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 11,
+       "type": "rom",
+       "x": 28,
+       "y": 4,
+       "label": "program",
+       "props": {
+        "width": 12,
+        "addressBits": 8,
+        "data": [
+         261,
+         3584,
+         2561,
+         3077,
+         2817,
+         3840
+        ]
+       }
+      },
+      {
+       "id": 12,
+       "type": "probe",
+       "x": 26,
+       "y": 0,
+       "label": "PC",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 13,
+       "type": "splitter",
+       "x": 35,
+       "y": 4,
+       "props": {
+        "width": 12,
+        "parts": [
+         8,
+         4
+        ]
+       }
+      },
+      {
+       "id": 14,
+       "type": "tunnel",
+       "x": 39,
+       "y": 4,
+       "props": {
+        "width": 8,
+        "text": "ARG"
+       }
+      },
+      {
+       "id": 15,
+       "type": "tunnel",
+       "x": 43,
+       "y": 5,
+       "props": {
+        "width": 4,
+        "text": "OPC"
+       }
+      },
+      {
+       "id": 16,
+       "type": "decoder",
+       "x": 56,
+       "y": 2,
+       "label": "decode",
+       "props": {
+        "selectBits": 4
+       }
+      },
+      {
+       "id": 17,
+       "type": "tunnel",
+       "x": 51,
+       "y": 10,
+       "rotation": 2,
+       "props": {
+        "width": 4,
+        "text": "OPC"
+       }
+      },
+      {
+       "id": 18,
+       "type": "tunnel",
+       "x": 62,
+       "y": 2,
+       "props": {
+        "text": "NOP"
+       }
+      },
+      {
+       "id": 19,
+       "type": "tunnel",
+       "x": 66,
+       "y": 3,
+       "props": {
+        "text": "LDI"
+       }
+      },
+      {
+       "id": 20,
+       "type": "tunnel",
+       "x": 62,
+       "y": 4,
+       "props": {
+        "text": "LDA"
+       }
+      },
+      {
+       "id": 21,
+       "type": "tunnel",
+       "x": 66,
+       "y": 5,
+       "props": {
+        "text": "STA"
+       }
+      },
+      {
+       "id": 22,
+       "type": "tunnel",
+       "x": 62,
+       "y": 6,
+       "props": {
+        "text": "ADD"
+       }
+      },
+      {
+       "id": 23,
+       "type": "tunnel",
+       "x": 66,
+       "y": 7,
+       "props": {
+        "text": "SUB"
+       }
+      },
+      {
+       "id": 24,
+       "type": "tunnel",
+       "x": 62,
+       "y": 8,
+       "props": {
+        "text": "AND"
+       }
+      },
+      {
+       "id": 25,
+       "type": "tunnel",
+       "x": 66,
+       "y": 9,
+       "props": {
+        "text": "OR"
+       }
+      },
+      {
+       "id": 26,
+       "type": "tunnel",
+       "x": 62,
+       "y": 11,
+       "props": {
+        "text": "XOR"
+       }
+      },
+      {
+       "id": 27,
+       "type": "tunnel",
+       "x": 66,
+       "y": 12,
+       "props": {
+        "text": "ADDI"
+       }
+      },
+      {
+       "id": 28,
+       "type": "tunnel",
+       "x": 62,
+       "y": 13,
+       "props": {
+        "text": "SUBI"
+       }
+      },
+      {
+       "id": 29,
+       "type": "tunnel",
+       "x": 66,
+       "y": 14,
+       "props": {
+        "text": "JMP"
+       }
+      },
+      {
+       "id": 30,
+       "type": "tunnel",
+       "x": 62,
+       "y": 15,
+       "props": {
+        "text": "JZ"
+       }
+      },
+      {
+       "id": 31,
+       "type": "tunnel",
+       "x": 66,
+       "y": 16,
+       "props": {
+        "text": "JC"
+       }
+      },
+      {
+       "id": 32,
+       "type": "tunnel",
+       "x": 62,
+       "y": 17,
+       "props": {
+        "text": "OUT"
+       }
+      },
+      {
+       "id": 33,
+       "type": "tunnel",
+       "x": 66,
+       "y": 18,
+       "props": {
+        "text": "HLT"
+       }
+      },
+      {
+       "id": 34,
+       "type": "or",
+       "x": 84,
+       "y": 2,
+       "props": {
+        "inputs": 3
+       }
+      },
+      {
+       "id": 35,
+       "type": "tunnel",
+       "x": 79,
+       "y": 2,
+       "rotation": 2,
+       "props": {
+        "text": "LDI"
+       }
+      },
+      {
+       "id": 36,
+       "type": "tunnel",
+       "x": 75,
+       "y": 3,
+       "rotation": 2,
+       "props": {
+        "text": "ADDI"
+       }
+      },
+      {
+       "id": 37,
+       "type": "tunnel",
+       "x": 79,
+       "y": 4,
+       "rotation": 2,
+       "props": {
+        "text": "SUBI"
+       }
+      },
+      {
+       "id": 38,
+       "type": "tunnel",
+       "x": 90,
+       "y": 3,
+       "props": {
+        "text": "IMM"
+       }
+      },
+      {
+       "id": 39,
+       "type": "nor",
+       "x": 84,
+       "y": 8,
+       "props": {
+        "inputs": 7
+       }
+      },
+      {
+       "id": 40,
+       "type": "tunnel",
+       "x": 79,
+       "y": 8,
+       "rotation": 2,
+       "props": {
+        "text": "NOP"
+       }
+      },
+      {
+       "id": 41,
+       "type": "tunnel",
+       "x": 75,
+       "y": 9,
+       "rotation": 2,
+       "props": {
+        "text": "STA"
+       }
+      },
+      {
+       "id": 42,
+       "type": "tunnel",
+       "x": 79,
+       "y": 10,
+       "rotation": 2,
+       "props": {
+        "text": "JMP"
+       }
+      },
+      {
+       "id": 43,
+       "type": "tunnel",
+       "x": 75,
+       "y": 11,
+       "rotation": 2,
+       "props": {
+        "text": "JZ"
+       }
+      },
+      {
+       "id": 44,
+       "type": "tunnel",
+       "x": 79,
+       "y": 12,
+       "rotation": 2,
+       "props": {
+        "text": "JC"
+       }
+      },
+      {
+       "id": 45,
+       "type": "tunnel",
+       "x": 75,
+       "y": 13,
+       "rotation": 2,
+       "props": {
+        "text": "OUT"
+       }
+      },
+      {
+       "id": 46,
+       "type": "tunnel",
+       "x": 79,
+       "y": 14,
+       "rotation": 2,
+       "props": {
+        "text": "HLT"
+       }
+      },
+      {
+       "id": 47,
+       "type": "tunnel",
+       "x": 90,
+       "y": 11,
+       "props": {
+        "text": "LOADA"
+       }
+      },
+      {
+       "id": 48,
+       "type": "or",
+       "x": 84,
+       "y": 18,
+       "props": {
+        "inputs": 5
+       }
+      },
+      {
+       "id": 49,
+       "type": "tunnel",
+       "x": 79,
+       "y": 18,
+       "rotation": 2,
+       "props": {
+        "text": "SUB"
+       }
+      },
+      {
+       "id": 50,
+       "type": "tunnel",
+       "x": 75,
+       "y": 19,
+       "rotation": 2,
+       "props": {
+        "text": "SUBI"
+       }
+      },
+      {
+       "id": 51,
+       "type": "tunnel",
+       "x": 79,
+       "y": 20,
+       "rotation": 2,
+       "props": {
+        "text": "OR"
+       }
+      },
+      {
+       "id": 52,
+       "type": "tunnel",
+       "x": 75,
+       "y": 21,
+       "rotation": 2,
+       "props": {
+        "text": "LDI"
+       }
+      },
+      {
+       "id": 53,
+       "type": "tunnel",
+       "x": 79,
+       "y": 22,
+       "rotation": 2,
+       "props": {
+        "text": "LDA"
+       }
+      },
+      {
+       "id": 54,
+       "type": "tunnel",
+       "x": 90,
+       "y": 20,
+       "props": {
+        "text": "OP0"
+       }
+      },
+      {
+       "id": 55,
+       "type": "or",
+       "x": 84,
+       "y": 26,
+       "props": {
+        "inputs": 4
+       }
+      },
+      {
+       "id": 56,
+       "type": "tunnel",
+       "x": 79,
+       "y": 26,
+       "rotation": 2,
+       "props": {
+        "text": "AND"
+       }
+      },
+      {
+       "id": 57,
+       "type": "tunnel",
+       "x": 75,
+       "y": 27,
+       "rotation": 2,
+       "props": {
+        "text": "OR"
+       }
+      },
+      {
+       "id": 58,
+       "type": "tunnel",
+       "x": 79,
+       "y": 29,
+       "rotation": 2,
+       "props": {
+        "text": "LDI"
+       }
+      },
+      {
+       "id": 59,
+       "type": "tunnel",
+       "x": 75,
+       "y": 30,
+       "rotation": 2,
+       "props": {
+        "text": "LDA"
+       }
+      },
+      {
+       "id": 60,
+       "type": "tunnel",
+       "x": 90,
+       "y": 28,
+       "props": {
+        "text": "OP1"
+       }
+      },
+      {
+       "id": 61,
+       "type": "or",
+       "x": 84,
+       "y": 34,
+       "props": {
+        "inputs": 3
+       }
+      },
+      {
+       "id": 62,
+       "type": "tunnel",
+       "x": 79,
+       "y": 34,
+       "rotation": 2,
+       "props": {
+        "text": "XOR"
+       }
+      },
+      {
+       "id": 63,
+       "type": "tunnel",
+       "x": 75,
+       "y": 35,
+       "rotation": 2,
+       "props": {
+        "text": "LDI"
+       }
+      },
+      {
+       "id": 64,
+       "type": "tunnel",
+       "x": 79,
+       "y": 36,
+       "rotation": 2,
+       "props": {
+        "text": "LDA"
+       }
+      },
+      {
+       "id": 65,
+       "type": "tunnel",
+       "x": 90,
+       "y": 35,
+       "props": {
+        "text": "OP2"
+       }
+      },
+      {
+       "id": 66,
+       "type": "and",
+       "x": 84,
+       "y": 42
+      },
+      {
+       "id": 67,
+       "type": "tunnel",
+       "x": 79,
+       "y": 42,
+       "rotation": 2,
+       "props": {
+        "text": "JZ"
+       }
+      },
+      {
+       "id": 68,
+       "type": "tunnel",
+       "x": 75,
+       "y": 44,
+       "rotation": 2,
+       "props": {
+        "text": "ZF"
+       }
+      },
+      {
+       "id": 69,
+       "type": "tunnel",
+       "x": 90,
+       "y": 43,
+       "props": {
+        "text": "TZ"
+       }
+      },
+      {
+       "id": 70,
+       "type": "and",
+       "x": 84,
+       "y": 48
+      },
+      {
+       "id": 71,
+       "type": "tunnel",
+       "x": 79,
+       "y": 48,
+       "rotation": 2,
+       "props": {
+        "text": "JC"
+       }
+      },
+      {
+       "id": 72,
+       "type": "tunnel",
+       "x": 75,
+       "y": 50,
+       "rotation": 2,
+       "props": {
+        "text": "CF"
+       }
+      },
+      {
+       "id": 73,
+       "type": "tunnel",
+       "x": 90,
+       "y": 49,
+       "props": {
+        "text": "TC"
+       }
+      },
+      {
+       "id": 74,
+       "type": "or",
+       "x": 100,
+       "y": 30,
+       "props": {
+        "inputs": 3
+       }
+      },
+      {
+       "id": 75,
+       "type": "tunnel",
+       "x": 95,
+       "y": 30,
+       "rotation": 2,
+       "props": {
+        "text": "JMP"
+       }
+      },
+      {
+       "id": 76,
+       "type": "tunnel",
+       "x": 91,
+       "y": 31,
+       "rotation": 2,
+       "props": {
+        "text": "TZ"
+       }
+      },
+      {
+       "id": 77,
+       "type": "tunnel",
+       "x": 95,
+       "y": 32,
+       "rotation": 2,
+       "props": {
+        "text": "TC"
+       }
+      },
+      {
+       "id": 78,
+       "type": "tunnel",
+       "x": 106,
+       "y": 31,
+       "props": {
+        "text": "JUMP"
+       }
+      },
+      {
+       "id": 79,
+       "type": "not",
+       "x": 100,
+       "y": 38
+      },
+      {
+       "id": 80,
+       "type": "tunnel",
+       "x": 95,
+       "y": 38,
+       "rotation": 2,
+       "props": {
+        "text": "HLT"
+       }
+      },
+      {
+       "id": 81,
+       "type": "tunnel",
+       "x": 104,
+       "y": 38,
+       "props": {
+        "text": "RUN"
+       }
+      },
+      {
+       "id": 82,
+       "type": "merger",
+       "x": 104,
+       "y": 18,
+       "props": {
+        "width": 3,
+        "parts": [
+         1,
+         1,
+         1
+        ]
+       }
+      },
+      {
+       "id": 83,
+       "type": "tunnel",
+       "x": 99,
+       "y": 18,
+       "rotation": 2,
+       "props": {
+        "text": "OP0"
+       }
+      },
+      {
+       "id": 84,
+       "type": "tunnel",
+       "x": 95,
+       "y": 19,
+       "rotation": 2,
+       "props": {
+        "text": "OP1"
+       }
+      },
+      {
+       "id": 85,
+       "type": "tunnel",
+       "x": 99,
+       "y": 20,
+       "rotation": 2,
+       "props": {
+        "text": "OP2"
+       }
+      },
+      {
+       "id": 86,
+       "type": "tunnel",
+       "x": 108,
+       "y": 18,
+       "props": {
+        "width": 3,
+        "text": "OP"
+       }
+      },
+      {
+       "id": 87,
+       "type": "ram",
+       "x": 20,
+       "y": 24,
+       "label": "data",
+       "props": {
+        "width": 8,
+        "addressBits": 8
+       }
+      },
+      {
+       "id": 88,
+       "type": "tunnel",
+       "x": 15,
+       "y": 24,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ARG"
+       }
+      },
+      {
+       "id": 89,
+       "type": "tunnel",
+       "x": 11,
+       "y": 25,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ACC"
+       }
+      },
+      {
+       "id": 90,
+       "type": "tunnel",
+       "x": 15,
+       "y": 26,
+       "rotation": 2,
+       "props": {
+        "text": "STA"
+       }
+      },
+      {
+       "id": 91,
+       "type": "tunnel",
+       "x": 11,
+       "y": 27,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 92,
+       "type": "mux",
+       "x": 30,
+       "y": 24,
+       "props": {
+        "selectBits": 1,
+        "width": 8
+       }
+      },
+      {
+       "id": 93,
+       "type": "tunnel",
+       "x": 25,
+       "y": 26,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ARG"
+       }
+      },
+      {
+       "id": 94,
+       "type": "tunnel",
+       "x": 31,
+       "y": 30,
+       "rotation": 1,
+       "props": {
+        "text": "IMM"
+       }
+      },
+      {
+       "id": 95,
+       "type": "alu",
+       "x": 38,
+       "y": 20,
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 96,
+       "type": "tunnel",
+       "x": 33,
+       "y": 20,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ACC"
+       }
+      },
+      {
+       "id": 97,
+       "type": "tunnel",
+       "x": 39,
+       "y": 29,
+       "rotation": 1,
+       "props": {
+        "width": 3,
+        "text": "OP"
+       }
+      },
+      {
+       "id": 98,
+       "type": "tunnel",
+       "x": 45,
+       "y": 21,
+       "props": {
+        "width": 8,
+        "text": "RESULT"
+       }
+      },
+      {
+       "id": 99,
+       "type": "tunnel",
+       "x": 49,
+       "y": 22,
+       "props": {
+        "text": "CNEW"
+       }
+      },
+      {
+       "id": 100,
+       "type": "tunnel",
+       "x": 45,
+       "y": 23,
+       "props": {
+        "text": "ZNEW"
+       }
+      },
+      {
+       "id": 101,
+       "type": "register",
+       "x": 66,
+       "y": 20,
+       "label": "accumulator",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 102,
+       "type": "tunnel",
+       "x": 61,
+       "y": 20,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "RESULT"
+       }
+      },
+      {
+       "id": 103,
+       "type": "tunnel",
+       "x": 57,
+       "y": 21,
+       "rotation": 2,
+       "props": {
+        "text": "LOADA"
+       }
+      },
+      {
+       "id": 104,
+       "type": "tunnel",
+       "x": 61,
+       "y": 22,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 105,
+       "type": "tunnel",
+       "x": 67,
+       "y": 26,
+       "rotation": 1,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 106,
+       "type": "tunnel",
+       "x": 72,
+       "y": 20,
+       "props": {
+        "width": 8,
+        "text": "ACC"
+       }
+      },
+      {
+       "id": 107,
+       "type": "register",
+       "x": 66,
+       "y": 30,
+       "label": "Z flag",
+       "props": {
+        "width": 1
+       }
+      },
+      {
+       "id": 108,
+       "type": "tunnel",
+       "x": 61,
+       "y": 30,
+       "rotation": 2,
+       "props": {
+        "text": "ZNEW"
+       }
+      },
+      {
+       "id": 109,
+       "type": "tunnel",
+       "x": 57,
+       "y": 31,
+       "rotation": 2,
+       "props": {
+        "text": "LOADA"
+       }
+      },
+      {
+       "id": 110,
+       "type": "tunnel",
+       "x": 61,
+       "y": 32,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 111,
+       "type": "tunnel",
+       "x": 67,
+       "y": 36,
+       "rotation": 1,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 112,
+       "type": "tunnel",
+       "x": 72,
+       "y": 30,
+       "props": {
+        "text": "ZF"
+       }
+      },
+      {
+       "id": 113,
+       "type": "register",
+       "x": 66,
+       "y": 40,
+       "label": "C flag",
+       "props": {
+        "width": 1
+       }
+      },
+      {
+       "id": 114,
+       "type": "tunnel",
+       "x": 61,
+       "y": 40,
+       "rotation": 2,
+       "props": {
+        "text": "CNEW"
+       }
+      },
+      {
+       "id": 115,
+       "type": "tunnel",
+       "x": 57,
+       "y": 41,
+       "rotation": 2,
+       "props": {
+        "text": "LOADA"
+       }
+      },
+      {
+       "id": 116,
+       "type": "tunnel",
+       "x": 61,
+       "y": 42,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 117,
+       "type": "tunnel",
+       "x": 67,
+       "y": 46,
+       "rotation": 1,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 118,
+       "type": "tunnel",
+       "x": 72,
+       "y": 40,
+       "props": {
+        "text": "CF"
+       }
+      },
+      {
+       "id": 119,
+       "type": "register",
+       "x": 20,
+       "y": 40,
+       "label": "out register",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 120,
+       "type": "tunnel",
+       "x": 15,
+       "y": 40,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ACC"
+       }
+      },
+      {
+       "id": 121,
+       "type": "tunnel",
+       "x": 11,
+       "y": 41,
+       "rotation": 2,
+       "props": {
+        "text": "OUT"
+       }
+      },
+      {
+       "id": 122,
+       "type": "tunnel",
+       "x": 15,
+       "y": 42,
+       "rotation": 2,
+       "props": {
+        "text": "CLK"
+       }
+      },
+      {
+       "id": 123,
+       "type": "tunnel",
+       "x": 21,
+       "y": 46,
+       "rotation": 1,
+       "props": {
+        "text": "RST"
+       }
+      },
+      {
+       "id": 124,
+       "type": "probe",
+       "x": 26,
+       "y": 36,
+       "label": "OUT",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 125,
+       "type": "splitter",
+       "x": 28,
+       "y": 40,
+       "props": {
+        "width": 8,
+        "parts": [
+         4,
+         4
+        ]
+       }
+      },
+      {
+       "id": 126,
+       "type": "tunnel",
+       "x": 32,
+       "y": 40,
+       "props": {
+        "width": 4,
+        "text": "OUTLO"
+       }
+      },
+      {
+       "id": 127,
+       "type": "tunnel",
+       "x": 36,
+       "y": 41,
+       "props": {
+        "width": 4,
+        "text": "OUTHI"
+       }
+      },
+      {
+       "id": 128,
+       "type": "hex_display",
+       "x": 34,
+       "y": 50,
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 129,
+       "type": "tunnel",
+       "x": 29,
+       "y": 52,
+       "rotation": 2,
+       "props": {
+        "width": 4,
+        "text": "OUTHI"
+       }
+      },
+      {
+       "id": 130,
+       "type": "hex_display",
+       "x": 46,
+       "y": 50,
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 131,
+       "type": "tunnel",
+       "x": 41,
+       "y": 52,
+       "rotation": 2,
+       "props": {
+        "width": 4,
+        "text": "OUTLO"
+       }
+      },
+      {
+       "id": 132,
+       "type": "probe",
+       "x": 56,
+       "y": 50,
+       "label": "A",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 133,
+       "type": "tunnel",
+       "x": 51,
+       "y": 50,
+       "rotation": 2,
+       "props": {
+        "width": 8,
+        "text": "ACC"
+       }
+      },
+      {
+       "id": 134,
+       "type": "text",
+       "x": 30,
+       "y": -6,
+       "props": {
+        "text": "A tiny computer: one instruction per clock tick (click reset to start again)"
+       }
+      },
+      {
+       "id": 135,
+       "type": "text",
+       "x": 120,
+       "y": 2,
+       "props": {
+        "text": "Instructions (opcode, name, what it does):\n0  NOP   do nothing\n1  LDI   A = n\n2  LDA   A = RAM[a]\n3  STA   RAM[a] = A\n4  ADD   A = A + RAM[a]\n5  SUB   A = A - RAM[a]\n6  AND   A = A and RAM[a]\n7  OR    A = A or RAM[a]\n8  XOR   A = A xor RAM[a]\n9  ADDI  A = A + n\nA  SUBI  A = A - n\nB  JMP   go to a\nC  JZ    go to a if the last result was 0\nD  JC    go to a if the last result carried (or borrowed)\nE  OUT   show A on the display\nF  HLT   stop"
+       }
+      },
+      {
+       "id": 136,
+       "type": "text",
+       "x": 120,
+       "y": 42,
+       "props": {
+        "text": "The program in the ROM (address: instruction = hex word):\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
+       }
+      },
+      {
+       "id": 137,
+       "type": "text",
+       "x": 30,
+       "y": 60,
+       "props": {
+        "text": "Fibonacci numbers: 1, 1, 2, 3, 5 ... up to 144, then it stops"
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        4,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        6,
+        "io"
+       ],
+       "to": [
+        5,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        7,
+        "io"
+       ],
+       "to": [
+        5,
+        "LD"
+       ]
+      },
+      {
+       "from": [
+        8,
+        "io"
+       ],
+       "to": [
+        5,
+        "EN"
+       ]
+      },
+      {
+       "from": [
+        9,
+        "io"
+       ],
+       "to": [
+        5,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        10,
+        "io"
+       ],
+       "to": [
+        5,
+        "RST"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        11,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "Q"
+       ],
+       "to": [
+        12,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        11,
+        "Q"
+       ],
+       "to": [
+        13,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        13,
+        "0-7"
+       ],
+       "to": [
+        14,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        13,
+        "8-11"
+       ],
+       "to": [
+        15,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        17,
+        "io"
+       ],
+       "to": [
+        16,
+        "sel"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o0"
+       ],
+       "to": [
+        18,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o1"
+       ],
+       "to": [
+        19,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o2"
+       ],
+       "to": [
+        20,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o3"
+       ],
+       "to": [
+        21,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o4"
+       ],
+       "to": [
+        22,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o5"
+       ],
+       "to": [
+        23,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o6"
+       ],
+       "to": [
+        24,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o7"
+       ],
+       "to": [
+        25,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o8"
+       ],
+       "to": [
+        26,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o9"
+       ],
+       "to": [
+        27,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o10"
+       ],
+       "to": [
+        28,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o11"
+       ],
+       "to": [
+        29,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o12"
+       ],
+       "to": [
+        30,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o13"
+       ],
+       "to": [
+        31,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o14"
+       ],
+       "to": [
+        32,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        16,
+        "o15"
+       ],
+       "to": [
+        33,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        35,
+        "io"
+       ],
+       "to": [
+        34,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        36,
+        "io"
+       ],
+       "to": [
+        34,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        37,
+        "io"
+       ],
+       "to": [
+        34,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        34,
+        "out"
+       ],
+       "to": [
+        38,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        40,
+        "io"
+       ],
+       "to": [
+        39,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        41,
+        "io"
+       ],
+       "to": [
+        39,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        42,
+        "io"
+       ],
+       "to": [
+        39,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        43,
+        "io"
+       ],
+       "to": [
+        39,
+        "in3"
+       ]
+      },
+      {
+       "from": [
+        44,
+        "io"
+       ],
+       "to": [
+        39,
+        "in4"
+       ]
+      },
+      {
+       "from": [
+        45,
+        "io"
+       ],
+       "to": [
+        39,
+        "in5"
+       ]
+      },
+      {
+       "from": [
+        46,
+        "io"
+       ],
+       "to": [
+        39,
+        "in6"
+       ]
+      },
+      {
+       "from": [
+        39,
+        "out"
+       ],
+       "to": [
+        47,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        49,
+        "io"
+       ],
+       "to": [
+        48,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        50,
+        "io"
+       ],
+       "to": [
+        48,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        51,
+        "io"
+       ],
+       "to": [
+        48,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        52,
+        "io"
+       ],
+       "to": [
+        48,
+        "in3"
+       ]
+      },
+      {
+       "from": [
+        53,
+        "io"
+       ],
+       "to": [
+        48,
+        "in4"
+       ]
+      },
+      {
+       "from": [
+        48,
+        "out"
+       ],
+       "to": [
+        54,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        56,
+        "io"
+       ],
+       "to": [
+        55,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        57,
+        "io"
+       ],
+       "to": [
+        55,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        58,
+        "io"
+       ],
+       "to": [
+        55,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        59,
+        "io"
+       ],
+       "to": [
+        55,
+        "in3"
+       ]
+      },
+      {
+       "from": [
+        55,
+        "out"
+       ],
+       "to": [
+        60,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        62,
+        "io"
+       ],
+       "to": [
+        61,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        63,
+        "io"
+       ],
+       "to": [
+        61,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        64,
+        "io"
+       ],
+       "to": [
+        61,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        61,
+        "out"
+       ],
+       "to": [
+        65,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        67,
+        "io"
+       ],
+       "to": [
+        66,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        68,
+        "io"
+       ],
+       "to": [
+        66,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        66,
+        "out"
+       ],
+       "to": [
+        69,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        71,
+        "io"
+       ],
+       "to": [
+        70,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        72,
+        "io"
+       ],
+       "to": [
+        70,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        70,
+        "out"
+       ],
+       "to": [
+        73,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        75,
+        "io"
+       ],
+       "to": [
+        74,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        76,
+        "io"
+       ],
+       "to": [
+        74,
+        "in1"
+       ]
+      },
+      {
+       "from": [
+        77,
+        "io"
+       ],
+       "to": [
+        74,
+        "in2"
+       ]
+      },
+      {
+       "from": [
+        74,
+        "out"
+       ],
+       "to": [
+        78,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        80,
+        "io"
+       ],
+       "to": [
+        79,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        79,
+        "out"
+       ],
+       "to": [
+        81,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        83,
+        "io"
+       ],
+       "to": [
+        82,
+        "0"
+       ]
+      },
+      {
+       "from": [
+        84,
+        "io"
+       ],
+       "to": [
+        82,
+        "1"
+       ]
+      },
+      {
+       "from": [
+        85,
+        "io"
+       ],
+       "to": [
+        82,
+        "2"
+       ]
+      },
+      {
+       "from": [
+        82,
+        "out"
+       ],
+       "to": [
+        86,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        88,
+        "io"
+       ],
+       "to": [
+        87,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        89,
+        "io"
+       ],
+       "to": [
+        87,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        90,
+        "io"
+       ],
+       "to": [
+        87,
+        "WE"
+       ]
+      },
+      {
+       "from": [
+        91,
+        "io"
+       ],
+       "to": [
+        87,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        87,
+        "Q"
+       ],
+       "to": [
+        92,
+        "d0"
+       ]
+      },
+      {
+       "from": [
+        93,
+        "io"
+       ],
+       "to": [
+        92,
+        "d1"
+       ]
+      },
+      {
+       "from": [
+        94,
+        "io"
+       ],
+       "to": [
+        92,
+        "sel"
+       ]
+      },
+      {
+       "from": [
+        92,
+        "out"
+       ],
+       "to": [
+        95,
+        "B"
+       ]
+      },
+      {
+       "from": [
+        96,
+        "io"
+       ],
+       "to": [
+        95,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        97,
+        "io"
+       ],
+       "to": [
+        95,
+        "OP"
+       ]
+      },
+      {
+       "from": [
+        95,
+        "Y"
+       ],
+       "to": [
+        98,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        95,
+        "C"
+       ],
+       "to": [
+        99,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        95,
+        "Z"
+       ],
+       "to": [
+        100,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        102,
+        "io"
+       ],
+       "to": [
+        101,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        103,
+        "io"
+       ],
+       "to": [
+        101,
+        "EN"
+       ]
+      },
+      {
+       "from": [
+        104,
+        "io"
+       ],
+       "to": [
+        101,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        105,
+        "io"
+       ],
+       "to": [
+        101,
+        "RST"
+       ]
+      },
+      {
+       "from": [
+        101,
+        "Q"
+       ],
+       "to": [
+        106,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        108,
+        "io"
+       ],
+       "to": [
+        107,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        109,
+        "io"
+       ],
+       "to": [
+        107,
+        "EN"
+       ]
+      },
+      {
+       "from": [
+        110,
+        "io"
+       ],
+       "to": [
+        107,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        111,
+        "io"
+       ],
+       "to": [
+        107,
+        "RST"
+       ]
+      },
+      {
+       "from": [
+        107,
+        "Q"
+       ],
+       "to": [
+        112,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        114,
+        "io"
+       ],
+       "to": [
+        113,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        115,
+        "io"
+       ],
+       "to": [
+        113,
+        "EN"
+       ]
+      },
+      {
+       "from": [
+        116,
+        "io"
+       ],
+       "to": [
+        113,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        117,
+        "io"
+       ],
+       "to": [
+        113,
+        "RST"
+       ]
+      },
+      {
+       "from": [
+        113,
+        "Q"
+       ],
+       "to": [
+        118,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        120,
+        "io"
+       ],
+       "to": [
+        119,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        121,
+        "io"
+       ],
+       "to": [
+        119,
+        "EN"
+       ]
+      },
+      {
+       "from": [
+        122,
+        "io"
+       ],
+       "to": [
+        119,
+        "CLK"
+       ]
+      },
+      {
+       "from": [
+        123,
+        "io"
+       ],
+       "to": [
+        119,
+        "RST"
+       ]
+      },
+      {
+       "from": [
+        119,
+        "Q"
+       ],
+       "to": [
+        124,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        119,
+        "Q"
+       ],
+       "to": [
+        125,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        125,
+        "0-3"
+       ],
+       "to": [
+        126,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        125,
+        "4-7"
+       ],
+       "to": [
+        127,
+        "io"
+       ]
+      },
+      {
+       "from": [
+        129,
+        "io"
+       ],
+       "to": [
+        128,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        131,
+        "io"
+       ],
+       "to": [
+        130,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        133,
+        "io"
+       ],
+       "to": [
+        132,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

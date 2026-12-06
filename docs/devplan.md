@@ -123,7 +123,11 @@ Done so far: the arithmetic parts (adder, comparator, ALU with eight operations 
 `arith_test`), and `examples/cpu.json`, written by `tools/examples/make_cpu.py`: a single-cycle
 8-bit accumulator computer (12-bit instructions: 4-bit opcode, 8-bit operand; 16 instructions
 NOP LDI LDA STA ADD SUB AND OR XOR ADDI SUBI JMP JZ JC OUT HLT), wired through tunnels, running a
-Fibonacci program that `examples_test` checks. Left: topic 7's lessons, then v1.2.
+Fibonacci program that `examples_test` checks. Topic 7's lessons (done): ROM (a table of squares
+in hex), RAM (write and read back), a program counter stepping through a ROM, decoding opcodes into
+control signals, and the tiny computer itself, where the user writes a countdown program into its
+ROM. They use a new `watch` check (run the circuit and compare the values an output shows). The
+examples and lessons are now copied next to the program at every build. Left: release v1.2.
 
 - Built-in arithmetic parts: adder, ALU, comparator (faster and smaller than gate-level chips).
 - An 8-bit accumulator CPU with about 16 instructions (load, store, add, subtract, logic, jumps,

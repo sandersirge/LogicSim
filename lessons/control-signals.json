@@ -1,0 +1,278 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "control-signals",
+ "title": "Decoding instructions",
+ "difficulty": 3,
+ "summary": "Turning an instruction's number into the signals that make it happen.",
+ "start": {
+  "circuit": {
+   "name": "Decoding instructions",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 6,
+     "label": "OPC",
+     "props": {
+      "width": 2
+     }
+    },
+    {
+     "id": 2,
+     "type": "led",
+     "x": 30,
+     "y": 3,
+     "label": "ALOAD",
+     "props": {
+      "color": "#30e060"
+     }
+    },
+    {
+     "id": 3,
+     "type": "led",
+     "x": 30,
+     "y": 9,
+     "label": "USEADD",
+     "props": {
+      "color": "#ffd030"
+     }
+    },
+    {
+     "id": 4,
+     "type": "led",
+     "x": 30,
+     "y": 15,
+     "label": "WRITE",
+     "props": {
+      "color": "#ff3c32"
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": [
+  {
+   "title": "Opcodes",
+   "text": "Every instruction has a number, its opcode. In this little machine:\n\n| opcode | instruction | ALOAD | USEADD | WRITE |\n|---|---|---|---|---|\n| 0 | NOP | 0 | 0 | 0 |\n| 1 | LOAD | 1 | 0 | 0 |\n| 2 | ADD | 1 | 1 | 0 |\n| 3 | STORE | 0 | 0 | 1 |\n\nALOAD lets the accumulator take a new value, USEADD makes the ALU add, WRITE writes the memory. A decoder gives one line per opcode; a signal used by several instructions is the OR of their lines."
+  },
+  {
+   "title": "The control signals",
+   "text": "Build it with a Decoder (Select bits 2) and an OR gate: ALOAD for LOAD and ADD, USEADD for ADD, WRITE for STORE.",
+   "hints": [
+    "The decoder's outputs are numbered 0 to 3 from the top.",
+    "ALOAD is output 1 OR output 2.",
+    "USEADD is output 2 itself, WRITE output 3."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "OPC"
+    ],
+    "outputs": [
+     "ALOAD",
+     "USEADD",
+     "WRITE"
+    ],
+    "rows": [
+     [
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      1,
+      1,
+      0
+     ],
+     [
+      3,
+      0,
+      0,
+      1
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Decoding instructions",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 6,
+       "label": "OPC",
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 30,
+       "y": 3,
+       "label": "ALOAD",
+       "props": {
+        "color": "#30e060"
+       }
+      },
+      {
+       "id": 3,
+       "type": "led",
+       "x": 30,
+       "y": 9,
+       "label": "USEADD",
+       "props": {
+        "color": "#ffd030"
+       }
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 30,
+       "y": 15,
+       "label": "WRITE",
+       "props": {
+        "color": "#ff3c32"
+       }
+      },
+      {
+       "id": 5,
+       "type": "decoder",
+       "x": 10,
+       "y": 4,
+       "props": {
+        "selectBits": 2
+       }
+      },
+      {
+       "id": 6,
+       "type": "or",
+       "x": 22,
+       "y": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        5,
+        "sel"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "o1"
+       ],
+       "to": [
+        6,
+        "in0"
+       ],
+       "bends": [
+        [
+         17,
+         6
+        ],
+        [
+         17,
+         3
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "o2"
+       ],
+       "to": [
+        6,
+        "in1"
+       ],
+       "bends": [
+        [
+         18,
+         8
+        ],
+        [
+         18,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        5,
+        "o2"
+       ],
+       "to": [
+        3,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         8
+        ],
+        [
+         18,
+         10
+        ]
+       ]
+      },
+      {
+       "from": [
+        5,
+        "o3"
+       ],
+       "to": [
+        4,
+        "in"
+       ],
+       "bends": [
+        [
+         16,
+         9
+        ],
+        [
+         16,
+         16
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -171,11 +171,14 @@ if(LOGICSIM_BUILD_GUI)
         target_link_options(logicsim PRIVATE -mwindows)
     endif()
     copy_runtime_dlls(logicsim)
-    # The example circuits next to the program (in the bundle's Resources on macOS), so File > Examples
-    # finds them
-    add_custom_command(TARGET logicsim POST_BUILD
+    # The example circuits and the lessons next to the program (in the bundle's Resources on macOS), so
+    # File > Examples and the Learn window find them. Copied at every build, so edited lessons show up
+    # without relinking the program.
+    add_custom_target(logicsim_data ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/examples ${EXAMPLES_DESTINATION}
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/lessons ${EXAMPLES_DESTINATION}/../lessons)
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/lessons ${EXAMPLES_DESTINATION}/../lessons
+        COMMENT "Copying the examples and lessons next to the program")
+    add_dependencies(logicsim_data logicsim)
 
     # Writes res/logicsim.png, .ico and .icns from the logo drawn in code (not built by default:
     # make icons, or build it and run logicsim_icons res)

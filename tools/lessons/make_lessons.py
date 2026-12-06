@@ -15,7 +15,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import C, Lesson, all_of, chip, connected, has, save, sequence, table, without  # noqa: E402
+from common import C, Lesson, all_of, chip, connected, has, save, sequence, table, watch, without  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
+import make_cpu  # noqa: E402
 
 RED, YELLOW, GREEN, BLUE = "#ff3c32", "#ffd030", "#30e060", "#40a0ff"
 lessons = []
@@ -836,6 +839,136 @@ def sequence_detector():
             "Z is 1 after two presses with X on."])
 
 
+# ========================================================================= 7. Memory and computers
+
+def rom():
+    c = C("ROM: a table of numbers")
+    a = c.add("input_pin", 2, 3, "A", width=3)
+    q = c.add("probe", 20, 3, "Q", width=8)
+    l = lesson("rom", "ROM: a table of numbers", "Read-only memory: a number stored at every address.", 2, c)
+    l.read("Addresses", "A ROM (read-only memory) holds a fixed number at every address. Its input A picks the "
+           "address, and its output Q shows the number stored there. With 3 address bits there are 8 addresses, "
+           "0 to 7.\n\nComputers keep their programs in ROM-like memory: a list of numbers that the hardware "
+           "reads one after another.")
+    r = c.add("rom", 10, 3, addressBits=3, width=8, data=[n * n for n in range(8)])
+    c.wire(a, "out", r, "A")
+    c.wire(r, "Q", q, "in")
+    l.task("A table of squares", "Place a ROM (under Memory) between A and Q. In its properties set Address bits to "
+           "3 and Bits to 8, and type the contents: the square of every address, 0 1 4 9 16 25 36 49. The "
+           "contents are written in hexadecimal, so that is 0 1 4 9 10 19 24 31.",
+           table(["A"], ["Q"], lambda n: n * n, {"A": 3}), c,
+           ["Select the ROM to see its properties on the right; the contents box takes hex words separated by "
+            "spaces, address 0 first.", "16 is 10 in hex (1 sixteen, 0 ones); 25 is 19; 36 is 24; 49 is 31.",
+            "Click outside the contents box when you are done: that stores them."])
+
+
+def ram():
+    c = C("RAM: memory you can write")
+    addr = c.add("input_pin", 2, 2, "ADDR", width=2)
+    data = c.add("input_pin", 2, 6, "DATA", width=4)
+    we, clk = c.add("switch", 2, 10, "WE"), c.add("button", 2, 14, "CLK")
+    q = c.add("probe", 20, 2, "Q", width=4)
+    l = lesson("ram", "RAM: memory you can write", "Storing numbers at addresses and reading them back.", 2, c)
+    m = c.add("ram", 12, 2, addressBits=2, width=4)
+    c.wire(addr, "out", m, "A")
+    c.wire(data, "out", m, "D")
+    c.wire(we, "out", m, "WE", (10, 11), (10, 5))
+    c.wire(clk, "out", m, "CLK", (7, 15), (7, 6))
+    c.wire(m, "Q", q, "in")
+    l.task("Write and read", "RAM is memory that can also be written: on a rising clock edge with WE (write "
+           "enable) on, the number on D is stored at address A. Q always shows the number at address A.\n\n"
+           "Place a RAM (under Memory) with Address bits 2 and Bits 4 and wire it up. Then store 7 at address 1 "
+           "and 3 at address 2, turn WE off and read them back.",
+           sequence(["ADDR", "DATA", "WE", "CLK"], ["Q"], [
+               {"set": {"ADDR": 1, "DATA": 7, "WE": 1}, "pulse": "CLK", "expect": {"Q": 7}},
+               {"set": {"ADDR": 2, "DATA": 3}, "pulse": "CLK", "expect": {"Q": 3}},
+               {"set": {"ADDR": 1, "WE": 0}, "expect": {"Q": 7}},
+               {"set": {"DATA": 9}, "pulse": "CLK", "expect": {"Q": 7}},
+               {"set": {"ADDR": 2}, "expect": {"Q": 3}}]), c,
+           ["The RAM's inputs from the top: A (address), D (data), WE, CLK.",
+            "Writing needs WE on and a CLK press; reading needs neither."])
+
+
+def program_counter():
+    c = C("A program counter")
+    clk = c.add("button", 2, 6, "CLK")
+    r = c.add("rom", 16, 2, "program", addressBits=4, width=4, data=[3, 1, 4, 1, 5, 9, 2, 6])
+    out = c.add("hex_display", 26, 0, "OUT")
+    c.wire(r, "Q", out, "in")
+    l = lesson("program-counter", "A program counter", "A counter stepping through a ROM, like a computer reading "
+               "its program.", 2, c)
+    pc = c.add("counter", 8, 2, width=4)
+    c.wire(pc, "Q", r, "A")
+    c.wire(clk, "out", pc, "CLK")
+    l.task("Step through the program", "A computer reads its program one word after another: a counter, the "
+           "program counter, gives the address of the next word, and goes up by one at every clock edge.\n\n"
+           "This ROM holds the digits of pi. Place a Counter (Bits 4), wire CLK to its clock and its Q to the "
+           "ROM's address: each press shows the next digit.",
+           sequence(["CLK"], ["OUT"], [{"expect": {"OUT": 3}}] +
+                    [{"pulse": "CLK", "expect": {"OUT": d}} for d in [1, 4, 1, 5, 9, 2, 6]]), c,
+           ["The counter's Q is its output on the right; the ROM's A is its input on the left.",
+            "Select the counter and set Bits to 4, the width of the ROM's address."])
+    l.read("Jumps", "A jump is just loading the counter with a new address instead of counting: the counter's LD "
+           "input does that, with the address on D. Conditional jumps load it only when a flag says so.")
+
+
+def control_signals():
+    c = C("Decoding instructions")
+    opc = c.add("input_pin", 2, 6, "OPC", width=2)
+    aload = c.add("led", 30, 3, "ALOAD", color=GREEN)
+    useadd = c.add("led", 30, 9, "USEADD", color=YELLOW)
+    write = c.add("led", 30, 15, "WRITE", color=RED)
+    l = lesson("control-signals", "Decoding instructions", "Turning an instruction's number into the signals that "
+               "make it happen.", 3, c)
+    l.read("Opcodes", "Every instruction has a number, its opcode. In this little machine:\n\n| opcode | "
+           "instruction | ALOAD | USEADD | WRITE |\n|---|---|---|---|---|\n| 0 | NOP | 0 | 0 | 0 |\n| 1 | LOAD "
+           "| 1 | 0 | 0 |\n| 2 | ADD | 1 | 1 | 0 |\n| 3 | STORE | 0 | 0 | 1 |\n\nALOAD lets the accumulator "
+           "take a new value, USEADD makes the ALU add, WRITE writes the memory. A decoder gives one line per "
+           "opcode; a signal used by several instructions is the OR of their lines.")
+    d, g = c.add("decoder", 10, 4, selectBits=2), c.add("or", 22, 2)
+    c.wire(opc, "out", d, "sel")
+    c.wire(d, "o1", g, "in0", (17, 6), (17, 3))
+    c.wire(d, "o2", g, "in1", (18, 8), (18, 5))
+    c.wire(g, "out", aload, "in")
+    c.wire(d, "o2", useadd, "in", (18, 8), (18, 10))
+    c.wire(d, "o3", write, "in", (16, 9), (16, 16))
+    l.task("The control signals", "Build it with a Decoder (Select bits 2) and an OR gate: ALOAD for LOAD and ADD, "
+           "USEADD for ADD, WRITE for STORE.",
+           table(["OPC"], ["ALOAD", "USEADD", "WRITE"],
+                 lambda op: (int(op in (1, 2)), int(op == 2), int(op == 3)), {"OPC": 2}), c,
+           ["The decoder's outputs are numbered 0 to 3 from the top.",
+            "ALOAD is output 1 OR output 2.", "USEADD is output 2 itself, WRITE output 3."])
+
+
+def the_cpu():
+    cpu = make_cpu.build()
+    c = C("The tiny computer")
+    c.components, c.wires, c.next_id = cpu.components, cpu.wires, cpu.next_id
+    rom_id = next(p["id"] for p in c.components if p["type"] == "rom")
+    locked = [p["id"] for p in c.components if p["id"] != rom_id]
+    l = lesson("the-cpu", "The tiny computer", "A whole computer from the parts of this course, and a program of "
+               "your own.", 3, c, locked=locked)
+    l.read("The parts", "This is a complete little computer. At every rising clock edge it does one instruction:\n\n"
+           "The program counter (top left) addresses the program ROM. The instruction's top 4 bits (the opcode) "
+           "go to the decoder, and a few gates on the right turn its lines into control signals. The other 8 bits "
+           "are a number or an address. The ALU computes with the accumulator A and either that number or a byte "
+           "from the RAM; OUT shows A on the hex digits.\n\nSignals travel through tunnels named after them, "
+           "so follow a name to see where it goes.")
+    l.read("Run it", "Press Run if the simulation is paused and watch the hex digits: the program in the ROM shows "
+           "the Fibonacci numbers 1, 1, 2, 3, 5 ... 144 and stops. Speed it up with the slider, and click reset "
+           "to start it again. The note on the right lists the program and the instructions.")
+    program = [(1, 5), (14, 0), (10, 1), (12, 5), (11, 1), (15, 0)]  # LDI 5, OUT, SUBI 1, JZ 5, JMP 1, HLT
+    rom_part = next(p for p in c.components if p["id"] == rom_id)
+    rom_part["props"]["data"] = [op << 8 | arg for op, arg in program]
+    l.task("Your own program", "Change the program so the computer counts down: it should show 5, 4, 3, 2, 1 and "
+           "stop. Select the ROM and type the new words into its contents (hex, address 0 first). A word is the "
+           "opcode followed by two hex digits of the operand: LDI 5 is 105, OUT is E00.",
+           watch("OUT", 3000, [0, 5, 4, 3, 2, 1]), c,
+           ["Start with LDI 5 and OUT, then take 1 away with SUBI 1.",
+            "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT.",
+            "One answer: 105 E00 A01 C05 B01 F00."])
+
+
 # ===================================================================================== The course
 
 for make in [first_circuit, and_gate, or_not, branches, unknown_and_delay,
@@ -843,7 +976,8 @@ for make in [first_circuit, and_gate, or_not, branches, unknown_and_delay,
              binary, splitting, decoder, tunnels,
              half_adder, full_adder, adder_chips, comparator, four_bit_adder, subtraction,
              sr_latch, d_latch, edge_triggered, register, counter_from_flip_flops, shift_register,
-             clock_divider, traffic_light, sequence_detector]:
+             clock_divider, traffic_light, sequence_detector,
+             rom, ram, program_counter, control_signals, the_cpu]:
     make()
 
 TOPICS = [
@@ -859,7 +993,8 @@ TOPICS = [
      ["sr-latch", "d-latch", "edge-triggered", "register", "counter-from-flip-flops", "shift-register"]),
     ("state", "Clocks and state machines", "Clocks, a traffic light and a sequence detector.",
      ["clock-divider", "traffic-light", "sequence-detector"]),
-    ("computers", "Memory and computers", "RAM and ROM, a register file, a program counter and a tiny CPU.", []),
+    ("computers", "Memory and computers", "ROM and RAM, a program counter, decoding instructions and a tiny "
+     "computer that runs your program.", ["rom", "ram", "program-counter", "control-signals", "the-cpu"]),
 ]
 
 if __name__ == "__main__":

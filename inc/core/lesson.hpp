@@ -25,6 +25,8 @@
 //    "rows": [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 1]]}         inputs, then outputs
 //   {"type": "sequence", "inputs": ["D", "CLK"], "outputs": ["Q"],
 //    "steps": [{"set": {"D": 1}, "pulse": "CLK", "ticks": 0, "expect": {"Q": 1}}]}
+//   {"type": "watch", "output": "OUT", "ticks": 2000, "values": [0, 5, 4, 3, 2, 1]}
+//       runs the circuit (its clocks) and compares the values the output shows, each change once
 //   {"type": "all", "checks": [...]}
 // Inputs are switches, buttons and input pins found by label; outputs are any labelled part (an
 // LED, output pin or probe reads its input; other parts their first output).
@@ -58,7 +60,7 @@ struct SequenceStep {
 };
 
 struct Check {
-	enum class Type { None, Has, Connected, TruthTable, Sequence, All };
+	enum class Type { None, Has, Connected, TruthTable, Sequence, Watch, All };
 	Type type = Type::None;
 	// Has
 	Selector what;
@@ -70,6 +72,9 @@ struct Check {
 	std::vector<std::string> inputs, outputs;
 	std::vector<std::vector<std::uint32_t>> rows; // truth table: input values, then output values
 	std::vector<SequenceStep> sequence;
+	// Watch: run for ticks and compare the values outputs[0] shows
+	std::uint64_t ticks = 0;
+	std::vector<std::uint32_t> values;
 	// All
 	std::vector<Check> checks;
 };

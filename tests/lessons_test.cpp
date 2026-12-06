@@ -213,6 +213,18 @@ void testSequence() {
 	t.sequence = {{{}, 12, "", {{"N", 3}}}};
 	r = runCheck(t, k.doc);
 	check(r.passed, "a clock counts with ticks: " + r.message);
+
+	// Watch: the values an output shows while the circuit runs
+	Check w;
+	w.type = Check::Type::Watch;
+	w.outputs = {"N"};
+	w.ticks = 13;
+	w.values = {0, 1, 2, 3};
+	r = runCheck(w, k.doc);
+	check(r.passed, "watch: a counter shows 0, 1, 2, 3 in 13 ticks: " + r.message);
+	w.values = {0, 1, 3};
+	r = runCheck(w, k.doc);
+	check(r.message == "N should show 0, 1, 3 but showed 0, 1, 2, 3 ...", r.message);
 }
 
 // ------------------------------------------------------------------------------- Loading

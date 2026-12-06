@@ -120,7 +120,7 @@ LED, wire them and switch the light on (Help > Tour of the window shows it again
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder
 (`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). The first
-29 lessons in six topics are there (the seventh, computers, comes with the CPU). A lesson opens in a panel on the right: each step explains something and asks you to
+34 lessons in seven topics, from a single switch to programming a tiny computer. A lesson opens in a panel on the right: each step explains something and asks you to
 build or change part of the circuit; **Check** tests it (and says what is still wrong), up to three
 hints get more specific, and **Show me** puts the answer on the canvas (Ctrl+Z takes it back). A step
 you finish is noticed by itself; the parts the lesson gives you are locked in place.

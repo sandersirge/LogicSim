@@ -76,8 +76,14 @@
   {
    "id": "computers",
    "title": "Memory and computers",
-   "description": "RAM and ROM, a register file, a program counter and a tiny CPU.",
-   "lessons": []
+   "description": "ROM and RAM, a program counter, decoding instructions and a tiny computer that runs your program.",
+   "lessons": [
+    "rom",
+    "ram",
+    "program-counter",
+    "control-signals",
+    "the-cpu"
+   ]
   }
  ]
 }

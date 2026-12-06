@@ -232,6 +232,42 @@ CheckResult checkTruthTable(const Check& check, const Document& doc) {
 	return {true, {}};
 }
 
+std::string valueList(const std::vector<std::uint32_t>& values) {
+	std::string text;
+	for (std::uint32_t v : values) {
+		text += (text.empty() ? "" : ", ") + std::to_string(v);
+	}
+	return text;
+}
+
+CheckResult checkWatch(const Check& check, const Document& doc) {
+	Runner runner(doc, {}, check.outputs);
+	if (!runner.problem().empty()) {
+		return {false, runner.problem()};
+	}
+	const std::string& name = check.outputs[0];
+	std::vector<std::uint32_t> seen;
+	bool unknown = false;
+	runner.settle();
+	for (std::uint64_t t = 0; t <= check.ticks && seen.size() <= check.values.size(); t++) {
+		Value v = runner.read(name);
+		if (!v.fullyKnown()) {
+			unknown = true;
+		} else if (seen.empty() || seen.back() != v.bits) {
+			seen.push_back(v.bits);
+		}
+		runner.advance(1);
+	}
+	if (seen == check.values) {
+		return {true, {}};
+	}
+	std::string got = seen.empty() ? (unknown ? "only unknown (X)" : "nothing") : valueList(seen);
+	if (seen.size() > check.values.size()) {
+		got += " ...";
+	}
+	return {false, std::format("{} should show {} but showed {}", name, valueList(check.values), got)};
+}
+
 CheckResult checkSequence(const Check& check, const Document& doc) {
 	Runner runner(doc, check.inputs, check.outputs);
 	if (!runner.problem().empty()) {
@@ -366,6 +402,14 @@ Check checkFromJson(const json& j) {
 			}
 			check.sequence.push_back(std::move(step));
 		}
+	} else if (type == "watch") {
+		check.type = Check::Type::Watch;
+		check.outputs = {j.at("output").get<std::string>()};
+		check.ticks = j.at("ticks").get<std::uint64_t>();
+		check.values = j.at("values").get<std::vector<std::uint32_t>>();
+		if (check.values.empty() || check.ticks == 0) {
+			fail("a watch check needs ticks and values");
+		}
 	} else if (type == "all") {
 		check.type = Check::Type::All;
 		for (const json& jc : j.at("checks")) {
@@ -419,6 +463,8 @@ CheckResult runCheck(const Check& check, const Document& document) {
 		return checkConnected(check, document);
 	case Check::Type::TruthTable:
 		return checkTruthTable(check, document);
+	case Check::Type::Watch:
+		return checkWatch(check, document);
 	case Check::Type::Sequence:
 		return checkSequence(check, document);
 	case Check::Type::All:

@@ -1,0 +1,222 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "program-counter",
+ "title": "A program counter",
+ "difficulty": 2,
+ "summary": "A counter stepping through a ROM, like a computer reading its program.",
+ "start": {
+  "circuit": {
+   "name": "A program counter",
+   "components": [
+    {
+     "id": 1,
+     "type": "button",
+     "x": 2,
+     "y": 6,
+     "label": "CLK"
+    },
+    {
+     "id": 2,
+     "type": "rom",
+     "x": 16,
+     "y": 2,
+     "label": "program",
+     "props": {
+      "addressBits": 4,
+      "width": 4,
+      "data": [
+       3,
+       1,
+       4,
+       1,
+       5,
+       9,
+       2,
+       6
+      ]
+     }
+    },
+    {
+     "id": 3,
+     "type": "hex_display",
+     "x": 26,
+     "y": 0,
+     "label": "OUT"
+    }
+   ],
+   "wires": [
+    {
+     "from": [
+      2,
+      "Q"
+     ],
+     "to": [
+      3,
+      "in"
+     ]
+    }
+   ]
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3
+ ],
+ "steps": [
+  {
+   "title": "Step through the program",
+   "text": "A computer reads its program one word after another: a counter, the program counter, gives the address of the next word, and goes up by one at every clock edge.\n\nThis ROM holds the digits of pi. Place a Counter (Bits 4), wire CLK to its clock and its Q to the ROM's address: each press shows the next digit.",
+   "hints": [
+    "The counter's Q is its output on the right; the ROM's A is its input on the left.",
+    "Select the counter and set Bits to 4, the width of the ROM's address."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "CLK"
+    ],
+    "outputs": [
+     "OUT"
+    ],
+    "steps": [
+     {
+      "expect": {
+       "OUT": 3
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 4
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 1
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 5
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 9
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 2
+      }
+     },
+     {
+      "pulse": "CLK",
+      "expect": {
+       "OUT": 6
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "A program counter",
+     "components": [
+      {
+       "id": 1,
+       "type": "button",
+       "x": 2,
+       "y": 6,
+       "label": "CLK"
+      },
+      {
+       "id": 2,
+       "type": "rom",
+       "x": 16,
+       "y": 2,
+       "label": "program",
+       "props": {
+        "addressBits": 4,
+        "width": 4,
+        "data": [
+         3,
+         1,
+         4,
+         1,
+         5,
+         9,
+         2,
+         6
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "type": "hex_display",
+       "x": 26,
+       "y": 0,
+       "label": "OUT"
+      },
+      {
+       "id": 4,
+       "type": "counter",
+       "x": 8,
+       "y": 2,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        2,
+        "Q"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "Q"
+       ],
+       "to": [
+        2,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        4,
+        "CLK"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Jumps",
+   "text": "A jump is just loading the counter with a new address instead of counting: the counter's LD input does that, with the address on D. Conditional jumps load it only when a flag says so."
+  }
+ ]
+}

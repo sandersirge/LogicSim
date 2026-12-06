@@ -1,0 +1,271 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "ram",
+ "title": "RAM: memory you can write",
+ "difficulty": 2,
+ "summary": "Storing numbers at addresses and reading them back.",
+ "start": {
+  "circuit": {
+   "name": "RAM: memory you can write",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 2,
+     "label": "ADDR",
+     "props": {
+      "width": 2
+     }
+    },
+    {
+     "id": 2,
+     "type": "input_pin",
+     "x": 2,
+     "y": 6,
+     "label": "DATA",
+     "props": {
+      "width": 4
+     }
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 2,
+     "y": 10,
+     "label": "WE"
+    },
+    {
+     "id": 4,
+     "type": "button",
+     "x": 2,
+     "y": 14,
+     "label": "CLK"
+    },
+    {
+     "id": 5,
+     "type": "probe",
+     "x": 20,
+     "y": 2,
+     "label": "Q",
+     "props": {
+      "width": 4
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "Write and read",
+   "text": "RAM is memory that can also be written: on a rising clock edge with WE (write enable) on, the number on D is stored at address A. Q always shows the number at address A.\n\nPlace a RAM (under Memory) with Address bits 2 and Bits 4 and wire it up. Then store 7 at address 1 and 3 at address 2, turn WE off and read them back.",
+   "hints": [
+    "The RAM's inputs from the top: A (address), D (data), WE, CLK.",
+    "Writing needs WE on and a CLK press; reading needs neither."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "ADDR",
+     "DATA",
+     "WE",
+     "CLK"
+    ],
+    "outputs": [
+     "Q"
+    ],
+    "steps": [
+     {
+      "set": {
+       "ADDR": 1,
+       "DATA": 7,
+       "WE": 1
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 7
+      }
+     },
+     {
+      "set": {
+       "ADDR": 2,
+       "DATA": 3
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 3
+      }
+     },
+     {
+      "set": {
+       "ADDR": 1,
+       "WE": 0
+      },
+      "expect": {
+       "Q": 7
+      }
+     },
+     {
+      "set": {
+       "DATA": 9
+      },
+      "pulse": "CLK",
+      "expect": {
+       "Q": 7
+      }
+     },
+     {
+      "set": {
+       "ADDR": 2
+      },
+      "expect": {
+       "Q": 3
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "RAM: memory you can write",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 2,
+       "label": "ADDR",
+       "props": {
+        "width": 2
+       }
+      },
+      {
+       "id": 2,
+       "type": "input_pin",
+       "x": 2,
+       "y": 6,
+       "label": "DATA",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 2,
+       "y": 10,
+       "label": "WE"
+      },
+      {
+       "id": 4,
+       "type": "button",
+       "x": 2,
+       "y": 14,
+       "label": "CLK"
+      },
+      {
+       "id": 5,
+       "type": "probe",
+       "x": 20,
+       "y": 2,
+       "label": "Q",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 6,
+       "type": "ram",
+       "x": 12,
+       "y": 2,
+       "props": {
+        "addressBits": 2,
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        6,
+        "D"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        6,
+        "WE"
+       ],
+       "bends": [
+        [
+         10,
+         11
+        ],
+        [
+         10,
+         5
+        ]
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        6,
+        "CLK"
+       ],
+       "bends": [
+        [
+         7,
+         15
+        ],
+        [
+         7,
+         6
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "Q"
+       ],
+       "to": [
+        5,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

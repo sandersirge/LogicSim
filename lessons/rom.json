@@ -1,0 +1,167 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "rom",
+ "title": "ROM: a table of numbers",
+ "difficulty": 2,
+ "summary": "Read-only memory: a number stored at every address.",
+ "start": {
+  "circuit": {
+   "name": "ROM: a table of numbers",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 3,
+     "label": "A",
+     "props": {
+      "width": 3
+     }
+    },
+    {
+     "id": 2,
+     "type": "probe",
+     "x": 20,
+     "y": 3,
+     "label": "Q",
+     "props": {
+      "width": 8
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2
+ ],
+ "steps": [
+  {
+   "title": "Addresses",
+   "text": "A ROM (read-only memory) holds a fixed number at every address. Its input A picks the address, and its output Q shows the number stored there. With 3 address bits there are 8 addresses, 0 to 7.\n\nComputers keep their programs in ROM-like memory: a list of numbers that the hardware reads one after another."
+  },
+  {
+   "title": "A table of squares",
+   "text": "Place a ROM (under Memory) between A and Q. In its properties set Address bits to 3 and Bits to 8, and type the contents: the square of every address, 0 1 4 9 16 25 36 49. The contents are written in hexadecimal, so that is 0 1 4 9 10 19 24 31.",
+   "hints": [
+    "Select the ROM to see its properties on the right; the contents box takes hex words separated by spaces, address 0 first.",
+    "16 is 10 in hex (1 sixteen, 0 ones); 25 is 19; 36 is 24; 49 is 31.",
+    "Click outside the contents box when you are done: that stores them."
+   ],
+   "check": {
+    "type": "truth_table",
+    "inputs": [
+     "A"
+    ],
+    "outputs": [
+     "Q"
+    ],
+    "rows": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      3,
+      9
+     ],
+     [
+      4,
+      16
+     ],
+     [
+      5,
+      25
+     ],
+     [
+      6,
+      36
+     ],
+     [
+      7,
+      49
+     ]
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "ROM: a table of numbers",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 3,
+       "label": "A",
+       "props": {
+        "width": 3
+       }
+      },
+      {
+       "id": 2,
+       "type": "probe",
+       "x": 20,
+       "y": 3,
+       "label": "Q",
+       "props": {
+        "width": 8
+       }
+      },
+      {
+       "id": 3,
+       "type": "rom",
+       "x": 10,
+       "y": 3,
+       "props": {
+        "addressBits": 3,
+        "width": 8,
+        "data": [
+         0,
+         1,
+         4,
+         9,
+         16,
+         25,
+         36,
+         49
+        ]
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        3,
+        "A"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "Q"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
