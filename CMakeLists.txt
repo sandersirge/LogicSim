@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(LogicSim VERSION 1.0.0
+project(LogicSim VERSION 1.1.0
     DESCRIPTION "Logic-gate simulator: place gates, wire them and watch the signals propagate"
     HOMEPAGE_URL "https://github.com/sandersirge/LogicSim"
     LANGUAGES CXX)

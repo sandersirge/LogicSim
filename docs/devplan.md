@@ -1,7 +1,7 @@
 # Development plan
 
-What is done and what is left. The full original plan had seven milestones; 1–6 and the polish
-rounds are done: **v1.0.0 is released**. Next is milestone 7, the learning mode (v1.1).
+What is done and what is left. Milestones 1–7 and the polish rounds are done: **v1.1.0 is
+released** with the learning mode. Next is milestone 8, a tiny CPU (v1.2).
 
 ## Done
 
