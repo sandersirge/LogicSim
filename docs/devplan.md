@@ -27,10 +27,100 @@ still open is listed under "Open items"; what could come next under "Ideas for l
 - The lesson panel's hints and "Lesson complete" screen, the whole tour, the arithmetic parts and
   the computer were checked by tests and screenshots, not yet clicked through by hand.
 
-## Ideas for later
+## Milestone 9 (v1.3 and v1.4): tools for bigger circuits
 
-- A tiny assembler for the computer (text → ROM contents) in the ROM's properties.
-- Tri-state buffers and shared buses (a Z value next to 0/1/X).
-- Timing diagram view: record chosen wires over time.
-- Truth table generator for a selected combinational circuit.
-- Wire auto-routing around parts.
+Five tools, in this order: the small ones that build on what is there first, the engine change
+last. v1.3 after the first three, v1.4 after the last two. Each part ends with its tests green, the
+README and this plan updated, and CI passing.
+
+### 9.1 An assembler for the tiny computer
+
+Writing programs as hex words is slow and easy to get wrong. An assembler turns text into ROM
+contents.
+
+- **Core** (`core/assembler.hpp`): the tiny computer's instruction set (the 16 instructions of
+  `examples/cpu.json`) in one table, shared by the assembler, a disassembler and
+  `tools/examples/make_cpu.py` (which reads it from a small JSON file instead of its own copy).
+  Syntax: one instruction per line (`ADD 1`, `JZ done`), labels (`loop:`), comments (`;`),
+  numbers in decimal, `0x` hex or `0b` binary, and `.byte n` for a raw word. Errors name the line
+  and say what is wrong ("line 4: JZ needs an address", "line 7: unknown label 'lop'", "line 9: 300
+  does not fit in 8 bits"). A program longer than the ROM is an error too.
+- **Editor:** the ROM's properties get an Assembly tab next to the hex contents: a text box, an
+  Assemble button (one undo step) and the errors. The source is kept in the ROM's settings, so it
+  is saved with the circuit and shown again on opening. The hex view shows each word disassembled
+  ("05: 401  ADD 1").
+- **Lessons:** the last lesson of topic 7 accepts the program in assembly, and a new lesson
+  "Loops and labels" writes a multiplication by repeated addition.
+- **Tests:** `assembler_test`: every instruction, labels before and after use, number formats,
+  every error message, assembling the Fibonacci listing gives exactly the words in `cpu.json`, and
+  disassembling and assembling again gives the same words.
+
+### 9.2 A truth table generator
+
+- **What:** Tools > Truth table builds the table of the selected parts, or the whole circuit:
+  every switch, button and input pin is an input, every LED, output pin and probe an output.
+  Multi-bit pins are one column each, shown in binary, hex or decimal.
+- **How:** the circuit is compiled and settled for every input combination, as the lesson checks
+  do (their `Runner` moves to `core/probe.hpp` so both use it). At most 16 input bits (65 536 rows);
+  past that it says so. A circuit with flip-flops or latches gets a warning (the outputs depend on
+  what is stored), an oscillating row shows "does not settle", unknown outputs show X.
+- **Window:** the table (scrolls; rows where an output is 1 can be highlighted), copy as text,
+  Markdown or CSV, and for up to 8 one-bit inputs the simplest sum-of-products expression of each
+  one-bit output (Quine–McCluskey), e.g. `Y = A·B' + A'·B`.
+- **Tests:** `truthtable_test`: gates, the half and full adder examples, multi-bit inputs, the
+  16-bit limit, sequential and oscillating circuits, and the minimised expressions of known
+  functions (XOR, majority, a multiplexer).
+
+### 9.3 A timing diagram
+
+- **What:** a panel under the canvas (View > Timing diagram) that draws chosen signals over time:
+  one-bit signals as high/low lines (X shaded, a glitch as a thin spike), buses as boxes with their
+  value in hex. A signal is added by right-clicking a wire or pin ("Show in timing diagram"), or
+  with a button on a probe; signals can be renamed, reordered and removed.
+- **How:** the simulator records the changes of watched nets as (tick, value) pairs
+  (`Simulator::watch(net)`, a bounded history per net). The panel zooms and scrolls in time, follows
+  the simulation while it runs, and shows a cursor with every value at the tick under the mouse and
+  the time between two marks (to measure a gate delay or a clock period). Reset clears it; the
+  watched signals are saved with the circuit. Export as CSV.
+- **Lessons:** the "Unknown values and delays" lesson and the memory lessons point to it (watching
+  a hazard pulse, a clock and a divided clock).
+- **Tests:** `recorder_test`: the recorded changes of a buffer chain, the hazard pulse of `sim_test`
+  (exact ticks), a clock, history limits, carrying the history over a recompile; `editor_test`:
+  adding and removing signals, saving and loading them.
+
+Release v1.3 here.
+
+### 9.4 Wire auto-routing
+
+- **What:** a wire drawn without bends finds a route around parts and other signals' wires,
+  instead of the straight Z shape (which today only moves to a free column). Edit > Tidy wires
+  re-routes the selected wires.
+- **How** (`gui/routing.hpp`, pure functions): A* on the grid between the two pins, horizontal and
+  vertical steps only, with costs: length, a penalty per bend, a higher one for crossing another
+  wire, never through a part's body, never along another signal's wire or through its pins; it
+  leaves a pin in the direction the pin faces. The search is bounded (the pins' box plus a margin,
+  growing if nothing is found), and falls back to today's route.
+- **Tests:** `routing_test`: around one part, between rows of parts, through a gap, never
+  overlapping (checked with `wireOverlaps`), bends kept low, a bounded search on a large circuit
+  within a time limit; re-routing every wire of every example keeps them free of overlaps.
+
+### 9.5 Tri-state buffers and shared buses
+
+The biggest change: a fourth value, Z (not driven), and nets with several drivers.
+
+- **Values:** `Value` gets a mask of the bits that are Z. Gates read Z as X; the canvas draws Z
+  grey.
+- **Nets with several drivers:** the compiler allows several outputs on one net when they can let
+  go of it (tri-state buffers, the new bus parts); two ordinary outputs stay an error. The
+  simulator keeps each driver's value and resolves the net: Z gives way, equal values agree,
+  different known values are a conflict (X, drawn red, listed in the problems). Pull-up and
+  pull-down parts turn a Z net into 1 or 0.
+- **Parts:** tri-state buffer (D, EN → Q; Z while EN is 0), pull-up, pull-down; RAM and ROM get an
+  optional OE (output enable) so they can share a data bus.
+- **Example and lesson:** a computer variant with one shared data bus (registers, RAM and ALU
+  taking turns on it), and a lesson "Shared buses" in topic 7.
+- **Tests:** `bus_test`: resolution of every pair of driver values, conflicts reported, pull
+  resistors, a bus with four drivers taking turns, the timing of a hand-over, and that circuits
+  without tri-state parts behave exactly as before (every other test still passes unchanged).
+
+Release v1.4 here.
