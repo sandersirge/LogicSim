@@ -1,7 +1,8 @@
 # Development plan
 
-What is done and what is left. Milestones 1–7 and the polish rounds are done: **v1.1.0 is
-released** with the learning mode. Next is milestone 8, a tiny CPU (v1.2).
+What is done and what is left. All eight milestones are done: **v1.2.0 is released** with the
+arithmetic parts, the tiny computer and the complete course. What could come next is under
+"Ideas for later".
 
 ## Done
 
@@ -127,7 +128,7 @@ Fibonacci program that `examples_test` checks. Topic 7's lessons (done): ROM (a 
 in hex), RAM (write and read back), a program counter stepping through a ROM, decoding opcodes into
 control signals, and the tiny computer itself, where the user writes a countdown program into its
 ROM. They use a new `watch` check (run the circuit and compare the values an output shows). The
-examples and lessons are now copied next to the program at every build. Left: release v1.2.
+examples and lessons are now copied next to the program at every build. Released as v1.2.0.
 
 - Built-in arithmetic parts: adder, ALU, comparator (faster and smaller than gate-level chips).
 - An 8-bit accumulator CPU with about 16 instructions (load, store, add, subtract, logic, jumps,
