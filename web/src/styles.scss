@@ -1,1 +1,22 @@
-/* You can add global styles to this file, and also import other style files */
+/* The app's colours, the same dark theme as the desktop app */
+:root {
+  --bg: #16181e;
+  --panel: #1b1d25;
+  --line: #2b2f3a;
+  --text: #e6e8f0;
+  --muted: #99a0b4;
+  --button: #333a4d;
+  --button-hover: #4d6bb3;
+  --accent: #78a3ff;
+  --accent-dim: #45608f;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  font-size: 14px;
+  background: var(--bg);
+}

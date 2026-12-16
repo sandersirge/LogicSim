@@ -1,0 +1,157 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--button);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 80ms ease;
+
+  &:hover {
+    background: var(--button-hover);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+  &.primary {
+    min-width: 72px;
+  }
+  &.active {
+    background: var(--accent-dim);
+  }
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  input {
+    width: 180px;
+    accent-color: var(--accent);
+  }
+  span {
+    min-width: 92px;
+    color: var(--muted);
+  }
+}
+
+.time,
+.status span {
+  color: var(--muted);
+}
+
+.warning {
+  color: #f6b860;
+}
+
+.muted {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.examples {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  select {
+    font: inherit;
+    color: var(--text);
+    background: var(--button);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+}
+
+main {
+  position: relative;
+  min-height: 0;
+
+  app-circuit-canvas {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.message {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  animation: slide-in 220ms ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+.status {
+  display: flex;
+  gap: 16px;
+  padding: 5px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+
+  .error {
+    color: #f06464;
+  }
+  .hover {
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .message {
+    transition: none;
+    animation: none;
+  }
+}

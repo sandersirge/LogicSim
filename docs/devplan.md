@@ -138,26 +138,32 @@ files as the desktop app; circuit files open in both.
 2. **Engine in TypeScript (done)** (`web/src/app/engine/`): a port of `src/core` — values with X,
    components and their pins, primitives, netlist, compiler (chips, tunnels, diagnostics),
    simulator (events, delays, settle, carry-over after edits), circuit files, chip commands, lesson
-   checks and progress. It runs in a Web Worker, so a long simulation never blocks the page.
+   checks and progress.
 3. **The same results as the desktop engine (done):** the engine tests are ported, every example and
    every lesson solution is run in the tests (the CPU's Fibonacci numbers included), and golden
    traces written by the C++ engine (values of every probe and LED over time for each example) are
    compared tick by tick, so the two engines cannot drift apart unnoticed. `tests/trace_test.cpp`
    checks that `web/engine-tests/traces.json` is up to date (`LOGICSIM_WRITE_TRACES=1` rewrites
    it); `npm run test:engine` and `npm run typecheck:engine` in `web/`, and a Web job in CI.
-   (Moving the engine into a Web Worker comes with the canvas, step 4.)
-4. **Canvas with animations:** the circuit is drawn on a canvas (sharp on high-DPI screens) with
-   - signals visibly travelling: a pulse runs along a wire when its value changes, at a speed tied
-     to the simulation speed;
-   - gates and parts glowing briefly when their output changes, LEDs and displays fading on and off;
-   - smooth zoom and pan (eased, with inertia), parts sliding when moved or snapping into place,
-     wires growing as they are drawn;
-   - the lesson panel, dialogs and the tour animated (slides, fades, a spotlight that moves between
-     the parts of the window, a tick that draws itself when a step is done).
-   Animations follow the system's "reduce motion" setting.
+4. **Canvas with animations (done):** the circuit drawn on a canvas, sharp on high-DPI screens,
+   every part drawn as in the desktop app (`web/src/app/canvas/`), with
+   - signals visibly travelling: when a wire's value changes a pulse runs along it from the
+     output, the new colour behind it, taking about one tick (pulses are left out above 400
+     ticks/s, where they could not be followed);
+   - parts glowing briefly when their output changes, LEDs fading on and off, switch knobs
+     sliding;
+   - smooth zoom (wheel, + and -, pinch) and pan (drag, flung with inertia), Fit (F);
+   - a toolbar (Run/Pause with Space, Step tick with `.`, Step event, Reset, a speed slider from 1
+     to 100 000 ticks/s), the examples, clicking switches, holding buttons, flipping the bits of
+     input pins, and pin values under the mouse in the status bar.
+   Animations follow the system's "reduce motion" setting. The engine runs in the page, with a
+   time budget of 10 ms per frame (the toolbar says "at full speed" when the browser cannot keep
+   up): measured on the CPU and the gallery at 100 000 ticks/s it needs under 1 ms per frame and
+   drawing about 1.5 ms, so a Web Worker is not needed for now.
 5. **Editor:** everything the desktop editor does — toolbox, placing, wiring with bends and
    branches, moving, rotating, selection, undo/redo, copy/paste, properties, overlapping-wire
-   warnings, locked parts — plus touch input (pinch zoom, long press for the context actions).
+   warnings, locked parts — plus touch input (long press for the context actions). Animated:
+   parts sliding when moved and snapping into place, wires growing as they are drawn.
    Files: open and save `.json` through the browser, recent work kept in the browser's storage,
    File > Examples.
 6. **Chips:** new chip from selection, editing a chip's inside with breadcrumbs, rename, delete,

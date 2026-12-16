@@ -86,7 +86,7 @@ function sameShape(a: Prim, na: Netlist, b: Prim, nb: Netlist): boolean {
 }
 
 /** Called for every net whose value changes (used by the canvas to start signal animations) */
-export type ChangeListener = (net: number, value: Value, time: number) => void;
+export type ChangeListener = (net: number, value: Value, previous: Value, time: number) => void;
 
 export class Simulator {
   readonly netlist: Netlist;
@@ -312,10 +312,11 @@ export class Simulator {
     this.netEvents--;
     this.total++;
     const value = event.value!;
-    if (value.equals(this.values[n])) return;
+    const previous = this.values[n];
+    if (value.equals(previous)) return;
     this.values[n] = value;
     this.changed[n] = this.time;
-    this.onChange?.(n, value, this.time);
+    this.onChange?.(n, value, previous, this.time);
     for (const reader of this.netlist.nets[n].readers) this.evaluatePrim(reader);
   }
 }

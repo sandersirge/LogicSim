@@ -4,3 +4,5 @@
 /.angular/
 /coverage/
 /out-tsc/
+/public/examples/
+/public/lessons/

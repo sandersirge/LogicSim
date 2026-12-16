@@ -5,12 +5,20 @@ It uses the same circuit files, examples and lessons as the desktop app.
 
 ```shell
 npm install
-npm start                 # http://localhost:4200
-npm run test:engine       # the simulation engine's tests (Node + Vitest)
-npm run typecheck:engine  # strict type check of the engine and its tests
-npx ng test --watch=false # the app's tests
-npx ng build              # production build into dist/
+npm start                  # http://localhost:4200
+npm run test:engine        # the engine's and the canvas logic's tests (Node + Vitest)
+npm run typecheck:engine   # strict type check of the engine and its tests
+npm test -- --watch=false  # the app's tests
+npm run build              # production build into dist/
 ```
+
+`start`, `build` and `test` first copy `../examples` and `../lessons` into `public/` (Angular
+serves assets only from inside `web/`); the copies are not committed.
+
+- `src/app/engine/`: the simulation engine.
+- `src/app/canvas/`: geometry and camera, the part drawings (`painter.ts`, a port of
+  `../src/gui/draw.cpp`), the animations (`animator.ts`) and the canvas component.
+- `src/app/sim/`: the simulation service (the document on screen, running, stepping, clicks).
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written
 by the desktop engine (`LOGICSIM_WRITE_TRACES=1 build/bin/trace_test`), and the web engine's tests

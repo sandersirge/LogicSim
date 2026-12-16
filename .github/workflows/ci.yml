@@ -193,7 +193,7 @@ jobs:
         run: npm run test:engine
 
       - name: App tests
-        run: npx ng test --watch=false
+        run: npm test -- --watch=false
 
       - name: Build
-        run: npx ng build
+        run: npm run build
