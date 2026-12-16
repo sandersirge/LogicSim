@@ -132,3 +132,52 @@ ul.error {
   color: #f6963c;
   line-height: 1.45;
 }
+
+.ok {
+  color: #5ad980;
+}
+
+button.primary:not(:disabled) {
+  background: var(--accent-dim);
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin: 12px 0 4px;
+  border-bottom: 1px solid var(--line);
+
+  button {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 4px 4px 0 0;
+    background: none;
+    color: var(--muted);
+    padding: 5px 10px;
+    transition: color 0.15s, border-color 0.15s;
+
+    &[aria-selected='true'] {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+  }
+}
+
+textarea.assembly {
+  width: 100%;
+  margin: 6px 0 0;
+  tab-size: 8;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.listing,
+.instructions {
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs button {
+    transition: none;
+  }
+}

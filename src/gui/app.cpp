@@ -1085,6 +1085,9 @@ int App::run(const Options& options) {
 		startLesson(options.lesson, false);
 		fitPending = true;
 	}
+	if (!options.select.empty() && !editor_.selectLabel(options.select) && !options.screenshot.empty()) {
+		return 2;
+	}
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
 		// without cursor support (a bare Xvfb in a container)

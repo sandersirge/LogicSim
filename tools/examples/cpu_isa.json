@@ -1,0 +1,85 @@
+{
+ "about": "The tiny computer's instructions (examples/cpu.json), in opcode order. A word is 12 bits: opcode in bits 8-11, operand in bits 0-7. Read by tools/examples/make_cpu.py; the assemblers (core/assembler.cpp, web/src/app/engine/assembler.ts) have the same table, which their tests check against this file.",
+ "instructions": [
+  {
+   "name": "NOP",
+   "operand": "none",
+   "what": "do nothing"
+  },
+  {
+   "name": "LDI",
+   "operand": "number",
+   "what": "A = n"
+  },
+  {
+   "name": "LDA",
+   "operand": "address",
+   "what": "A = RAM[a]"
+  },
+  {
+   "name": "STA",
+   "operand": "address",
+   "what": "RAM[a] = A"
+  },
+  {
+   "name": "ADD",
+   "operand": "address",
+   "what": "A = A + RAM[a]"
+  },
+  {
+   "name": "SUB",
+   "operand": "address",
+   "what": "A = A - RAM[a]"
+  },
+  {
+   "name": "AND",
+   "operand": "address",
+   "what": "A = A and RAM[a]"
+  },
+  {
+   "name": "OR",
+   "operand": "address",
+   "what": "A = A or RAM[a]"
+  },
+  {
+   "name": "XOR",
+   "operand": "address",
+   "what": "A = A xor RAM[a]"
+  },
+  {
+   "name": "ADDI",
+   "operand": "number",
+   "what": "A = A + n"
+  },
+  {
+   "name": "SUBI",
+   "operand": "number",
+   "what": "A = A - n"
+  },
+  {
+   "name": "JMP",
+   "operand": "address",
+   "what": "go to a"
+  },
+  {
+   "name": "JZ",
+   "operand": "address",
+   "what": "go to a if the last result was 0"
+  },
+  {
+   "name": "JC",
+   "operand": "address",
+   "what": "go to a if the last result carried (or borrowed)"
+  },
+  {
+   "name": "OUT",
+   "operand": "none",
+   "what": "show A on the display"
+  },
+  {
+   "name": "HLT",
+   "operand": "none",
+   "what": "stop"
+  }
+ ]
+}

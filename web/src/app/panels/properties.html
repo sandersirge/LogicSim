@@ -128,9 +128,43 @@
             </label>
           }
           @if (has(c.kind, 'data')) {
-            <label class="column">Contents (hex words, address 0 first)
-              <textarea #dataField rows="6" spellcheck="false" [value]="data(c)" (change)="setData(c, dataField.value)"></textarea>
-            </label>
+            @let r = rom();
+            <div class="tabs" role="tablist" aria-label="ROM contents">
+              <button type="button" role="tab" [attr.aria-selected]="r.tab === 'contents'" (click)="setTab('contents')">Contents</button>
+              <button type="button" role="tab" [attr.aria-selected]="r.tab === 'assembly'" (click)="setTab('assembly')">Assembly</button>
+            </div>
+            @if (r.tab === 'contents') {
+              <label class="column">Hex words, address 0 first
+                <textarea #dataField rows="6" spellcheck="false" [value]="data(c)" (change)="setData(c, dataField.value)"></textarea>
+              </label>
+              @if (c.props.width === wordBits) {
+                <p class="muted">As instructions</p>
+                <pre class="memory listing">{{ listing(c) }}</pre>
+              }
+            } @else {
+              @if (c.props.width !== wordBits) {
+                <p class="hint">The assembler writes the tiny computer's 12-bit words: set Bits to 12.</p>
+              }
+              <textarea #asmField class="assembly" rows="14" spellcheck="false" aria-label="Assembly" [value]="r.text"
+                        (input)="setAssembly(asmField.value)"></textarea>
+              <div class="buttons">
+                <button type="button" class="primary" [disabled]="c.props.width !== wordBits" (click)="assemble(c)"
+                        title="Write the program into the ROM (Ctrl+Z takes it back)">Assemble</button>
+                <button type="button" [attr.aria-expanded]="r.instructions" (click)="toggleInstructions()">Instructions</button>
+              </div>
+              @if (r.instructions) {
+                <pre class="memory instructions">{{ instructionTable }}</pre>
+              }
+              @if (r.errors.length > 0) {
+                <ul class="error assembly-errors">
+                  @for (e of r.errors; track $index) {
+                    <li>{{ e }}</li>
+                  }
+                </ul>
+              } @else if (c.props.source !== '' && r.text === c.props.source) {
+                <p class="ok">The ROM holds this program</p>
+              }
+            }
           }
           <div class="buttons">
             <button type="button" (click)="rotate()" [disabled]="c.kind === 'text'">Rotate <kbd>R</kbd></button>

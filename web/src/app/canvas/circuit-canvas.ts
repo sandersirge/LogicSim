@@ -47,6 +47,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   private width = 0;
   private height = 0;
   private frame = 0;
+  private pointerOver = false; // the mouse is over the canvas (its hover text is kept up to date)
+  private hoverShown = '';
   private last = 0;
   private resize?: ResizeObserver;
   private motionQuery?: MediaQueryList;
@@ -90,6 +92,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       this.last = performance.now();
       const loop = (now: number) => {
         this.tick(now);
+        // The value under a still pointer changes as the simulation runs
+        if (this.pointerOver) this.emitHover();
         this.frame = requestAnimationFrame(loop);
       };
       this.frame = requestAnimationFrame(loop);
@@ -493,7 +497,16 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     } else if (this.pointers.size === 0) {
       this.editor.pointerMove(world, false); // hovering: the ghost, wire preview and pin ring follow
     }
-    this.hover.emit(this.editor.hoverText());
+    this.pointerOver = true;
+    this.emitHover();
+  }
+
+  /** The status bar's text about what is under the pointer (sent when it changes) */
+  private emitHover(): void {
+    const text = this.editor.hoverText();
+    if (text === this.hoverShown) return;
+    this.hoverShown = text;
+    this.hover.emit(text);
   }
 
   pointerUp(e: PointerEvent): void {
@@ -517,7 +530,10 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   }
 
   leave(): void {
-    if (this.pointers.size === 0) this.hover.emit('');
+    if (this.pointers.size > 0) return;
+    this.pointerOver = false;
+    this.hoverShown = '';
+    this.hover.emit('');
   }
 
   doubleClick(e: MouseEvent): void {

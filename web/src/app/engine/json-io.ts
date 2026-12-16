@@ -55,6 +55,7 @@ function propsToJson(kind: Kind, p: Props): Json {
     let used = p.data.length;
     while (used > 0 && p.data[used - 1] === 0) used--;
     if (used > 0) j['data'] = p.data.slice(0, used);
+    if (p.source !== '') j['source'] = p.source;
   }
   return j;
 }
@@ -73,6 +74,7 @@ function propsFromJson(kind: Kind, j: unknown): Props {
   p.text = str(j, 'text', p.text);
   if (j['parts'] !== undefined) p.parts = numbers(j['parts'], 'parts');
   if (j['data'] !== undefined) p.data = numbers(j['data'], 'data').map((v) => v >>> 0);
+  if (typeof j['source'] === 'string') p.source = j['source'];
   return p;
 }
 

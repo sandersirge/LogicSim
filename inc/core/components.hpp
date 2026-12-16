@@ -79,6 +79,7 @@ struct Props {
 	std::string chip;                // chip kind name
 	std::vector<int> parts;          // splitter / merger part widths, low bits first (empty = all 1)
 	std::vector<std::uint32_t> data; // ROM contents
+	std::string source;              // ROM: the program as assembly text, if it was assembled
 
 	friend bool operator==(const Props&, const Props&) = default;
 };

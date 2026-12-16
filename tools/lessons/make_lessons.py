@@ -956,17 +956,88 @@ def the_cpu():
            "so follow a name to see where it goes.")
     l.read("Run it", "Press Run if the simulation is paused and watch the hex digits: the program in the ROM shows "
            "the Fibonacci numbers 1, 1, 2, 3, 5 ... 144 and stops. Speed it up with the slider, and click reset "
-           "to start it again. The note on the right lists the program and the instructions.")
-    program = [(1, 5), (14, 0), (10, 1), (12, 5), (11, 1), (15, 0)]  # LDI 5, OUT, SUBI 1, JZ 5, JMP 1, HLT
+           "to start it again.\n\nSelect the ROM to read the program: its Assembly tab shows it as text, one "
+           "instruction per line (Instructions lists them all), and the Contents tab shows the same program as "
+           "the numbers the computer reads.")
     rom_part = next(p for p in c.components if p["id"] == rom_id)
-    rom_part["props"]["data"] = [op << 8 | arg for op, arg in program]
+    rom_part["props"]["data"] = [0x100 | 5, 0xE00, 0xA00 | 1, 0xC00 | 5, 0xB00 | 1, 0xF00]
+    rom_part["props"]["source"] = COUNTDOWN
     l.task("Your own program", "Change the program so the computer counts down: it should show 5, 4, 3, 2, 1 and "
-           "stop. Select the ROM and type the new words into its contents (hex, address 0 first). A word is the "
-           "opcode followed by two hex digits of the operand: LDI 5 is 105, OUT is E00.",
+           "stop. Select the ROM, write the program on its Assembly tab and press Assemble (Ctrl+Z takes it "
+           "back). Each line is one instruction: LDI 5 puts 5 in A, OUT shows A, SUBI 1 takes 1 away.",
            watch("OUT", 3000, [0, 5, 4, 3, 2, 1]), c,
            ["Start with LDI 5 and OUT, then take 1 away with SUBI 1.",
-            "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT.",
-            "One answer: 105 E00 A01 C05 B01 F00."])
+            "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT. Give the lines labels to jump "
+            "to: write again: before OUT, and JMP again.",
+            "One answer:\n\nLDI 5\nagain: OUT\nSUBI 1\nJZ done\nJMP again\ndone: HLT"])
+
+
+COUNTDOWN = """; Counts down from 5: shows 5, 4, 3, 2, 1 and stops
+        LDI 5
+again:  OUT
+        SUBI 1
+        JZ  done    ; A is 0: stop
+        JMP again
+done:   HLT
+"""
+
+TIMES_SEVEN = """; 6 times 7 by adding 7 six times, showing the total each time.
+; RAM[0] counts the additions left; RAM[1] keeps the total while A counts.
+        LDI 6
+        STA 0       ; additions left = 6
+        LDI 0       ; total = 0
+loop:   ADDI 7      ; total + 7
+        OUT
+        STA 1       ; keep the total
+        LDA 0
+        SUBI 1      ; one addition less
+        JZ  done
+        STA 0
+        LDA 1       ; the total back in A
+        JMP loop
+done:   HLT
+"""
+
+
+def loops_and_labels():
+    cpu = make_cpu.build()
+    c = C("Loops and labels")
+    c.components, c.wires, c.next_id = cpu.components, cpu.wires, cpu.next_id
+    rom_id = next(p["id"] for p in c.components if p["type"] == "rom")
+    rom_part = next(p for p in c.components if p["id"] == rom_id)
+    rom_part["props"]["data"] = [0x100 | 5, 0xE00, 0xA00 | 1, 0xC00 | 5, 0xB00 | 1, 0xF00]
+    rom_part["props"]["source"] = COUNTDOWN
+    # The notes describe cpu.json's Fibonacci program: here the ROM holds the countdown
+    for p in c.components:
+        text = p.get("props", {}).get("text", "")
+        if text.startswith("The program in the ROM"):
+            p["props"]["text"] = "Select the ROM to read and change its program as assembly"
+        elif text.startswith("Fibonacci numbers"):
+            p["props"]["text"] = "The program shows its results on these two hex digits"
+    locked = [p["id"] for p in c.components if p["id"] != rom_id]
+    l = lesson("loops-and-labels", "Loops and labels", "Multiplying on a computer that can only add: a loop, a "
+               "counter in memory and labels to jump to.", 3, c, locked=locked)
+    l.read("Labels", "Jumps need addresses, and addresses change whenever you add a line. So the assembler lets "
+           "you name a line instead: write a name and a colon before it, as in loop: ADDI 7, and jump "
+           "to the name, JMP loop. The assembler works out the address. Everything after a ; is a comment, for you "
+           "only.\n\nThe ROM holds the countdown from the last lesson: select it and look at its Assembly tab.")
+    l.read("Multiplying by adding", "This computer cannot multiply, but 6 × 7 is 7 + 7 + 7 + 7 + 7 + 7: add 7 six "
+           "times. The program needs to remember how many additions are left, and A holds only one number, so "
+           "the count goes into the RAM: STA 0 stores A at address 0, LDA 0 loads it back.\n\n| step | "
+           "instruction |\n|---|---|\n| count = 6 | LDI 6, STA 0 |\n| add 7 to the total | ADDI 7 |\n| one "
+           "less to go | LDA 0, SUBI 1, STA 0 |\n| again until the count is 0 | JZ done, JMP loop |")
+    rom_part["props"]["data"] = [0x106, 0x300, 0x100, 0x907, 0xE00, 0x301, 0x200, 0xA01, 0xC0C, 0x300,
+                                 0x201, 0xB03, 0xF00]
+    rom_part["props"]["source"] = TIMES_SEVEN
+    l.task("6 times 7", "Write a program that works out 6 × 7 by adding 7 six times, shows the total after every "
+           "addition (7, 14, 21 ... 42) and then stops.",
+           watch("OUT", 6000, [0, 7, 14, 21, 28, 35, 42]), c,
+           ["Keep the total in A while you add and show it, then put it away with STA 1 while A counts; LDA 1 "
+            "brings it back.",
+            "The loop starts at ADDI 7 (label it loop:) and ends with JMP loop; JZ done jumps out to a HLT when "
+            "the count reaches 0.",
+            "One answer:\n\nLDI 6\nSTA 0\nLDI 0\nloop: ADDI 7\nOUT\nSTA 1\nLDA 0\nSUBI 1\nJZ done\nSTA 0\n"
+            "LDA 1\nJMP loop\ndone: HLT"])
 
 
 # ===================================================================================== The course
@@ -977,7 +1048,7 @@ for make in [first_circuit, and_gate, or_not, branches, unknown_and_delay,
              half_adder, full_adder, adder_chips, comparator, four_bit_adder, subtraction,
              sr_latch, d_latch, edge_triggered, register, counter_from_flip_flops, shift_register,
              clock_divider, traffic_light, sequence_detector,
-             rom, ram, program_counter, control_signals, the_cpu]:
+             rom, ram, program_counter, control_signals, the_cpu, loops_and_labels]:
     make()
 
 TOPICS = [
@@ -994,7 +1065,8 @@ TOPICS = [
     ("state", "Clocks and state machines", "Clocks, a traffic light and a sequence detector.",
      ["clock-divider", "traffic-light", "sequence-detector"]),
     ("computers", "Memory and computers", "ROM and RAM, a program counter, decoding instructions and a tiny "
-     "computer that runs your program.", ["rom", "ram", "program-counter", "control-signals", "the-cpu"]),
+     "computer that runs your programs.", ["rom", "ram", "program-counter", "control-signals", "the-cpu",
+                                           "loops-and-labels"]),
 ]
 
 if __name__ == "__main__":

@@ -10,30 +10,16 @@ every wire is short and straight. examples_test runs the demo program.
 
 Instruction word (12 bits): opcode in bits 8-11, operand (a number n or an address a) in bits 0-7.
 """
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lessons"))
 from common import C  # noqa: E402
 
-INSTRUCTIONS = [
-    ("NOP", "do nothing"),
-    ("LDI", "A = n"),
-    ("LDA", "A = RAM[a]"),
-    ("STA", "RAM[a] = A"),
-    ("ADD", "A = A + RAM[a]"),
-    ("SUB", "A = A - RAM[a]"),
-    ("AND", "A = A and RAM[a]"),
-    ("OR", "A = A or RAM[a]"),
-    ("XOR", "A = A xor RAM[a]"),
-    ("ADDI", "A = A + n"),
-    ("SUBI", "A = A - n"),
-    ("JMP", "go to a"),
-    ("JZ", "go to a if the last result was 0"),
-    ("JC", "go to a if the last result carried (or borrowed)"),
-    ("OUT", "show A on the display"),
-    ("HLT", "stop"),
-]
+# The instruction set, shared with the assemblers (core/assembler.cpp and the web version's)
+_ISA = json.loads((Path(__file__).resolve().parent / "cpu_isa.json").read_text(encoding="utf-8"))
+INSTRUCTIONS = [(i["name"], i["what"]) for i in _ISA["instructions"]]
 OPCODE = {name: i for i, (name, _) in enumerate(INSTRUCTIONS)}
 
 # Fibonacci numbers: x = 1, y = 1; show x; t = x + y (stop when it does not fit in 8 bits);
@@ -44,6 +30,27 @@ PROGRAM = [
     ("LDA", 1), ("STA", 0), ("LDA", 2), ("STA", 1), ("JMP", 3),
     ("HLT", 0),
 ]
+
+# The same program as assembly: kept in the ROM, so selecting it shows the program as text
+# (assembler_test checks that it assembles to the words above)
+PROGRAM_SOURCE = """; Fibonacci numbers: x = 1, y = 1; show x; t = x + y
+; (stop when it does not fit in 8 bits); x = y; y = t; again.
+; RAM: x at 0, y at 1, t at 2
+        LDI 1
+        STA 0       ; x = 1
+        STA 1       ; y = 1
+loop:   LDA 0
+        OUT         ; show x
+        ADD 1       ; A = x + y
+        JC  done    ; too big for 8 bits: stop
+        STA 2       ; t = x + y
+        LDA 1
+        STA 0       ; x = y
+        LDA 2
+        STA 1       ; y = t
+        JMP loop
+done:   HLT
+"""
 
 
 def gate_rows(n):
@@ -156,7 +163,7 @@ def build():
     b.inputs(pc, [("D", "ARG"), ("LD", "JUMP"), ("EN", "RUN"), ("CLK", "CLK")], W8)
     b.tunnel_below("RST", 1, pc, "RST")
     words = [OPCODE[name] << 8 | operand for name, operand in PROGRAM]
-    rom = b.part("rom", 28, 4, "program", width=12, addressBits=8, data=words)
+    rom = b.part("rom", 28, 4, "program", width=12, addressBits=8, data=words, source=PROGRAM_SOURCE)
     b.wire(pc, "Q", rom, "A")
     pcprobe = b.part("probe", 26, 0, "PC", width=8)
     b.wire(pc, "Q", pcprobe, "in")
@@ -241,13 +248,13 @@ def build():
     b.add("text", 120, 2, text="Instructions (opcode, name, what it does):\n" + table)
     listing = "\n".join(f"{i:2}: {name} {operand if name not in ('OUT', 'HLT') else ''}".rstrip() +
                         f"   = {OPCODE[name] << 8 | operand:03X}" for i, (name, operand) in enumerate(PROGRAM))
-    b.add("text", 120, 42, text="The program in the ROM (address: instruction = hex word):\n" + listing)
+    b.add("text", 120, 42, text="The program in the ROM (address: instruction = hex word);\n"
+                                "select the ROM to read and change it as assembly:\n" + listing)
     b.add("text", 30, 60, text="Fibonacci numbers: 1, 1, 2, 3, 5 ... up to 144, then it stops")
     return b
 
 
 if __name__ == "__main__":
-    import json
     root = Path(__file__).resolve().parents[2]
     doc = {"format": "logicsim", "version": 1, **build().doc()}
     path = root / "examples" / "cpu.json"

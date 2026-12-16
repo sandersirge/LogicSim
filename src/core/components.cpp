@@ -221,6 +221,7 @@ void sanitize(Kind kind, Props& p) {
 		}
 	} else {
 		p.data.clear();
+		p.source.clear();
 	}
 }
 

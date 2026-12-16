@@ -129,7 +129,8 @@
        769,
        2819,
        3840
-      ]
+      ],
+      "source": "; Fibonacci numbers: x = 1, y = 1; show x; t = x + y\n; (stop when it does not fit in 8 bits); x = y; y = t; again.\n; RAM: x at 0, y at 1, t at 2\n        LDI 1\n        STA 0       ; x = 1\n        STA 1       ; y = 1\nloop:   LDA 0\n        OUT         ; show x\n        ADD 1       ; A = x + y\n        JC  done    ; too big for 8 bits: stop\n        STA 2       ; t = x + y\n        LDA 1\n        STA 0       ; x = y\n        LDA 2\n        STA 1       ; y = t\n        JMP loop\ndone:   HLT\n"
      }
     },
     {
@@ -1348,7 +1349,7 @@
      "x": 120,
      "y": 42,
      "props": {
-      "text": "The program in the ROM (address: instruction = hex word):\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
+      "text": "The program in the ROM (address: instruction = hex word);\nselect the ROM to read and change it as assembly:\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
      }
     },
     {
@@ -2620,15 +2621,15 @@
   },
   {
    "title": "Run it",
-   "text": "Press Run if the simulation is paused and watch the hex digits: the program in the ROM shows the Fibonacci numbers 1, 1, 2, 3, 5 ... 144 and stops. Speed it up with the slider, and click reset to start it again. The note on the right lists the program and the instructions."
+   "text": "Press Run if the simulation is paused and watch the hex digits: the program in the ROM shows the Fibonacci numbers 1, 1, 2, 3, 5 ... 144 and stops. Speed it up with the slider, and click reset to start it again.\n\nSelect the ROM to read the program: its Assembly tab shows it as text, one instruction per line (Instructions lists them all), and the Contents tab shows the same program as the numbers the computer reads."
   },
   {
    "title": "Your own program",
-   "text": "Change the program so the computer counts down: it should show 5, 4, 3, 2, 1 and stop. Select the ROM and type the new words into its contents (hex, address 0 first). A word is the opcode followed by two hex digits of the operand: LDI 5 is 105, OUT is E00.",
+   "text": "Change the program so the computer counts down: it should show 5, 4, 3, 2, 1 and stop. Select the ROM, write the program on its Assembly tab and press Assemble (Ctrl+Z takes it back). Each line is one instruction: LDI 5 puts 5 in A, OUT shows A, SUBI 1 takes 1 away.",
    "hints": [
     "Start with LDI 5 and OUT, then take 1 away with SUBI 1.",
-    "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT.",
-    "One answer: 105 E00 A01 C05 B01 F00."
+    "Stop when A reaches 0: JZ to a HLT; otherwise JMP back to the OUT. Give the lines labels to jump to: write again: before OUT, and JMP again.",
+    "One answer:\n\nLDI 5\nagain: OUT\nSUBI 1\nJZ done\nJMP again\ndone: HLT"
    ],
    "check": {
     "type": "watch",
@@ -2759,7 +2760,8 @@
          3077,
          2817,
          3840
-        ]
+        ],
+        "source": "; Counts down from 5: shows 5, 4, 3, 2, 1 and stops\n        LDI 5\nagain:  OUT\n        SUBI 1\n        JZ  done    ; A is 0: stop\n        JMP again\ndone:   HLT\n"
        }
       },
       {
@@ -3978,7 +3980,7 @@
        "x": 120,
        "y": 42,
        "props": {
-        "text": "The program in the ROM (address: instruction = hex word):\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
+        "text": "The program in the ROM (address: instruction = hex word);\nselect the ROM to read and change it as assembly:\n 0: LDI 1   = 101\n 1: STA 0   = 300\n 2: STA 1   = 301\n 3: LDA 0   = 200\n 4: OUT   = E00\n 5: ADD 1   = 401\n 6: JC 13   = D0D\n 7: STA 2   = 302\n 8: LDA 1   = 201\n 9: STA 0   = 300\n10: LDA 2   = 202\n11: STA 1   = 301\n12: JMP 3   = B03\n13: HLT   = F00"
        }
       },
       {

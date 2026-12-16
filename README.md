@@ -118,14 +118,30 @@ register file, RAM, and a tiny 8-bit computer (`cpu.json`): a program counter, a
 decoder and a few gates for control, RAM, an ALU and an accumulator, running a program that shows
 the Fibonacci numbers. `tools/examples/make_cpu.py` writes it and lists its 16 instructions.
 
+**Assembler:** select a ROM and its **Assembly** tab takes the tiny computer's programs as text,
+one instruction per line, with labels to jump to and `;` comments:
+
+```text
+        LDI 5
+again:  OUT         ; show A
+        SUBI 1
+        JZ  done
+        JMP again
+done:   HLT
+```
+
+**Assemble** writes the words into the ROM (one Ctrl+Z takes them back), and an error names its
+line ("line 4: unknown label 'don'"). The program is saved with the circuit, and the **Contents**
+tab shows every word disassembled ("05: 401  ADD 1").
+
 **First start:** a short tour points at each part of the window and has you place a switch and an
 LED, wire them and switch the light on (Help > Tour of the window shows it again).
 
 **Learning mode:** the green **Learn** button (or F1) opens the course: topics from
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder
-(`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). The first
-34 lessons in seven topics, from a single switch to programming a tiny computer. A lesson opens in a panel on the right: each step explains something and asks you to
+(`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). There are
+35 lessons in seven topics, from a single switch to programming a tiny computer in assembly. A lesson opens in a panel on the right: each step explains something and asks you to
 build or change part of the circuit; **Check** tests it (and says what is still wrong), up to three
 hints get more specific, and **Show me** puts the answer on the canvas (Ctrl+Z takes it back). A step
 you finish is noticed by itself; the parts the lesson gives you are locked in place.

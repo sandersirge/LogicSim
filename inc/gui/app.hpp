@@ -34,6 +34,7 @@ public:
 		bool learn = false;               // show the Learn window (for screenshots)
 		std::string lesson;               // start this lesson (where the progress says)
 		int tour = 0;                     // show this step of the tour (1 = the first; 0 = none)
+		std::string select;               // select the parts with this label (for screenshots)
 	};
 	int run(const Options& options);
 

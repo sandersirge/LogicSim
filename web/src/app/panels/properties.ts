@@ -1,7 +1,8 @@
 // The properties panel: the settings of the selected part (one undo step per field edit), a wire's
 // value, the chip being edited, and the problems in the circuit.
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 
+import { INSTRUCTIONS, WORD_BITS, assemble, errorText, listing } from '../engine/assembler';
 import { Component as Part, countInstances } from '../engine/circuit';
 import { Props, cloneProps, hasProp, info, partWidths } from '../engine/components';
 import { css, parseColor, valueColor } from '../canvas/painter';
@@ -9,6 +10,19 @@ import { EditorService } from '../editor/editor.service';
 
 const hex2 = (n: number) => n.toString(16).padStart(2, '0');
 const toHex = (c: readonly [number, number, number]) => `#${hex2(Math.round(c[0]))}${hex2(Math.round(c[1]))}${hex2(Math.round(c[2]))}`;
+
+/** The selected ROM's tabs: which one shows, the assembly being edited, what Assemble found wrong */
+interface RomState {
+  id: number;
+  tab: 'contents' | 'assembly';
+  text: string;
+  errors: string[];
+  instructions: boolean;
+}
+
+const INSTRUCTION_TABLE =
+  INSTRUCTIONS.map((ins, i) => `${i.toString(16).toUpperCase()}  ${(ins.name + (ins.operand === 'number' ? ' n' : ins.operand === 'address' ? ' a' : '')).padEnd(7)}${ins.what}`).join('\n') +
+  '\n\nloop:  a label     ; a comment\n.byte 0x123  a raw word\nNumbers: 12, 0x0C, 0b1100';
 
 @Component({
   selector: 'app-properties',
@@ -65,6 +79,20 @@ export class Properties {
 
   protected readonly info = info;
   protected readonly has = hasProp;
+  protected readonly wordBits = WORD_BITS;
+  protected readonly instructionTable = INSTRUCTION_TABLE;
+
+  /** The selected ROM's tabs; a ROM that holds a program opens on Assembly */
+  protected readonly rom = signal<RomState>({ id: -1, tab: 'contents', text: '', errors: [], instructions: false });
+
+  constructor() {
+    effect(() => {
+      const v = this.view();
+      if (v.type !== 'part' || v.part.kind !== 'rom' || v.part.id === this.rom().id) return;
+      const source = v.part.props.source;
+      this.rom.set({ id: v.part.id, tab: source !== '' ? 'assembly' : 'contents', text: source, errors: [], instructions: false });
+    });
+  }
 
   protected title(c: Part): string {
     return c.kind === 'chip' ? c.props.chip : info(c.kind).name;
@@ -92,6 +120,12 @@ export class Properties {
   }
   protected parts(c: Part): string {
     return partWidths(c.props).join(',');
+  }
+  /** The words as instructions, up to the last one that is not 0 */
+  protected listing(c: Part): string {
+    let used = c.props.data.length;
+    while (used > 0 && c.props.data[used - 1] === 0) used--;
+    return listing(c.props.data.slice(0, used)).trimEnd();
   }
   protected data(c: Part): string {
     return c.props.data.map((d, i) => d.toString(16).toUpperCase() + (i % 8 === 7 ? '\n' : ' ')).join('').trim();
@@ -125,7 +159,28 @@ export class Properties {
 
   protected setData(c: Part, text: string): void {
     const data = text.split(/\s+/).filter((w) => /^[0-9a-f]+$/i.test(w)).map((w) => Number.parseInt(w, 16) >>> 0);
-    this.set(c, { data });
+    // The words were changed by hand: the assembly no longer says what they are
+    this.set(c, { data, source: '' });
+    this.done();
+  }
+
+  protected setTab(tab: RomState['tab']): void {
+    this.rom.update((r) => ({ ...r, tab }));
+  }
+  protected setAssembly(text: string): void {
+    this.rom.update((r) => ({ ...r, text }));
+  }
+  protected toggleInstructions(): void {
+    this.rom.update((r) => ({ ...r, instructions: !r.instructions }));
+  }
+
+  /** Writes the program into the ROM: one undo step */
+  protected assemble(c: Part): void {
+    const text = this.rom().text;
+    const result = assemble(text, 1 << c.props.addressBits);
+    this.rom.update((r) => ({ ...r, errors: result.errors.map(errorText) }));
+    if (result.errors.length > 0) return;
+    this.set(c, { data: result.words, source: text });
     this.done();
   }
 

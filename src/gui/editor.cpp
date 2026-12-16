@@ -1,5 +1,6 @@
 #include "gui/editor.hpp"
 
+#include "core/assembler.hpp"
 #include "core/json_io.hpp"
 #include "gui/draw.hpp"
 
@@ -483,6 +484,17 @@ void Editor::rotateSelection() {
 		}
 	}
 	moved();
+}
+
+bool Editor::selectLabel(const std::string& label) {
+	selected_.clear();
+	selectedWire_ = -1;
+	for (const Component& c : current().components) {
+		if (c.label == label) {
+			selected_.insert(c.id);
+		}
+	}
+	return !selected_.empty();
 }
 
 void Editor::selectAll() {
@@ -1451,27 +1463,106 @@ void Editor::propertiesPanel() {
 	ImGui::PopItemWidth();
 
 	if (flags & logic::P_DATA) {
-		if (romTextFor_ != c->id) {
-			romTextFor_ = c->id;
-			romText_.clear();
-			for (size_t i = 0; i < p.data.size(); i++) {
-				romText_ += std::format("{:X}{}", p.data[i], i % 8 == 7 ? "\n" : " ");
-			}
-		}
-		ImGui::TextDisabled("Contents (hex words, address 0 first)");
-		ImGui::InputTextMultiline("##rom", &romText_, ImVec2{-1.f, 140.f});
-		if (ImGui::IsItemDeactivatedAfterEdit()) {
-			p.data.clear();
-			std::stringstream in(romText_);
-			std::string word;
-			while (in >> word) {
-				try {
-					p.data.push_back(static_cast<std::uint32_t>(std::stoul(word, nullptr, 16)));
-				} catch (...) {
+		// The tiny computer's 12-bit words can also be written (and read) as assembly
+		bool program = p.width == logic::WORD_BITS;
+		bool fresh = romTabFor_ != c->id;
+		romTabFor_ = c->id;
+		if (ImGui::BeginTabBar("rom")) {
+			if (ImGui::BeginTabItem("Contents")) {
+				if (romTextFor_ != c->id) {
+					romTextFor_ = c->id;
+					romText_.clear();
+					for (size_t i = 0; i < p.data.size(); i++) {
+						romText_ += std::format("{:X}{}", p.data[i], i % 8 == 7 ? "\n" : " ");
+					}
 				}
+				ImGui::TextDisabled("Hex words, address 0 first");
+				ImGui::InputTextMultiline("##rom", &romText_, ImVec2{-1.f, 140.f});
+				if (ImGui::IsItemDeactivatedAfterEdit()) {
+					p.data.clear();
+					std::stringstream in(romText_);
+					std::string word;
+					while (in >> word) {
+						try {
+							p.data.push_back(static_cast<std::uint32_t>(std::stoul(word, nullptr, 16)));
+						} catch (...) {
+						}
+					}
+					p.source
+					    .clear(); // the words were changed by hand: the assembly no longer says what they are
+					activated = true;
+					romTextFor_ = -1;
+				}
+				if (program) {
+					// The words as instructions, up to the last one that is not 0
+					size_t used = p.data.size();
+					while (used > 0 && p.data[used - 1] == 0) {
+						used--;
+					}
+					ImGui::TextDisabled("As instructions");
+					ImGui::BeginChild("listing", ImVec2{-1.f, 120.f}, ImGuiChildFlags_Borders);
+					ImGui::TextUnformatted(logic::listing(std::span(p.data).first(used)).c_str());
+					ImGui::EndChild();
+				}
+				ImGui::EndTabItem();
 			}
-			activated = true;
-			romTextFor_ = -1;
+			if (ImGui::BeginTabItem("Assembly", nullptr,
+			                        fresh && !p.source.empty() ? ImGuiTabItemFlags_SetSelected : 0)) {
+				if (asmTextFor_ != c->id) {
+					asmTextFor_ = c->id;
+					asmText_ = p.source;
+					asmErrors_.clear();
+				}
+				if (!program) {
+					ImGui::TextWrapped(
+					    "The assembler writes the tiny computer's 12-bit words: set Bits to 12.");
+				}
+				ImGui::InputTextMultiline("##asm", &asmText_, ImVec2{-1.f, 180.f},
+				                          ImGuiInputTextFlags_AllowTabInput);
+				ImGui::BeginDisabled(!program);
+				if (ImGui::Button("Assemble")) {
+					logic::Assembly assembled = logic::assemble(asmText_, std::size_t{1} << p.addressBits);
+					asmErrors_.clear();
+					for (const logic::AssemblyError& e : assembled.errors) {
+						asmErrors_.push_back(e.text());
+					}
+					if (assembled.ok()) {
+						p.data = assembled.words;
+						p.source = asmText_;
+						activated = true;
+						romTextFor_ = -1;
+					}
+				}
+				ImGui::EndDisabled();
+				ImGui::SetItemTooltip("Write the program into the ROM (Ctrl+Z takes it back)");
+				ImGui::SameLine();
+				if (ImGui::SmallButton("Instructions")) {
+					ImGui::OpenPopup("instructions");
+				}
+				if (ImGui::BeginPopup("instructions")) {
+					const auto set = logic::instructionSet();
+					for (size_t i = 0; i < set.size(); i++) {
+						const char* operand = set[i].operand == logic::Operand::Number    ? " n"
+						                      : set[i].operand == logic::Operand::Address ? " a"
+						                                                                  : "";
+						ImGui::Text("%X  %-6s %s", static_cast<unsigned>(i),
+						            std::format("{}{}", set[i].name, operand).c_str(),
+						            std::string(set[i].what).c_str());
+					}
+					ImGui::Separator();
+					ImGui::TextDisabled("loop:  a label    ; a comment    .byte 0x123  a raw word");
+					ImGui::TextDisabled("Numbers: 12, 0x0C, 0b1100");
+					ImGui::EndPopup();
+				}
+				for (const std::string& e : asmErrors_) {
+					ImGui::TextColored(ImVec4{0.95f, 0.4f, 0.4f, 1.f}, "%s", e.c_str());
+				}
+				if (asmErrors_.empty() && !p.source.empty() && asmText_ == p.source) {
+					ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "The ROM holds this program");
+				}
+				ImGui::EndTabItem();
+			}
+			ImGui::EndTabBar();
 		}
 	}
 

@@ -17,7 +17,8 @@ still open is listed under "Open items"; what could come next under "Ideas for l
 | 6. Release v1.0.0 | Logo drawn in code (`src/gui/logo.cpp`, tested by `logo_test`): window icon and Help > About; `logicsim_icons` / `make icons` writes `res/logicsim.png`, `.ico` (in `logicsim.exe` with version information) and `.icns`; `--version`, `--help`; macOS app bundle option; README with logo, screenshot and downloads; `docs/building.md`; CI (Ubuntu 24.04 and 26.04 with SFML downloaded, as no Ubuntu ships SFML 3.1; Windows MSYS2; macOS Homebrew; engine alone; sanitizers; pinned clang-format; screenshots of every example under Xvfb); Package (static SFML, Windows zip with no DLLs, Linux tar.gz and AppImage, macOS `LogicSim.app`, each with the examples and licence texts); Release on a `v*` tag; toolbox buttons fit both fonts. Downloads tried before tagging: the Windows zip on a PC without MSYS2, the Linux tar.gz and AppImage in clean Ubuntu 24.04 and 26.04 containers; the macOS app was checked but not yet started on a Mac. [v1.0.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.0.0) published with checksums |
 | 7. Learning mode (v1.1.0) | Lesson engine (`core/lesson.hpp`: lesson files with a start circuit, locked parts and steps with text, hints, a check and a solution; checks `has` (with a `max`), `connected`, `truth_table`, `sequence`, `watch` and `all`, each saying what is wrong); progress (`core/progress.hpp`: steps done, hints, finished lessons, saved atomically as `progress.json` in the settings folder); the Learn window (`gui/learn.hpp`: Learn button, Help > Learn and F1; logo, overall progress and Continue; topics and lessons with difficulty dots, progress bars and a tick in a green circle; Reset progress); the lesson panel (`gui/lesson_panel.hpp`: step text with tables, Back / Check / Next, hints one at a time, Show me, Start over, "Lesson complete"; steps checked quietly after every change; locked parts cannot be moved, changed or deleted); the tour of the window on the first start (`gui/tour.hpp`, nine steps, Help > Tour); `--learn`, `--lesson ID`, `--tour N` for screenshots, also in CI. [v1.1.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.1.0) |
 | 8. A tiny CPU (v1.2.0) | Adder, comparator and ALU (eight operations, C/Z/N flags; `arith_test`); `examples/cpu.json` from `tools/examples/make_cpu.py`: a single-cycle 8-bit accumulator computer (12-bit instructions, 16 of them: NOP LDI LDA STA ADD SUB AND OR XOR ADDI SUBI JMP JZ JC OUT HLT) wired through tunnels, running a Fibonacci program that `examples_test` checks; examples and lessons copied next to the program at every build. [v1.2.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.2.0) |
-| The course | 34 lessons in seven topics, written by `tools/lessons/make_lessons.py` (run it after changing a lesson): signals and gates (5), combining gates (5), numbers and buses (4), arithmetic (6), memory (6), clocks and state machines (3), memory and computers (5: ROM, RAM, a program counter, decoding instructions, programming the tiny computer). `lessons_test` runs every solution through its check and makes sure no start circuit passes already; `editor_test` checks that no lesson circuit has overlapping wires or parts. |
+| 9.1 Assembler | `core/assembler.hpp` and its TypeScript port: the tiny computer's 16 instructions (also in `tools/examples/cpu_isa.json`, which `make_cpu.py` reads), labels, `;` comments, decimal/`0x`/`0b` numbers, `.byte`; errors that name the line; a disassembler. The ROM's properties have Contents (hex words and the listing, "05: 401  ADD 1") and Assembly tabs (text, Assemble as one undo step, the errors, an instruction list) in both versions; the source is saved in the ROM (`source`), and `cpu.json`'s program ROM keeps its Fibonacci source. The CPU lesson is done in assembly, and "Loops and labels" multiplies by repeated addition. Tests: `tests/assembler_cases.json` run by `assembler_test` and `assembler.spec.ts` (every instruction, labels, number formats, every error message), the table against `cpu_isa.json`, `cpu.json`'s source giving exactly its words, every saved ROM source matching its words, and every 12-bit word disassembled and assembled back; an app test of the web tabs. `--select LABEL` selects parts for screenshots |
+| The course | 35 lessons in seven topics, written by `tools/lessons/make_lessons.py` (run it after changing a lesson): signals and gates (5), combining gates (5), numbers and buses (4), arithmetic (6), memory (6), clocks and state machines (3), memory and computers (6: ROM, RAM, a program counter, decoding instructions, programming the tiny computer, loops and labels). `lessons_test` runs every solution through its check and makes sure no start circuit passes already; `editor_test` checks that no lesson circuit has overlapping wires or parts. |
 
 ## Open items
 
@@ -35,25 +36,7 @@ README and this plan updated, and CI passing.
 
 ### 9.1 An assembler for the tiny computer
 
-Writing programs as hex words is slow and easy to get wrong. An assembler turns text into ROM
-contents.
-
-- **Core** (`core/assembler.hpp`): the tiny computer's instruction set (the 16 instructions of
-  `examples/cpu.json`) in one table, shared by the assembler, a disassembler and
-  `tools/examples/make_cpu.py` (which reads it from a small JSON file instead of its own copy).
-  Syntax: one instruction per line (`ADD 1`, `JZ done`), labels (`loop:`), comments (`;`),
-  numbers in decimal, `0x` hex or `0b` binary, and `.byte n` for a raw word. Errors name the line
-  and say what is wrong ("line 4: JZ needs an address", "line 7: unknown label 'lop'", "line 9: 300
-  does not fit in 8 bits"). A program longer than the ROM is an error too.
-- **Editor:** the ROM's properties get an Assembly tab next to the hex contents: a text box, an
-  Assemble button (one undo step) and the errors. The source is kept in the ROM's settings, so it
-  is saved with the circuit and shown again on opening. The hex view shows each word disassembled
-  ("05: 401  ADD 1").
-- **Lessons:** the last lesson of topic 7 accepts the program in assembly, and a new lesson
-  "Loops and labels" writes a multiplication by repeated addition.
-- **Tests:** `assembler_test`: every instruction, labels before and after use, number formats,
-  every error message, assembling the Fibonacci listing gives exactly the words in `cpu.json`, and
-  disassembling and assembling again gives the same words.
+Done (see the table above).
 
 ### 9.2 A truth table generator
 

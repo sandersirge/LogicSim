@@ -1,0 +1,118 @@
+{
+ "about": "Programs and what the assembler makes of them: the words, or the error messages (line: message). Run by tests/assembler_test.cpp and web/engine-tests/assembler.spec.ts.",
+ "cases": [
+  {
+   "name": "every instruction",
+   "source": "NOP\nLDI 5\nLDA 5\nSTA 5\nADD 5\nSUB 5\nAND 5\nOR 5\nXOR 5\nADDI 5\nSUBI 5\nJMP 5\nJZ 5\nJC 5\nOUT\nHLT",
+   "words": [
+    0,
+    261,
+    517,
+    773,
+    1029,
+    1285,
+    1541,
+    1797,
+    2053,
+    2309,
+    2565,
+    2821,
+    3077,
+    3333,
+    3584,
+    3840
+   ]
+  },
+  {
+   "name": "labels before and after use, comments, case",
+   "source": "start: ldi 3 ; A = 3\nloop:\n  SUBI 1\n  jz done\n  JMP loop\ndone: out\n  hlt",
+   "words": [
+    259,
+    2561,
+    3076,
+    2817,
+    3584,
+    3840
+   ]
+  },
+  {
+   "name": "number formats and .byte",
+   "source": "LDI 0x1F\nLDI 0b101\nLDI 255\n.byte 0xABC\n.BYTE 7",
+   "words": [
+    287,
+    261,
+    511,
+    2748,
+    7
+   ]
+  },
+  {
+   "name": "two labels on one word, label and instruction on one line",
+   "source": "a: b: NOP\nc: JMP b\nJMP c",
+   "words": [
+    0,
+    2816,
+    2817
+   ]
+  },
+  {
+   "name": "empty program",
+   "source": "; nothing here\n\n",
+   "words": []
+  },
+  {
+   "name": "every error",
+   "source": "FOO 1\nJZ\nOUT 3\nADD 1 2\nLDI 300\nJMP lop\nx: NOP\nx: NOP\n1a: NOP\nLDI 12x\n.byte\n.byte 0x1000",
+   "errors": [
+    "line 1: unknown instruction 'FOO'",
+    "line 2: JZ needs an address",
+    "line 3: OUT takes no operand",
+    "line 4: ADD takes one operand",
+    "line 5: 300 does not fit in 8 bits",
+    "line 6: unknown label 'lop'",
+    "line 8: the label 'x' is already on line 7",
+    "line 9: '1a' cannot be a label (use letters, digits and _, not starting with a digit)",
+    "line 10: '12x' is not a number or a label",
+    "line 11: .byte needs a number",
+    "line 12: 0x1000 does not fit in 12 bits"
+   ]
+  },
+  {
+   "name": "longer than the ROM",
+   "source": "NOP\nNOP\nNOP\nNOP\nNOP",
+   "capacity": 4,
+   "errors": [
+    "line 5: the program does not fit in the ROM (4 words)"
+   ]
+  },
+  {
+   "name": "LDI needs a number",
+   "source": "LDI",
+   "errors": [
+    "line 1: LDI needs a number"
+   ]
+  }
+ ],
+ "disassemble": [
+  {
+   "word": 1025,
+   "text": "ADD 1"
+  },
+  {
+   "word": 3584,
+   "text": "OUT"
+  },
+  {
+   "word": 511,
+   "text": "LDI 255"
+  },
+  {
+   "word": 3589,
+   "text": ".byte 0xE05"
+  },
+  {
+   "word": 4096,
+   "text": ".byte 0x1000"
+  }
+ ]
+}

@@ -123,6 +123,51 @@ describe('App', () => {
     expect(editor.current().components).toHaveLength(2);
   });
 
+  it('assembles a program into a ROM, shows errors and undoes it in one step', async () => {
+    const fixture = await open();
+    const service = TestBed.inject(EditorService);
+    const editor = service.editor;
+    const page = fixture.nativeElement as HTMLElement;
+    service.act((e) => e.startPlacing('rom'));
+    service.act((e) => e.pointerDown({ x: 30, y: 30 }));
+    const rom = editor.current().components.at(-1)!;
+    expect(rom.kind).toBe('rom');
+    await fixture.whenStable();
+    const tab = (name: string) => [...page.querySelectorAll<HTMLButtonElement>('app-properties [role="tab"]')].find((b) => b.textContent === name)!;
+    const button = (name: string) => [...page.querySelectorAll<HTMLButtonElement>('app-properties button')].find((b) => b.textContent?.trim() === name)!;
+    expect(tab('Contents').getAttribute('aria-selected')).toBe('true');
+    tab('Assembly').click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-properties .hint')?.textContent).toContain('set Bits to 12');
+    expect(button('Assemble').disabled).toBe(true);
+
+    service.act((e) => e.editComponent(rom.id, rom.label, { ...rom.props, width: 12 }));
+    editor.endEdit();
+    await fixture.whenStable();
+    const source = page.querySelector<HTMLTextAreaElement>('app-properties textarea.assembly')!;
+    source.value = 'start: LDI 7\n  OUT\n  JZ lop';
+    source.dispatchEvent(new Event('input'));
+    button('Assemble').click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-properties .assembly-errors')?.textContent).toContain("line 3: unknown label 'lop'");
+
+    source.value = 'start: LDI 7\n  OUT\n  JZ start\n  HLT';
+    source.dispatchEvent(new Event('input'));
+    button('Assemble').click();
+    await fixture.whenStable();
+    const assembled = () => editor.current().find(rom.id)!.props;
+    expect(assembled().data.slice(0, 5)).toEqual([0x107, 0xe00, 0xc00, 0xf00, 0]);
+    expect(assembled().source).toBe('start: LDI 7\n  OUT\n  JZ start\n  HLT');
+    expect(page.querySelector('app-properties .ok')?.textContent).toBe('The ROM holds this program');
+    tab('Contents').click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-properties .listing')?.textContent).toBe('00: 107  LDI 7\n01: E00  OUT\n02: C00  JZ 0\n03: F00  HLT');
+
+    press('z', { ctrlKey: true });
+    expect(assembled().data.every((w) => w === 0)).toBe(true);
+    expect(assembled().source).toBe('');
+  });
+
   it('keeps the work in the browser and brings it back', async () => {
     const fixture = await open();
     const service = TestBed.inject(EditorService);

@@ -86,6 +86,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --learn                 show the Learn window
   --lesson ID             open a lesson (where the saved progress says)
   --tour N                show step N of the tour of the window
+  --select LABEL          select the parts with this label (their properties show)
 )";
 
 } // namespace
@@ -108,7 +109,8 @@ int main(int argc, char* argv[]) {
 			options.about = true;
 		} else if (arg == "--learn") {
 			options.learn = true;
-		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour") {
+		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour" ||
+		           arg == "--select") {
 			if (i + 1 >= argc) {
 				useParentConsole();
 				std::cerr << "logicsim: " << arg << " needs a value\n\n" << USAGE;
@@ -118,6 +120,8 @@ int main(int argc, char* argv[]) {
 				options.screenshot = argv[++i];
 			} else if (arg == "--lesson") {
 				options.lesson = argv[++i];
+			} else if (arg == "--select") {
+				options.select = argv[++i];
 			} else if (arg == "--tour") {
 				options.tour = std::atoi(argv[++i]);
 			} else {

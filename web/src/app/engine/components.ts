@@ -38,6 +38,7 @@ export interface Props {
   chip: string; // chip kind name
   parts: number[]; // splitter / merger part widths, low bits first ([] = all 1)
   data: number[]; // ROM contents
+  source: string; // ROM: the program as assembly text, if it was assembled
 }
 
 export type PropName =
@@ -125,7 +126,7 @@ export function hasProp(kind: Kind, prop: PropName): boolean {
 export function defaultProps(kind: Kind): Props {
   const p: Props = {
     inputs: 2, width: 1, delay: 1, period: 8, selectBits: 1, addressBits: 4, value: 0,
-    color: '', text: '', chip: '', parts: [], data: [],
+    color: '', text: '', chip: '', parts: [], data: [], source: '',
   };
   switch (kind) {
     case 'splitter':
@@ -159,7 +160,7 @@ export function propsEqual(a: Props, b: Props): boolean {
     a.selectBits === b.selectBits && a.addressBits === b.addressBits && a.value === b.value &&
     a.color === b.color && a.text === b.text && a.chip === b.chip &&
     a.parts.length === b.parts.length && a.parts.every((v, i) => v === b.parts[i]) &&
-    a.data.length === b.data.length && a.data.every((v, i) => v === b.data[i])
+    a.data.length === b.data.length && a.data.every((v, i) => v === b.data[i]) && a.source === b.source
   );
 }
 
@@ -190,6 +191,7 @@ export function sanitize(kind: Kind, p: Props): void {
     p.data = data.map((w) => (w & widthMask(p.width)) >>> 0);
   } else {
     p.data = [];
+    p.source = '';
   }
 }
 

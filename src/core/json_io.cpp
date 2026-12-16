@@ -57,6 +57,9 @@ json propsToJson(Kind kind, const Props& p) {
 		if (used > 0) {
 			j["data"] = std::vector<std::uint32_t>(p.data.begin(), p.data.begin() + static_cast<long>(used));
 		}
+		if (!p.source.empty()) {
+			j["source"] = p.source;
+		}
 	}
 	return j;
 }
@@ -81,6 +84,7 @@ Props propsFromJson(Kind kind, const json& j) {
 	if (j.contains("data")) {
 		p.data = j["data"].get<std::vector<std::uint32_t>>();
 	}
+	p.source = j.value("source", p.source);
 	return p;
 }
 

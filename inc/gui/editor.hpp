@@ -53,6 +53,8 @@ public:
 	void deleteSelection();
 	void rotateSelection();
 	void selectAll();
+	// Selects the parts with this label in the circuit on screen; false when there is none
+	bool selectLabel(const std::string& label);
 	void copySelection();
 	void cut();
 	void paste();
@@ -196,6 +198,11 @@ private:
 	bool editSnapshot_ = false; // an undo step was saved for the property edit in progress
 	int romTextFor_ = -1;
 	std::string romText_;
+	// The ROM's Assembly tab: the text being edited and what Assemble found wrong
+	int romTabFor_ = -1; // the ROM whose tabs were shown last (a ROM with a program opens on Assembly)
+	int asmTextFor_ = -1;
+	std::string asmText_;
+	std::vector<std::string> asmErrors_;
 	std::set<int> selected_;
 	int selectedWire_ = -1;
 
