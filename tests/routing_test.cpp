@@ -18,6 +18,19 @@ using namespace logic;
 
 namespace {
 
+// The time limit guards the router's speed; sanitizer builds run many times slower, so they get more
+#if defined(__SANITIZE_ADDRESS__)
+constexpr double LIMIT_MS = 20000;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+constexpr double LIMIT_MS = 20000;
+#else
+constexpr double LIMIT_MS = 2000;
+#endif
+#else
+constexpr double LIMIT_MS = 2000;
+#endif
+
 const std::filesystem::path ROOT = LOGICSIM_SOURCE_DIR;
 
 Facing facing(const std::string& name) {
@@ -147,13 +160,13 @@ void large() {
 	std::optional<Route> found = route(r);
 	double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	check(found.has_value() && checkRoute(found->corners, r).has_value(), "a route across a large board");
-	check(ms < 2000, std::format("found in {:.0f} ms", ms));
+	check(ms < LIMIT_MS, std::format("found in {:.0f} ms", ms));
 	// Far apart with no way through: the search gives up instead of searching everything
 	r.avoid = {{391, 394}, {392, 393}, {392, 395}}; // around the end: it cannot be reached
 	start = std::chrono::steady_clock::now();
 	found = route(r);
 	ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-	check(!found && ms < 2000, std::format("no route, given up in {:.0f} ms", ms));
+	check(!found && ms < LIMIT_MS, std::format("no route, given up in {:.0f} ms", ms));
 }
 
 } // namespace
