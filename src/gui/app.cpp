@@ -714,6 +714,15 @@ void App::menuBar() {
 		}
 		ImGui::EndMenu();
 	}
+	if (ImGui::BeginMenu("Tools")) {
+		if (ImGui::MenuItem("Truth table...", "Ctrl+T")) {
+			openTruthTable();
+		}
+		ImGui::SetItemTooltip(
+		    "Every combination of the inputs and what the outputs show (of the selected parts, "
+		    "if any are selected)");
+		ImGui::EndMenu();
+	}
 	if (ImGui::BeginMenu("Help")) {
 		if (ImGui::MenuItem("Learn...", "F1")) {
 			learn_->open();
@@ -738,6 +747,15 @@ void App::menuBar() {
 		ImGui::EndMenu();
 	}
 	ImGui::EndMainMenuBar();
+}
+
+void App::openTruthTable() {
+	const std::set<int>& selection = editor_.selection();
+	std::vector<int> selected(selection.begin(), selection.end());
+	std::string what = !selected.empty()                 ? "the selected parts"
+	                   : !editor_.circuit().name.empty() ? editor_.circuit().name
+	                                                     : "the circuit";
+	truthTable_.open(editor_.circuit(), editor_.document().library, selected, what);
 }
 
 void App::aboutDialog() {
@@ -1046,6 +1064,9 @@ bool App::appKey(const sf::Event::KeyPressed& key) {
 	case Key::Q:
 		guarded([this] { window_.close(); });
 		return true;
+	case Key::T:
+		openTruthTable();
+		return true;
 	default:
 		return false;
 	}
@@ -1087,6 +1108,9 @@ int App::run(const Options& options) {
 	}
 	if (!options.select.empty() && !editor_.selectLabel(options.select) && !options.screenshot.empty()) {
 		return 2;
+	}
+	if (options.truthTable) {
+		openTruthTable();
 	}
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
@@ -1153,6 +1177,9 @@ int App::run(const Options& options) {
 		confirmDialog();
 		messageDialog();
 		aboutDialog();
+		if (truthTable_.draw()) {
+			openTruthTable();
+		}
 		if (std::string lesson = learn_->draw(logoReady_ ? &logo_ : nullptr); !lesson.empty()) {
 			startLesson(lesson);
 		}

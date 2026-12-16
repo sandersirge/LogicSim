@@ -77,7 +77,7 @@ logicsim --version | --help
 
 `--about` shows the About dialog (for a screenshot of it), and `--select LABEL` selects the parts
 with that label so their properties show (`logicsim examples/cpu.json --select program` opens on
-the program ROM's assembly). On Windows `--version` and `--help`
+the program ROM's assembly); `--truth-table` shows Tools > Truth table. On Windows `--version` and `--help`
 print to the console the program was started from.
 
 ## 3. The Makefile wrapper

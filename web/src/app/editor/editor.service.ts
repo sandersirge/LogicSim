@@ -38,6 +38,8 @@ export class EditorService {
   readonly opened = signal(0);
   /** The New chip dialog is open */
   readonly chipDialog = signal(false);
+  /** Tools > Truth table is open */
+  readonly truthTableOpen = signal(false);
   /** New wires and when they were drawn (they grow from their source) */
   readonly grown = new WeakMap<Wire, number>();
 

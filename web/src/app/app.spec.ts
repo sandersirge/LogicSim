@@ -76,7 +76,7 @@ describe('App', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(globalThis.fetch).toHaveBeenCalledWith('examples/basics.json');
     const menus = [...page.querySelectorAll('app-menu-bar nav > .menu > button')].map((b) => b.textContent?.trim());
-    expect(menus).toEqual(['File', 'Edit', 'Simulation', 'View', 'Help']);
+    expect(menus).toEqual(['File', 'Edit', 'Simulation', 'View', 'Tools', 'Help']);
     const toolbar = [...page.querySelectorAll('.toolbar button:not(.narrow)')].map((b) => b.textContent?.trim());
     expect(toolbar).toEqual(['Pause', 'Step tick', 'Step event', 'Reset', 'Fit', 'Learn']);
     expect(page.querySelector('app-toolbox')?.textContent).toContain('Multiplexer');
@@ -168,6 +168,27 @@ describe('App', () => {
     expect(assembled().source).toBe('');
   });
 
+  it('shows the truth table from the Tools menu', async () => {
+    const fixture = await open();
+    const page = fixture.nativeElement as HTMLElement;
+    const tools = [...page.querySelectorAll<HTMLButtonElement>('app-menu-bar nav > .menu > button')].find((b) => b.textContent?.trim() === 'Tools')!;
+    tools.click();
+    await fixture.whenStable();
+    const item = [...page.querySelectorAll<HTMLButtonElement>('ul[role="menu"] button')].find((b) => b.textContent?.includes('Truth table'))!;
+    item.click();
+    await fixture.whenStable();
+    const dialog = page.querySelector('app-truth-table-dialog dialog')!;
+    expect(dialog.querySelector('h2')?.textContent).toContain('Truth table of');
+    expect(dialog.textContent).toContain('1 input (1 bit), 1 output, 2 rows');
+    const rows = [...dialog.querySelectorAll('.rows .row')].map((r) => r.textContent?.replace(/\s+/g, ''));
+    expect(rows).toEqual(['00', '11']);
+    expect(dialog.querySelector('.expressions')?.textContent).toMatch(/^LED 2 = Switch 1$/);
+    const hex = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]')][1];
+    hex.click();
+    await fixture.whenStable();
+    expect(dialog.querySelector('.rows .row')?.textContent?.replace(/\s+/g, '')).toBe('00');
+  });
+
   it('keeps the work in the browser and brings it back', async () => {
     const fixture = await open();
     const service = TestBed.inject(EditorService);
@@ -235,9 +256,12 @@ describe('App', () => {
 
   it('shows the tour on the first visit, and does a lesson from the Learn window', async () => {
     const fixture = await open();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
+    // The course loads its lessons in parallel: wait until the tour has started
+    for (let i = 0; i < 50 && !page.querySelector('app-tour-overlay h2'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await fixture.whenStable();
+    }
     const learning = TestBed.inject(LearningService);
     const editor = TestBed.inject(EditorService).editor;
     expect(page.querySelector('app-tour-overlay h2')?.textContent).toBe('Welcome to LogicSim');

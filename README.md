@@ -118,6 +118,12 @@ register file, RAM, and a tiny 8-bit computer (`cpu.json`): a program counter, a
 decoder and a few gates for control, RAM, an ALU and an accumulator, running a program that shows
 the Fibonacci numbers. `tools/examples/make_cpu.py` writes it and lists its 16 instructions.
 
+**Truth table:** Tools > Truth table (Ctrl+T) lists every combination of the inputs (switches,
+buttons and input pins) and what the outputs show, for the whole circuit or the selected parts, in
+binary, hex or decimal, up to 16 input bits. It copies as text, Markdown or CSV, and for up to
+eight one-bit inputs gives the simplest expression of each one-bit output, such as
+`Y = A·B' + A'·B`.
+
 **Assembler:** select a ROM and its **Assembly** tab takes the tiny computer's programs as text,
 one instruction per line, with labels to jump to and `;` comments:
 
