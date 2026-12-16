@@ -184,8 +184,9 @@ files as the desktop app; circuit files open in both.
    by itself on the first visit) and F1. Progress is kept in the browser's storage in the desktop
    app's progress.json format; a lesson on screen continues after a reload. The session logic
    (`src/app/learning/lesson-session.ts`, `tour.ts`) is tested in Node on the real course.
-8. **Release:** a GitHub Actions workflow that builds the app and publishes it to GitHub Pages on
-   every push to main; the README links to it.
+8. **Release (done):** `.github/workflows/pages.yml` tests and builds the app (base href
+   `/LogicSim/`) and publishes it to https://sandersirge.github.io/LogicSim/ on every push to main
+   that changes `web/`, `examples/` or `lessons/`; the README links to it.
 
 Tests at every step: Vitest for the engine and the app's logic, and Playwright end-to-end tests
 in CI for the main flows (open an example, wire two parts, do a lesson step).

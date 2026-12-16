@@ -2,6 +2,8 @@
 
 The web version of LogicSim (Angular + TypeScript), see milestone 10 in `../docs/devplan.md`.
 It uses the same circuit files, examples and lessons as the desktop app.
+Live at https://sandersirge.github.io/LogicSim/, published by `../.github/workflows/pages.yml` on
+every push to main that changes the web version, the examples or the lessons.
 
 ```shell
 npm install

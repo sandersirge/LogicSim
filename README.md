@@ -1,12 +1,17 @@
 # <img src="res/logicsim.png" alt="" width="48" align="top"> LogicSim
 
 [![CI](https://github.com/sandersirge/LogicSim/actions/workflows/ci.yml/badge.svg)](https://github.com/sandersirge/LogicSim/actions/workflows/ci.yml)
+[![Pages](https://github.com/sandersirge/LogicSim/actions/workflows/pages.yml/badge.svg)](https://github.com/sandersirge/LogicSim/actions/workflows/pages.yml)
+
+**Try it in the browser: [sandersirge.github.io/LogicSim](https://sandersirge.github.io/LogicSim/)**
+(nothing to install; the same circuits, examples and lessons as the desktop app, see [web/](web/)).
 
 A logic-gate simulator: place gates on a grid, wire them together and watch the signals
 propagate, from single gates to adders, latches, counters and memory.
 
 C++23, SFML 3.1 and Dear ImGui. The simulation engine (`src/core`) has no GUI dependency and is
-covered by unit tests.
+covered by unit tests. The web version is a TypeScript port in Angular, checked against the
+desktop engine with recorded traces.
 
 ![LogicSim with the basics example: gates, an SR latch made of NOR gates and a counter on a display](docs/screenshot.png)
 
