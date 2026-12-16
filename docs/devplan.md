@@ -124,3 +124,49 @@ The biggest change: a fourth value, Z (not driven), and nets with several driver
   without tri-state parts behave exactly as before (every other test still passes unchanged).
 
 Release v1.4 here.
+
+## Milestone 10: LogicSim on the web (Angular + TypeScript)
+
+The whole app in the browser, with richer animations, published on GitHub Pages
+(sandersirge.github.io/LogicSim). It lives in `web/` and uses the same `examples/` and `lessons/`
+files as the desktop app; circuit files open in both.
+
+### Order of work
+
+1. **Scaffold (done):** an Angular 22 app (standalone components, signals, SCSS) in `web/`, its own `npm
+   test` (Vitest) and `npm run build`, a CI job for it.
+2. **Engine in TypeScript (done)** (`web/src/app/engine/`): a port of `src/core` — values with X,
+   components and their pins, primitives, netlist, compiler (chips, tunnels, diagnostics),
+   simulator (events, delays, settle, carry-over after edits), circuit files, chip commands, lesson
+   checks and progress. It runs in a Web Worker, so a long simulation never blocks the page.
+3. **The same results as the desktop engine (done):** the engine tests are ported, every example and
+   every lesson solution is run in the tests (the CPU's Fibonacci numbers included), and golden
+   traces written by the C++ engine (values of every probe and LED over time for each example) are
+   compared tick by tick, so the two engines cannot drift apart unnoticed. `tests/trace_test.cpp`
+   checks that `web/engine-tests/traces.json` is up to date (`LOGICSIM_WRITE_TRACES=1` rewrites
+   it); `npm run test:engine` and `npm run typecheck:engine` in `web/`, and a Web job in CI.
+   (Moving the engine into a Web Worker comes with the canvas, step 4.)
+4. **Canvas with animations:** the circuit is drawn on a canvas (sharp on high-DPI screens) with
+   - signals visibly travelling: a pulse runs along a wire when its value changes, at a speed tied
+     to the simulation speed;
+   - gates and parts glowing briefly when their output changes, LEDs and displays fading on and off;
+   - smooth zoom and pan (eased, with inertia), parts sliding when moved or snapping into place,
+     wires growing as they are drawn;
+   - the lesson panel, dialogs and the tour animated (slides, fades, a spotlight that moves between
+     the parts of the window, a tick that draws itself when a step is done).
+   Animations follow the system's "reduce motion" setting.
+5. **Editor:** everything the desktop editor does — toolbox, placing, wiring with bends and
+   branches, moving, rotating, selection, undo/redo, copy/paste, properties, overlapping-wire
+   warnings, locked parts — plus touch input (pinch zoom, long press for the context actions).
+   Files: open and save `.json` through the browser, recent work kept in the browser's storage,
+   File > Examples.
+6. **Chips:** new chip from selection, editing a chip's inside with breadcrumbs, rename, delete,
+   import and export.
+7. **Learning mode:** the Learn window, the lesson panel with Check, hints and Show me, progress
+   kept in the browser's storage, and the tour.
+8. **Release:** a GitHub Actions workflow that builds the app and publishes it to GitHub Pages on
+   every push to main; the README links to it.
+
+Tests at every step: Vitest for the engine and the app's logic, and Playwright end-to-end tests
+in CI for the main flows (open an example, wire two parts, do a lesson step).
+

@@ -165,3 +165,35 @@ jobs:
           pipx install clang-format==21.1.8
           clang-format --version
           make format-check
+
+  web:
+    # The web version (web/, Angular): the engine's type check and tests (including the golden
+    # traces written by the desktop engine), the app's tests and a production build
+    name: Web (Angular)
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type-check the engine
+        run: npm run typecheck:engine
+
+      - name: Engine tests
+        run: npm run test:engine
+
+      - name: App tests
+        run: npx ng test --watch=false
+
+      - name: Build
+        run: npx ng build

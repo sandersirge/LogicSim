@@ -1,0 +1,9 @@
+/* Type-checks the engine and its tests (they run in Node with Vitest): npm run typecheck:engine */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src/app/engine/**/*.ts", "engine-tests/**/*.ts"]
+}

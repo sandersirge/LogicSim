@@ -199,7 +199,8 @@ if(BUILD_TESTING)
         target_link_libraries(${name} PRIVATE logicsim_core)
         target_compile_definitions(${name} PRIVATE
             LOGICSIM_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples"
-            LOGICSIM_LESSONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/lessons")
+            LOGICSIM_LESSONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/lessons"
+            LOGICSIM_TRACES_FILE="${CMAKE_CURRENT_SOURCE_DIR}/web/engine-tests/traces.json")
         logicsim_warnings(${name})
         add_test(NAME ${name} COMMAND ${name})
     endforeach()
