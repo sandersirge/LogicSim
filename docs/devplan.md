@@ -189,5 +189,6 @@ files as the desktop app; circuit files open in both.
    that changes `web/`, `examples/` or `lessons/`; the README links to it.
 
 Tests at every step: Vitest for the engine and the app's logic, and Playwright end-to-end tests
-in CI for the main flows (open an example, wire two parts, do a lesson step).
+in CI for the main flows (done: `web/e2e/`, an example, wiring, storage, chips, a lesson step, the
+tour, the phone drawers).
 

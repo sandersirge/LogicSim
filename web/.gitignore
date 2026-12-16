@@ -6,3 +6,5 @@
 /out-tsc/
 /public/examples/
 /public/lessons/
+/test-results/
+/playwright-report/

@@ -53,7 +53,11 @@ export class LearningService {
         return null;
       }
     };
-    const course = await loadCourse(await fetchText('course.json'), (id) => fetchText(`${id}.json`));
+    // Every lesson file is asked for at once (not one after another), then read in course order
+    const courseText = await fetchText('course.json');
+    const requests = new Map<string, Promise<string | null>>();
+    for (const id of lessonIds(courseText)) requests.set(id, fetchText(`${id}.json`));
+    const course = await loadCourse(courseText, (id) => requests.get(id) ?? fetchText(`${id}.json`));
     this.course.set(course);
     const id = read(LESSON_KEY);
     const lesson = id ? course.find(id) : undefined;
@@ -209,6 +213,16 @@ export class LearningService {
 
   private bump(): void {
     this.changes.update((n) => n + 1);
+  }
+}
+
+/** The lesson ids course.json lists ([] when it cannot be read; loadCourse says why) */
+function lessonIds(courseText: string | null): string[] {
+  try {
+    const course = JSON.parse(courseText ?? '') as { topics?: { lessons?: unknown[] }[] };
+    return (course.topics ?? []).flatMap((t) => (t.lessons ?? []).filter((id): id is string => typeof id === 'string'));
+  } catch {
+    return [];
   }
 }
 

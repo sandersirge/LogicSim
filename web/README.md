@@ -12,7 +12,13 @@ npm run test:engine        # the engine's, editor's, learning mode's and canvas 
 npm run typecheck:engine   # strict type check of the engine and its tests
 npm test -- --watch=false  # the app's tests
 npm run build              # production build into dist/
+npm run e2e                # end-to-end tests (Playwright, Chromium) of the build as GitHub Pages serves it
 ```
+
+The end-to-end tests (`e2e/`) need Chromium once: `npx playwright install chromium`. They build
+with the base href `/LogicSim/`, serve `dist/` with `e2e/serve.mjs` and click through the main
+flows at desktop and phone size: an example, wiring a switch to an LED, the browser's storage,
+chips, a lesson step and the tour.
 
 `start`, `build` and `test` first copy `../examples` and `../lessons` into `public/` (Angular
 serves assets only from inside `web/`); the copies are not committed.
