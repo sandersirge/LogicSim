@@ -2,6 +2,7 @@
 
 #include "core/assembler.hpp"
 #include "core/json_io.hpp"
+#include "core/routing.hpp"
 #include "gui/draw.hpp"
 
 #include <imgui.h>
@@ -1035,6 +1036,89 @@ void Editor::mouseReleased(sf::Mouse::Button button, ImVec2 screen) {
 	}
 }
 
+std::vector<Point> Editor::autoRoute(const Wire& wire, int skip) const {
+	const Component* a = current().find(wire.from.component);
+	const Component* b = current().find(wire.to.component);
+	if (a == nullptr || b == nullptr) {
+		return {};
+	}
+	// The wires and pins of the two ends' signals may touch it; everything else is in the way
+	int netA = compiled_.net(wire.from.component, wire.from.pin);
+	int netB = compiled_.net(wire.to.component, wire.to.pin);
+	auto other = [&](int net) { return net < 0 || (net != netA && net != netB); };
+	auto boxOf = [&](const Component& c) {
+		ImVec2 size = rotatedSize(c, specOf(c));
+		return logic::Box{c.pos.x, c.pos.y, c.pos.x + static_cast<int>(size.x),
+		                  c.pos.y + static_cast<int>(size.y)};
+	};
+	logic::RouteRequest request;
+	request.from = pinPosition(*a, specOf(*a), wire.from.pin);
+	request.to = pinPosition(*b, specOf(*b), wire.to.pin);
+	request.fromFacing = logic::facingOf(request.from, boxOf(*a));
+	request.toFacing = logic::facingOf(request.to, boxOf(*b));
+	std::vector<std::vector<Point>> others;
+	for (size_t i = 0; i < current().wires.size(); i++) {
+		const Wire& w = current().wires[i];
+		if (static_cast<int>(i) != skip && other(compiled_.net(w.from.component, w.from.pin))) {
+			others.push_back(wirePath(current(), doc_.library, w));
+		}
+	}
+	std::vector<Point> pins;
+	for (const Component& c : current().components) {
+		if (c.kind == Kind::Text) {
+			request.notes.push_back(boxOf(c)); // a wire may cross a note, but would rather not
+			continue;
+		}
+		request.parts.push_back(boxOf(c));
+		ComponentSpec spec = specOf(c);
+		for (size_t i = 0; i < spec.pins.size(); i++) {
+			if (other(compiled_.net(c.id, static_cast<int>(i)))) {
+				pins.push_back(pinPosition(c, spec, static_cast<int>(i)));
+			}
+		}
+	}
+	request.others = others;
+	request.avoid = pins;
+	if (std::optional<logic::Route> found = logic::route(request)) {
+		// The usual route needs no bends stored: it follows the wire's ends when they move
+		return found->corners == wirePath(request.from, request.to, {}) ? std::vector<Point>{}
+		                                                                : logic::bendsOf(*found);
+	}
+	// Nothing within reach: at least keep off the other signals' wires where a column allows
+	return routeAround(request.from, request.to, others, pins);
+}
+
+bool Editor::canTidy() const {
+	if (selectedWire_ >= 0) {
+		return true;
+	}
+	return std::ranges::any_of(current().wires, [&](const Wire& w) {
+		return selected_.contains(w.from.component) && selected_.contains(w.to.component);
+	});
+}
+
+int Editor::tidyWires() {
+	std::vector<size_t> chosen;
+	for (size_t i = 0; i < current().wires.size(); i++) {
+		const Wire& w = current().wires[i];
+		if (static_cast<int>(i) == selectedWire_ ||
+		    (selected_.contains(w.from.component) && selected_.contains(w.to.component))) {
+			chosen.push_back(i);
+		}
+	}
+	if (chosen.empty()) {
+		return 0;
+	}
+	beginChange();
+	for (size_t i : chosen) {
+		Wire& w = current().wires[i];
+		w.bends.clear();
+		w.bends = autoRoute(w, static_cast<int>(i));
+	}
+	changed();
+	return static_cast<int>(chosen.size());
+}
+
 void Editor::finishWire(PinRef end) {
 	if (end == wireStart_) {
 		return;
@@ -1052,33 +1136,7 @@ void Editor::finishWire(PinRef end) {
 		std::ranges::reverse(wire.bends);
 	}
 	if (wire.bends.empty()) {
-		// Keep the new wire off the wires of other signals (the ones of its two ends may touch it)
-		int netA = compiled_.net(wire.from.component, wire.from.pin);
-		int netB = compiled_.net(wire.to.component, wire.to.pin);
-		std::vector<std::vector<Point>> others;
-		for (const Wire& w : current().wires) {
-			int net = compiled_.net(w.from.component, w.from.pin);
-			if (net < 0 || (net != netA && net != netB)) {
-				others.push_back(wirePath(current(), doc_.library, w));
-			}
-		}
-		std::vector<Point> pins;
-		for (const Component& c : current().components) {
-			ComponentSpec spec = specOf(c);
-			for (size_t i = 0; i < spec.pins.size(); i++) {
-				int net = compiled_.net(c.id, static_cast<int>(i));
-				if (net < 0 || (net != netA && net != netB)) {
-					pins.push_back(pinPosition(c, spec, static_cast<int>(i)));
-				}
-			}
-		}
-		Point from = pinPosition(*a, specOf(*a), wireStart_.pin);
-		Point to = pinPosition(*b, specOf(*b), end.pin);
-		std::vector<Point> bends = routeAround(from, to, others, pins);
-		if (wire.from.component != wireStart_.component || wire.from.pin != wireStart_.pin) {
-			std::ranges::reverse(bends); // the wire was turned around
-		}
-		wire.bends = std::move(bends);
+		wire.bends = autoRoute(wire, -1);
 	}
 	beginChange();
 	current().wires.push_back(std::move(wire));

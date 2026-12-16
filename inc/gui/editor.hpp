@@ -59,6 +59,10 @@ public:
 	void cut();
 	void paste();
 	void duplicate();
+	// Routes the selected wires (and those between selected parts) again around parts and other
+	// signals' wires; how many
+	int tidyWires();
+	bool canTidy() const;
 	bool hasSelection() const { return !selected_.empty() || selectedWire_ >= 0; }
 	bool canPaste() const { return !clipboard_.components.empty(); }
 
@@ -189,6 +193,8 @@ private:
 	// A click (not a drag) on a switch, input pin bit or button
 	bool interact(Component& c, ImVec2 world, bool press);
 	void finishWire(PinRef end);
+	// The bends for a wire routed around parts and the wires (except wire `skip`) of other signals
+	std::vector<Point> autoRoute(const Wire& wire, int skip) const;
 	// Starts a new wire from the same source as wire `index`, following it up to the grid point
 	// nearest to `world` (a branch)
 	void startBranch(int index, ImVec2 world);

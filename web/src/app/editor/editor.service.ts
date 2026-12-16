@@ -1,7 +1,7 @@
 // The editor for Angular: wraps the Editor with signals the panels redraw from, feeds the
 // animations, opens and saves files, and keeps the work in the browser's storage.
 
-import { Injectable, signal } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 
 import { Wire } from '../engine/circuit';
 import { loadDocument, saveDocument, saveLibrary } from '../engine/json-io';
@@ -25,7 +25,7 @@ interface PickerWindow {
 const PICKER_TYPES = [{ description: 'LogicSim circuit', accept: { 'application/json': ['.json'] } }];
 
 @Injectable({ providedIn: 'root' })
-export class EditorService {
+export class EditorService implements OnDestroy {
   readonly editor = new Editor();
   readonly animator = new Animator();
   /** Bumped after every command: panels that show the document or the selection redraw */
@@ -265,6 +265,11 @@ export class EditorService {
     } catch {
       return false;
     }
+  }
+
+  /** A save still waiting must not write into the storage of whatever comes next (tests) */
+  ngOnDestroy(): void {
+    clearTimeout(this.saveTimer);
   }
 
   private scheduleSave(): void {

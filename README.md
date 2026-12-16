@@ -40,7 +40,10 @@ right-click the app and choose Open the first time (it is not signed with an App
 - Edit while it runs: moving, rotating or wiring keeps the stored values (flip-flops, counters,
   RAM, latches made of gates) and the time; Reset powers the circuit on again
 - Wires of different signals lying on top of each other (they look connected but are not) are
-  shown in orange, with a warning; a new wire drawn without bends takes a free column
+  shown in orange, with a warning
+- Wires route themselves: a new wire drawn without bends finds its way around parts and off other
+  signals' wires, with few bends and as few crossings as it can (it may cross a text note, but
+  would rather not); Edit > Tidy wires routes the selected wires again
 - Custom chips: select a circuit with its input and output pins and make it a chip; place it from
   the toolbox, open it to change its inside (every instance follows), nest chips in chips, and
   import / export chip libraries
@@ -96,13 +99,13 @@ Every option, CLion, formatting, the icon, CI and releases: [docs/building.md](d
 | Do this | To |
 |---|---|
 | Click a part in the toolbox, then click on the grid | place it (hold Shift to place more) |
-| Drag from a pin to another pin | wire them; clicks on the grid on the way add bends |
+| Drag from a pin to another pin | wire them (it finds its way around parts); clicks on the grid on the way add your own bends |
 | Drag from the middle of a wire | branch it: a new wire from the same output, with a dot where it splits |
 | Click a switch, or a bit of an input pin | flip it (hold a button down) |
 | Drag a part / drag on empty grid | move it / select an area |
 | Double-click a chip | open it to edit its inside (the breadcrumbs lead back) |
 | Right or middle drag, mouse wheel | pan, zoom |
-| Right click or Esc | cancel wiring or placing (Esc during a drag puts the parts back) |
+| Right click or Esc | cancel wiring or placing (Esc during a drag puts the parts back); right click on a wire or pin: show it in the timing diagram |
 | R, Del, Ctrl+C / X / V / D, Ctrl+Z / Y | rotate, delete, copy / cut / paste / duplicate, undo / redo |
 | Space, `.` | run or pause, step one tick |
 | F | fit the circuit in view |

@@ -360,6 +360,66 @@ int main() {
 	}
 	check(c.editPath().empty() && !c.document().library.find("Odd"), "undoing the chip's creation leaves it");
 
+	// A new wire with a part in its way goes around it; a free one keeps the usual route
+	{
+		gui::Editor w;
+		w.setRunning(false);
+		w.startPlacing(Kind::Switch);
+		click(w, 3, 5); // output (4, 5)
+		w.startPlacing(Kind::And);
+		click(w, 10, 5); // in the way
+		w.startPlacing(Kind::Led);
+		click(w, 19, 5); // input (18, 5)
+		int gate = find(w, Kind::And)->id;
+		ImVec2 size =
+		    gui::rotatedSize(*find(w, Kind::And), specOf(*find(w, Kind::And), w.document().library));
+		Point pos = find(w, Kind::And)->pos;
+		drag(w, 4, 5, 18, 5);
+		const auto& wires = w.document().main.wires;
+		check(wires.size() == 1 && !wires[0].bends.empty(), "the wire bends around the gate");
+		std::vector<Point> path = gui::wirePath(w.document().main, w.document().library, wires[0]);
+		bool clear = true;
+		for (size_t i = 1; i < path.size(); i++) {
+			Point a = path[i - 1], b = path[i];
+			for (Point p = a; p != b;) {
+				p = {p.x + (b.x > a.x) - (b.x < a.x), p.y + (b.y > a.y) - (b.y < a.y)};
+				clear = clear && !(p.x >= pos.x && p.x <= pos.x + static_cast<int>(size.x) && p.y >= pos.y &&
+				                   p.y <= pos.y + static_cast<int>(size.y));
+			}
+		}
+		check(clear, std::format("and stays off it (part {})", gate));
+		check(path.size() <= 6, std::format("with few bends ({})", path.size() - 2));
+		w.undo();
+		w.selectAll();
+		check(!w.canTidy() || w.document().main.wires.empty(), "nothing to tidy without wires");
+	}
+
+	// Tidy wires on every example: no wires of different signals on top of each other afterwards,
+	// every wire still there, bends kept low
+	for (const auto& entry : std::filesystem::directory_iterator(LOGICSIM_EXAMPLES_DIR)) {
+		if (entry.path().extension() != ".json") {
+			continue;
+		}
+		gui::Editor example;
+		std::string error;
+		example.open(entry.path(), error);
+		size_t wires = example.document().main.wires.size();
+		example.selectAll();
+		int tidied = example.canTidy() ? example.tidyWires() : 0;
+		std::string name = entry.path().filename().string();
+		check(tidied == static_cast<int>(wires),
+		      std::format("{}: all {} wires tidied ({})", name, wires, tidied));
+		check(example.overlaps().empty(),
+		      std::format("{}: no overlaps after tidying ({})", name, example.overlaps().size()));
+		size_t most = 0;
+		for (const Wire& wire : example.document().main.wires) {
+			most = std::max(most, wire.bends.size());
+		}
+		check(most <= 8, std::format("{}: at most 8 bends in a wire ({})", name, most));
+		example.undo();
+		check(example.document().main.wires.size() == wires, name + ": one undo takes it back");
+	}
+
 	// The example circuits have no wires of different signals on top of each other
 	for (const auto& entry : std::filesystem::directory_iterator(LOGICSIM_EXAMPLES_DIR)) {
 		if (entry.path().extension() != ".json") {

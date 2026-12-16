@@ -688,6 +688,12 @@ void App::menuBar() {
 			editor_.rotateSelection();
 		}
 		ImGui::Separator();
+		if (ImGui::MenuItem("Tidy wires", nullptr, false, editor_.canTidy())) {
+			editor_.tidyWires();
+		}
+		ImGui::SetItemTooltip(
+		    "Route the selected wires (and the wires between selected parts) again, around parts "
+		    "and other signals' wires");
 		if (ImGui::MenuItem("Select all", "Ctrl+A")) {
 			editor_.selectAll();
 		}

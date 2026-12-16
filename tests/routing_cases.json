@@ -1,0 +1,674 @@
+{
+ "about": "Writes tests/routing_cases.json: wire routes between two pins around parts, other signals' wires",
+ "cases": [
+  {
+   "name": "a straight wire",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 100,
+   "bends": 0,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "the usual Z through the middle",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    4
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 220,
+   "bends": 2,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     5,
+     4
+    ],
+    [
+     10,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "around a part in the way",
+   "from": [
+    0,
+    5
+   ],
+   "to": [
+    12,
+    5
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [
+    [
+     4,
+     3,
+     8,
+     7
+    ]
+   ],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 340,
+   "bends": 4,
+   "corners": [
+    [
+     0,
+     5
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     3,
+     8
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     12,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "a Z whose middle column is blocked",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    6
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [
+    [
+     4,
+     1,
+     6,
+     5
+    ]
+   ],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 240,
+   "bends": 2,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     10,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "back to an input on the left (feedback)",
+   "from": [
+    10,
+    0
+   ],
+   "to": [
+    0,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 320,
+   "bends": 4,
+   "corners": [
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     -1,
+     1
+    ],
+    [
+     -1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "not along another signal's wire",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [
+    [
+     [
+      2,
+      0
+     ],
+     [
+      8,
+      0
+     ]
+    ]
+   ],
+   "avoid": [],
+   "notes": [],
+   "cost": 280,
+   "bends": 4,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     9,
+     1
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "crossing a wire is cheaper than a long way round",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [
+    [
+     [
+      5,
+      -5
+     ],
+     [
+      5,
+      5
+     ]
+    ]
+   ],
+   "avoid": [],
+   "notes": [],
+   "cost": 160,
+   "bends": 0,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "not through another signal's pin",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [
+    [
+     5,
+     0
+    ]
+   ],
+   "notes": [],
+   "cost": 280,
+   "bends": 4,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "no corner on another wire",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    4
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [
+    [
+     [
+      5,
+      -5
+     ],
+     [
+      5,
+      10
+     ]
+    ]
+   ],
+   "avoid": [],
+   "notes": [],
+   "cost": 280,
+   "bends": 2,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     10,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "a pin facing down",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    6,
+    6
+   ],
+   "fromFacing": "south",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 160,
+   "bends": 1,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     6,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "between rows of parts",
+   "from": [
+    0,
+    4
+   ],
+   "to": [
+    20,
+    4
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [
+    [
+     4,
+     0,
+     8,
+     3
+    ],
+    [
+     12,
+     0,
+     16,
+     3
+    ],
+    [
+     4,
+     5,
+     8,
+     8
+    ],
+    [
+     12,
+     5,
+     16,
+     8
+    ]
+   ],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 200,
+   "bends": 0,
+   "corners": [
+    [
+     0,
+     4
+    ],
+    [
+     20,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "through a gap",
+   "from": [
+    0,
+    6
+   ],
+   "to": [
+    20,
+    6
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [
+    [
+     8,
+     -20,
+     10,
+     -2
+    ],
+    [
+     8,
+     2,
+     10,
+     20
+    ]
+   ],
+   "others": [],
+   "avoid": [],
+   "notes": [],
+   "cost": 460,
+   "bends": 4,
+   "corners": [
+    [
+     0,
+     6
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     13,
+     6
+    ],
+    [
+     20,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "across a short note",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [
+    [
+     3,
+     -1,
+     7,
+     1
+    ]
+   ],
+   "cost": 250,
+   "bends": 0,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "round a long note",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    30,
+    0
+   ],
+   "fromFacing": "east",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [],
+   "notes": [
+    [
+     3,
+     -1,
+     27,
+     0
+    ]
+   ],
+   "cost": 480,
+   "bends": 4,
+   "corners": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     28,
+     1
+    ],
+    [
+     28,
+     0
+    ],
+    [
+     30,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "no way out",
+   "from": [
+    0,
+    0
+   ],
+   "to": [
+    10,
+    0
+   ],
+   "fromFacing": "any",
+   "toFacing": "west",
+   "parts": [],
+   "others": [],
+   "avoid": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     -1
+    ],
+    [
+     -1,
+     0
+    ]
+   ],
+   "notes": [],
+   "cost": null
+  }
+ ]
+}

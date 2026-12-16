@@ -107,6 +107,7 @@ export class App implements OnInit {
           { label: 'Delete', shortcut: 'Del', enabled: selection, action: () => this.service.act((x) => x.deleteSelection()) },
           { label: 'Rotate', shortcut: 'R', enabled: selection || e.mode === 'placing', action: () => this.service.act((x) => x.rotateSelection()) },
           { label: '', separator: true },
+          { label: 'Tidy wires', enabled: e.canTidy(), action: () => this.service.act((x) => x.tidyWires()) },
           { label: 'Select all', shortcut: 'Ctrl+A', action: () => this.service.act((x) => x.selectAll()) },
         ],
       },

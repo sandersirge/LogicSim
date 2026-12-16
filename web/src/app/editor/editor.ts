@@ -9,6 +9,7 @@ import {
 } from '../engine/circuit';
 import { Compiled, compile } from '../engine/compiler';
 import { ComponentSpec, Kind, Props, cloneProps, defaultProps, info, pinIndex, propsEqual, sanitize } from '../engine/components';
+import { Box, RouteRequest, bendsOf, facingOf, route } from '../engine/routing';
 import { History, Simulator } from '../engine/simulator';
 import { Value } from '../engine/value';
 import {
@@ -804,6 +805,68 @@ export class Editor {
     return pin >= 0 && pin < spec.pins.length && spec.pins[pin].output;
   }
 
+  /** The bends for a wire routed around parts and the wires (except wire `skip`) of other signals */
+  private autoRoute(wire: Wire, skip: number): Point[] {
+    const here = this.current();
+    const a = here.find(wire.from.component);
+    const b = here.find(wire.to.component);
+    if (!a || !b) return [];
+    // The wires and pins of the two ends' signals may touch it; everything else is in the way
+    const netA = this.compiled.net(wire.from.component, wire.from.pin);
+    const netB = this.compiled.net(wire.to.component, wire.to.pin);
+    const other = (net: number) => net < 0 || (net !== netA && net !== netB);
+    const boxOf = (c: Component): Box => {
+      const size = rotatedSize(c, this.specOf(c));
+      return { x0: c.pos.x, y0: c.pos.y, x1: c.pos.x + size.x, y1: c.pos.y + size.y };
+    };
+    const from = pinPosition(a, this.specOf(a), wire.from.pin);
+    const to = pinPosition(b, this.specOf(b), wire.to.pin);
+    const others = here.wires
+      .filter((w, i) => i !== skip && other(this.compiled.net(w.from.component, w.from.pin)))
+      .map((w) => this.wirePath(w));
+    const request: RouteRequest = { from, to, fromFacing: facingOf(from, boxOf(a)), toFacing: facingOf(to, boxOf(b)), parts: [], notes: [], others, avoid: [] };
+    for (const c of here.components) {
+      if (c.kind === 'text') {
+        request.notes!.push(boxOf(c)); // a wire may cross a note, but would rather not
+        continue;
+      }
+      request.parts.push(boxOf(c));
+      const spec = this.specOf(c);
+      for (let i = 0; i < spec.pins.length; i++) if (other(this.compiled.net(c.id, i))) request.avoid.push(pinPosition(c, spec, i));
+    }
+    const found = route(request);
+    if (found) {
+      // The usual route needs no bends stored: it follows the wire's ends when they move
+      const plain = wirePath(from, to, []);
+      const same = plain.length === found.corners.length && plain.every((p, i) => p.x === found.corners[i].x && p.y === found.corners[i].y);
+      return same ? [] : bendsOf(found);
+    }
+    // Nothing within reach: at least keep off the other signals' wires where a column allows
+    return routeAround(from, to, others, request.avoid);
+  }
+
+  /** Whether Edit > Tidy wires has anything to do: a selected wire, or wires between selected parts */
+  canTidy(): boolean {
+    return this.selectedWire >= 0 || this.current().wires.some((w) => this.selected.has(w.from.component) && this.selected.has(w.to.component));
+  }
+
+  /** Routes the selected wires (and those between selected parts) again around parts and other
+   *  signals' wires; how many */
+  tidyWires(): number {
+    const chosen = this.current()
+      .wires.map((w, i) => (i === this.selectedWire || (this.selected.has(w.from.component) && this.selected.has(w.to.component)) ? i : -1))
+      .filter((i) => i >= 0);
+    if (chosen.length === 0) return 0;
+    this.beginChange();
+    for (const i of chosen) {
+      const w = this.current().wires[i];
+      w.bends = [];
+      w.bends = this.autoRoute(w, i);
+    }
+    this.changed();
+    return chosen.length;
+  }
+
   private finishWire(end: PinRef): void {
     if (end.component === this.wireStart.component && end.pin === this.wireStart.pin) return;
     const here = this.current();
@@ -820,23 +883,7 @@ export class Editor {
       [wire.from, wire.to] = [wire.to, wire.from];
       wire.bends.reverse();
     }
-    if (wire.bends.length === 0) {
-      // Keep the new wire off the wires of other signals (the ones of its two ends may touch it)
-      const netA = this.compiled.net(wire.from.component, wire.from.pin);
-      const netB = this.compiled.net(wire.to.component, wire.to.pin);
-      const other = (net: number) => net < 0 || (net !== netA && net !== netB);
-      const others = here.wires.filter((w) => other(this.compiled.net(w.from.component, w.from.pin))).map((w) => this.wirePath(w));
-      const pins: Point[] = [];
-      for (const c of here.components) {
-        const spec = this.specOf(c);
-        for (let i = 0; i < spec.pins.length; i++) if (other(this.compiled.net(c.id, i))) pins.push(pinPosition(c, spec, i));
-      }
-      const from = pinPosition(a, this.specOf(a), this.wireStart.pin);
-      const to = pinPosition(b, this.specOf(b), end.pin);
-      const bends = routeAround(from, to, others, pins);
-      if (turned) bends.reverse();
-      wire.bends = bends;
-    }
+    if (wire.bends.length === 0) wire.bends = this.autoRoute(wire, -1);
     this.beginChange();
     here.wires.push(wire);
     this.wireBends = [];

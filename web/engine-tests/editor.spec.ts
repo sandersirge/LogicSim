@@ -1,11 +1,16 @@
 // The editor without a browser: gestures in grid coordinates, as the canvas sends them.
 import { describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { pinPosition } from '../src/app/canvas/geometry';
 import { Document, Library } from '../src/app/engine/circuit';
 import { defaultProps } from '../src/app/engine/components';
 import { loadDocument, saveDocument } from '../src/app/engine/json-io';
 import { Editor } from '../src/app/editor/editor';
+import { EXAMPLES, readText } from './bench';
+
+const EXAMPLE_FILES = readdirSync(EXAMPLES).filter((f) => f.endsWith('.json'));
 
 /** Places a part with its top-left corner at (x, y) */
 function place(e: Editor, kind: Parameters<Editor['startPlacing']>[0], x: number, y: number): number {
@@ -350,5 +355,50 @@ describe('timing diagram signals', () => {
     expect(e.timingSignals).toHaveLength(1);
     e.removeSignal(0);
     expect(e.timingSignals).toHaveLength(0);
+  });
+});
+
+describe('wire routing', () => {
+  it('takes a new wire around a part in its way', () => {
+    const e = new Editor();
+    const sw = place(e, 'switch', 2, 4);
+    const gate = place(e, 'and', 8, 3);
+    const led = place(e, 'led', 18, 4);
+    drag(e, pin(e, sw, 'out'), pin(e, led, 'in'));
+    const w = e.current().wires[0];
+    expect(w.bends.length).toBeGreaterThan(0);
+    const g = e.current().find(gate)!;
+    const size = { w: e.specOf(g).w, h: e.specOf(g).h };
+    const path = e.wirePath(w);
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1];
+      const b = path[i];
+      for (let p = a; p.x !== b.x || p.y !== b.y; ) {
+        p = { x: p.x + Math.sign(b.x - a.x), y: p.y + Math.sign(b.y - a.y) };
+        const inside = p.x >= g.pos.x && p.x <= g.pos.x + size.w && p.y >= g.pos.y && p.y <= g.pos.y + size.h;
+        expect(inside).toBe(false);
+      }
+    }
+    expect(path.length).toBeLessThanOrEqual(6);
+  });
+
+  it('keeps a free wire automatic', () => {
+    const { e } = switchAndLed();
+    expect(e.current().wires[0].bends).toEqual([]);
+  });
+
+  it('tidies the wires of every example without overlaps, in one undo step', () => {
+    for (const example of EXAMPLE_FILES) {
+      const loaded = loadDocument(readText(join(EXAMPLES, example)));
+      const e = new Editor();
+      e.load(loaded.document, example);
+      const wires = e.current().wires.length;
+      e.selectAll();
+      expect(e.tidyWires(), example).toBe(wires);
+      expect(e.overlaps, example).toHaveLength(0);
+      for (const w of e.current().wires) expect(w.bends.length, example).toBeLessThanOrEqual(8);
+      e.undo();
+      expect(e.current().wires).toHaveLength(wires);
+    }
   });
 });

@@ -286,8 +286,9 @@ describe('App', () => {
   it('shows the tour on the first visit, and does a lesson from the Learn window', async () => {
     const fixture = await open();
     const page = fixture.nativeElement as HTMLElement;
-    // The course loads its lessons in parallel: wait until the tour has started
-    for (let i = 0; i < 50 && !page.querySelector('app-tour-overlay h2'); i++) {
+    // The course loads its lessons in parallel: wait until the tour has started (up to 5 s, as
+    // reading 35 lessons can take a while on a busy machine)
+    for (let i = 0; i < 500 && !page.querySelector('app-tour-overlay h2'); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
       await fixture.whenStable();
     }
