@@ -211,3 +211,99 @@ export function circuitBounds(circuit: Circuit, library: Library): { x0: number;
   }
   return { x0, y0, x1, y1 };
 }
+
+export interface Segment {
+  a: Point;
+  b: Point;
+}
+
+/** Where wires of different signals (nets[i] for paths[i]) run on top of each other */
+export function wireOverlaps(paths: Point[][], nets: number[]): Segment[] {
+  interface Run {
+    line: number;
+    lo: number;
+    hi: number;
+    net: number;
+  }
+  const horizontal: Run[] = [];
+  const vertical: Run[] = [];
+  for (let i = 0; i < paths.length && i < nets.length; i++) {
+    const path = paths[i];
+    for (let k = 1; k < path.length; k++) {
+      const a = path[k - 1];
+      const b = path[k];
+      if (a.y === b.y && a.x !== b.x) horizontal.push({ line: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x), net: nets[i] });
+      else if (a.x === b.x && a.y !== b.y) vertical.push({ line: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y), net: nets[i] });
+    }
+  }
+  const overlaps: Segment[] = [];
+  const scan = (runs: Run[], across: boolean) => {
+    runs.sort((r, s) => (r.line !== s.line ? r.line - s.line : r.lo - s.lo));
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i];
+      for (let j = i + 1; j < runs.length && runs[j].line === r.line && runs[j].lo < r.hi; j++) {
+        const s = runs[j];
+        if (s.net === r.net) continue;
+        const lo = s.lo;
+        const hi = Math.min(r.hi, s.hi);
+        overlaps.push(across ? { a: { x: lo, y: r.line }, b: { x: hi, y: r.line } } : { a: { x: r.line, y: lo }, b: { x: r.line, y: hi } });
+      }
+    }
+  };
+  scan(horizontal, true);
+  scan(vertical, false);
+  return overlaps;
+}
+
+/** On the horizontal or vertical segment a-b, ends included */
+function onSegment(p: Point, a: Point, b: Point): boolean {
+  if (a.x === b.x) return p.x === a.x && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y);
+  return p.y === a.y && p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x);
+}
+
+/** Both on the same grid line and sharing more than a point */
+function alongside(a: Point, b: Point, c: Point, d: Point): boolean {
+  if (a.y === b.y && c.y === d.y && a.y === c.y && a.x !== b.x && c.x !== d.x) {
+    return Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) > Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x));
+  }
+  if (a.x === b.x && c.x === d.x && a.x === c.x && a.y !== b.y && c.y !== d.y) {
+    return Math.min(Math.max(a.y, b.y), Math.max(c.y, d.y)) > Math.max(Math.min(a.y, b.y), Math.min(c.y, d.y));
+  }
+  return false;
+}
+
+/** Corners of a path (its points apart from the two ends) that lie on the other path */
+function cornerOn(path: Point[], other: Point[]): boolean {
+  for (let i = 1; i + 1 < path.length; i++) {
+    for (let k = 1; k < other.length; k++) if (onSegment(path[i], other[k - 1], other[k])) return true;
+  }
+  return false;
+}
+
+function clearOf(path: Point[], others: Point[][], avoid: Point[]): boolean {
+  for (const p of avoid) {
+    for (let i = 1; i < path.length; i++) if (onSegment(p, path[i - 1], path[i])) return false;
+  }
+  for (const other of others) {
+    for (let i = 1; i < path.length; i++) {
+      for (let k = 1; k < other.length; k++) if (alongside(path[i - 1], path[i], other[k - 1], other[k])) return false;
+    }
+    if (cornerOn(path, other) || cornerOn(other, path)) return false;
+  }
+  return true;
+}
+
+/** Bends that keep a new wire off other wires and pins (none when the Z shape is clear) */
+export function routeAround(from: Point, to: Point, others: Point[][], avoid: Point[]): Point[] {
+  if (from.x === to.x || from.y === to.y || clearOf(wirePath(from, to, []), others, avoid)) return [];
+  // The other columns between the two pins, nearest to the middle first
+  const middle = Math.trunc((from.x + to.x) / 2);
+  const columns: number[] = [];
+  for (let x = Math.min(from.x, to.x) + 1; x < Math.max(from.x, to.x); x++) if (x !== middle) columns.push(x);
+  columns.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle)); // stable
+  for (const x of columns) {
+    const bends = [{ x, y: from.y }, { x, y: to.y }];
+    if (clearOf(wirePath(from, to, bends), others, avoid)) return bends;
+  }
+  return [];
+}

@@ -1,0 +1,167 @@
+<h2>Properties</h2>
+@switch (view().type) {
+  @case ('none') {
+    <p class="muted">Nothing selected</p>
+    <p class="hint">Click a part in the toolbox, then click on the grid to place it. Drag from a pin to another pin to
+      wire them. Click switches to flip them.</p>
+  }
+  @case ('many') {
+    @if (view(); as v) {
+      @if (v.type === 'many') {
+        <p>{{ v.count }} parts selected</p>
+      }
+    }
+    <div class="buttons">
+      <button type="button" (click)="rotate()">Rotate <kbd>R</kbd></button>
+      <button type="button" (click)="remove()">Delete <kbd>Del</kbd></button>
+    </div>
+  }
+  @case ('wire') {
+    <p>Wire</p>
+    @if (live(); as l) {
+      <p class="value" [style.color]="l.color">{{ l.value }}</p>
+      @if (l.more) {
+        <p class="muted">{{ l.more }}</p>
+      }
+    }
+    <div class="buttons">
+      <button type="button" (click)="remove()">Delete <kbd>Del</kbd></button>
+    </div>
+  }
+  @case ('chip') {
+    @if (view(); as v) {
+      @if (v.type === 'chip') {
+        <p>Chip <strong>{{ v.name }}</strong></p>
+        <p class="muted">Used {{ uses(v.name) }} time{{ uses(v.name) === 1 ? '' : 's' }}</p>
+        <p class="hint">Its input and output pins are the pins of the chip, top to bottom. Click the input pins to try
+          it out. Changes apply to every instance.</p>
+        <label>Name
+          <input #name [value]="v.name" title="Press Enter to rename the chip (the name must be new)"
+                 (keydown.enter)="rename(name)" (blur)="name.value = v.name" />
+        </label>
+        <label>Colour
+          <input type="color" [value]="chipColor(v.name)" (input)="editChip({ color: $any($event.target).value })" (change)="done()" />
+        </label>
+        <label class="column">Description
+          <textarea rows="3" [value]="chipText(v.name)" (input)="editChip({ description: $any($event.target).value })" (blur)="done()"></textarea>
+        </label>
+        <div class="buttons">
+          <button type="button" (click)="back()">{{ backLabel() }}</button>
+        </div>
+      }
+    }
+  }
+  @case ('part') {
+    @if (view(); as v) {
+      @if (v.type === 'part') {
+        @let c = v.part;
+        <p class="name">{{ title(c) }}</p>
+        <p class="muted">{{ info(c.kind).tooltip }}</p>
+        @if (locked(c)) {
+          @if (c.label) {
+            <p>Label: {{ c.label }}</p>
+          }
+          <p class="hint">Part of the lesson: it works (click it if it is a switch) but cannot be moved, changed or deleted.</p>
+        } @else {
+          @if (c.kind === 'chip') {
+            @if (chipDescription(c)) {
+              <p class="hint">{{ chipDescription(c) }}</p>
+            }
+            <button type="button" [disabled]="!chipExists(c)" (click)="openChip(c)"
+                    title="Edit its inside (or double-click it); the changes apply to every instance">Open chip</button>
+          }
+          <label>Label
+            <input [value]="c.label" (input)="setLabel(c, $any($event.target).value)" (blur)="done()" />
+          </label>
+          @if (has(c.kind, 'inputs')) {
+            <label>Inputs
+              <input type="range" min="2" max="8" [value]="c.props.inputs" (input)="setNumber(c, 'inputs', $any($event.target).value)" (change)="done()" />
+              <output>{{ c.props.inputs }}</output>
+            </label>
+          }
+          @if (has(c.kind, 'width')) {
+            <label>Bits
+              <input type="range" [min]="minWidth(c)" max="32" [value]="c.props.width" (input)="setNumber(c, 'width', $any($event.target).value)" (change)="done()" />
+              <output>{{ c.props.width }}</output>
+            </label>
+          }
+          @if (has(c.kind, 'selectBits')) {
+            <label>Select bits
+              <input type="range" min="1" max="5" [value]="c.props.selectBits" (input)="setNumber(c, 'selectBits', $any($event.target).value)" (change)="done()" />
+              <output>{{ c.props.selectBits }}</output>
+            </label>
+          }
+          @if (has(c.kind, 'addressBits')) {
+            <label>Address bits
+              <input type="range" min="1" max="16" [value]="c.props.addressBits" (input)="setNumber(c, 'addressBits', $any($event.target).value)" (change)="done()" />
+              <output>{{ c.props.addressBits }}</output>
+            </label>
+          }
+          @if (has(c.kind, 'delay')) {
+            <label title="Propagation delay in ticks">Delay
+              <input type="number" min="0" [value]="c.props.delay" (input)="setNumber(c, 'delay', $any($event.target).value)" (blur)="done()" />
+            </label>
+          }
+          @if (has(c.kind, 'period')) {
+            <label title="Ticks per full clock cycle">Period
+              <input type="number" min="2" step="2" [value]="c.props.period" (input)="setNumber(c, 'period', $any($event.target).value)" (blur)="done()" />
+            </label>
+          }
+          @if (has(c.kind, 'value')) {
+            <label>Value (hex)
+              <input [value]="hexValue(c)" spellcheck="false" (input)="setHex(c, $any($event.target).value)" (blur)="done()" />
+            </label>
+          }
+          @if (has(c.kind, 'text')) {
+            <label>{{ c.kind === 'tunnel' ? 'Name' : 'Text' }}
+              <input [value]="c.props.text" (input)="set(c, { text: $any($event.target).value })" (blur)="done()" />
+            </label>
+          }
+          @if (has(c.kind, 'color')) {
+            <label>Colour
+              <input type="color" [value]="color(c)" (input)="set(c, { color: $any($event.target).value })" (change)="done()" />
+            </label>
+          }
+          @if (has(c.kind, 'parts')) {
+            <label title="Bit widths of the parts, low bits first, e.g. 4,4 (press Enter)">Parts
+              <input #partsField [value]="parts(c)" spellcheck="false" (keydown.enter)="setParts(c, partsField.value)" (change)="setParts(c, partsField.value)" />
+            </label>
+          }
+          @if (has(c.kind, 'data')) {
+            <label class="column">Contents (hex words, address 0 first)
+              <textarea #dataField rows="6" spellcheck="false" [value]="data(c)" (change)="setData(c, dataField.value)"></textarea>
+            </label>
+          }
+          <div class="buttons">
+            <button type="button" (click)="rotate()" [disabled]="c.kind === 'text'">Rotate <kbd>R</kbd></button>
+            <button type="button" (click)="remove()">Delete <kbd>Del</kbd></button>
+          </div>
+        }
+        @if (live(); as l) {
+          @if (l.memory.length > 0) {
+            <p class="muted">Memory now</p>
+            <pre class="memory">{{ l.memory.join('\n') }}</pre>
+          }
+        }
+        @for (d of diagnostics(c); track $index) {
+          <p class="error">{{ d }}</p>
+        }
+      }
+    }
+  }
+}
+
+@if (problems().length > 0) {
+  <hr />
+  <p class="error">{{ problems().length }} problem{{ problems().length === 1 ? '' : 's' }} in the circuit</p>
+  <ul class="error">
+    @for (p of problems(); track $index) {
+      <li>{{ p }}</li>
+    }
+  </ul>
+}
+@if (overlaps() > 0) {
+  <hr />
+  <p class="warning">Wires of different signals lie on top of each other in {{ overlaps() }} place{{ overlaps() === 1 ? '' : 's' }}
+    (shown in orange). They look connected but are not; move one of them.</p>
+}

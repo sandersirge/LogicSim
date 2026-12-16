@@ -1,58 +1,63 @@
-<header class="toolbar">
-  <div class="brand">
-    <img src="logo.png" alt="" width="28" height="28" />
-    <span>LogicSim</span>
+<header>
+  <div class="menus">
+    <div class="brand">
+      <img src="logo.png" alt="" width="24" height="24" />
+      <span>LogicSim</span>
+    </div>
+    <app-menu-bar [menus]="menus()" />
+    <span class="title" [title]="state().title">{{ state().title }}</span>
   </div>
-
-  <button type="button" class="primary" [class.active]="sim.running()" (click)="sim.setRunning(!sim.running())"
-          title="Run or pause the simulation (Space)">
-    {{ sim.running() ? 'Pause' : 'Run' }}
-  </button>
-  <button type="button" (click)="sim.stepTick()" title="Advance time by one tick (.)">Step tick</button>
-  <button type="button" (click)="sim.stepEvent()" title="Process a single signal change">Step event</button>
-  <button type="button" (click)="sim.reset()" title="Power on again: every wire unknown, stored values 0">Reset</button>
-
-  <label class="speed" title="Simulation speed. Each gate delays its output by its delay (1 tick by default), so at low speed you can watch signals travel.">
-    <input type="range" min="0" max="1000" aria-label="Speed" [value]="speedPosition()"
-           (input)="setSpeed($any($event.target).value)" />
-    <span>{{ sim.ticksPerSecond() }} ticks/s</span>
-  </label>
-  <span class="time">t = {{ sim.time() }}</span>
-  @if (sim.oscillating()) {
-    <span class="warning">Does not settle (oscillating)</span>
-  } @else if (sim.behind() && sim.running()) {
-    <span class="muted" title="The browser cannot simulate this circuit as fast as set; it runs as fast as it can">at full speed</span>
-  }
-
-  <span class="spacer"></span>
-
-  <label class="examples">
-    <span>Example</span>
-    <select [value]="example()" (change)="open($any($event.target).value)">
-      @for (e of examples; track e.file) {
-        <option [value]="e.file">{{ e.title }}</option>
-      }
-    </select>
-  </label>
-  <button type="button" (click)="fit()" title="Fit the circuit in view (F)">Fit</button>
+  <div class="toolbar">
+    <button type="button" class="narrow" [class.active]="panel() === 'toolbox'" (click)="togglePanel('toolbox')">Parts</button>
+    <button type="button" class="primary" [class.active]="state().running" (click)="toggleRunning()"
+            title="Run or pause the simulation (Space)">
+      {{ state().running ? 'Pause' : 'Run' }}
+    </button>
+    <button type="button" (click)="stepTick()" title="Advance time by one tick (.)">Step tick</button>
+    <button type="button" (click)="stepEvent()" title="Process a single signal change">Step event</button>
+    <button type="button" (click)="reset()" title="Power on again: every wire unknown, stored values 0">Reset</button>
+    <label class="speed" title="Simulation speed. Each gate delays its output by its delay (1 tick by default), so at low speed you can watch signals travel.">
+      <input type="range" min="0" max="1000" aria-label="Speed" [value]="state().speedPosition"
+             (input)="setSpeed($any($event.target).value)" />
+      <span>{{ state().speed }} ticks/s</span>
+    </label>
+    <span class="time">t = {{ state().time }}</span>
+    @if (state().oscillating) {
+      <span class="warning">Does not settle (oscillating)</span>
+    } @else if (state().behind) {
+      <span class="muted" title="The browser cannot simulate this circuit as fast as set; it runs as fast as it can">at full speed</span>
+    }
+    <span class="spacer"></span>
+    <button type="button" (click)="fit()" title="Fit the circuit in view (F)">Fit</button>
+    <button type="button" class="narrow" [class.active]="panel() === 'properties'" (click)="togglePanel('properties')">Properties</button>
+  </div>
 </header>
 
-<main>
-  <app-circuit-canvas (hover)="hover.set($event)" />
-  @if (message()) {
-    <div class="message" role="status">
-      {{ message() }}
-      <button type="button" (click)="message.set('')">OK</button>
-    </div>
-  }
+<main [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'">
+  <app-toolbox class="side left" />
+  <div class="stage">
+    <app-circuit-canvas (hover)="hover.set($event)" />
+    @if (service.message()) {
+      <div class="message" role="status">
+        <span>{{ service.message() }}</span>
+        <button type="button" (click)="service.message.set('')">OK</button>
+      </div>
+    }
+    @if (state().placing) {
+      <div class="placing" role="status">Click on the grid to place it · Shift: place more · Esc or right click: stop</div>
+    }
+  </div>
+  <app-properties class="side right" />
 </main>
 
 <footer class="status">
-  <span>{{ sim.running() ? 'Running' : 'Paused' }}</span>
-  <span>{{ sim.parts() }} parts, {{ sim.nets() }} nets</span>
-  <span>{{ sim.eventsPerSecond() }} events/s</span>
-  @if (sim.problems().length > 0) {
-    <span class="error">{{ sim.problems()[0] }}</span>
+  <span>{{ state().running ? 'Running' : 'Paused' }}</span>
+  <span>{{ state().parts }} parts, {{ state().nets }} nets</span>
+  <span>{{ state().events }} events/s</span>
+  @if (state().problem) {
+    <span class="error">{{ state().problem }}</span>
   }
   <span class="hover">{{ hover() }}</span>
 </footer>
+
+<input #file type="file" accept=".json,application/json" hidden (change)="fileChosen(file)" />

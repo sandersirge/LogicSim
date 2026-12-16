@@ -1,9 +1,13 @@
-// The window: a toolbar (simulation controls, examples), the circuit canvas and a status bar.
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+// The window: the menu bar and toolbar, the toolbox, the circuit canvas, the properties panel and
+// a status bar, with the keyboard shortcuts of the desktop app.
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 
 import { CircuitCanvas } from './canvas/circuit-canvas';
+import { EditorService } from './editor/editor.service';
 import { EXAMPLES } from './examples';
-import { SimulationService } from './sim/simulation.service';
+import { Menu, MenuBar } from './panels/menu-bar';
+import { Properties } from './panels/properties';
+import { Toolbox } from './panels/toolbox';
 
 // The speed slider is logarithmic: position 0..1000 -> 1..100 000 ticks per second
 export const toSpeed = (position: number) => Math.round(Math.pow(10, (position / 1000) * 5));
@@ -11,58 +15,221 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [CircuitCanvas],
+  imports: [CircuitCanvas, MenuBar, Properties, Toolbox],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:keydown)': 'key($event)' },
 })
 export class App implements OnInit {
-  protected readonly sim = inject(SimulationService);
-  protected readonly examples = EXAMPLES;
-  protected readonly example = signal('basics.json');
+  protected readonly service = inject(EditorService);
+  private readonly editor = this.service.editor;
   protected readonly hover = signal('');
-  protected readonly message = signal('');
-  protected readonly speedPosition = computed(() => toPosition(this.sim.ticksPerSecond()));
+  /** On narrow screens the side panels open over the canvas */
+  protected readonly panel = signal<'toolbox' | 'properties' | null>(null);
   private readonly canvas = viewChild.required(CircuitCanvas);
+  private readonly fileInput = viewChild.required<{ nativeElement: HTMLInputElement }>('file');
 
-  ngOnInit(): void {
-    void this.open(this.example());
+  protected readonly state = computed(() => {
+    this.service.changes();
+    this.service.frame();
+    const e = this.editor;
+    return {
+      running: e.running,
+      speed: e.ticksPerSecond,
+      speedPosition: toPosition(e.ticksPerSecond),
+      time: e.sim.now(),
+      oscillating: e.oscillating,
+      behind: e.behind && e.running,
+      parts: e.current().components.length,
+      nets: e.compiled.netlist.nets.length,
+      events: e.eventsPerSecond,
+      problem: e.compiled.diagnostics.find((d) => d.error)?.message ?? '',
+      title: `${e.modified ? '• ' : ''}${e.name}${e.editPath.length > 0 ? ' › ' + e.editPath.join(' › ') : ''}`,
+      placing: e.mode === 'placing',
+    };
+  });
+
+  protected readonly menus = computed<Menu[]>(() => {
+    this.service.changes();
+    const e = this.editor;
+    const selection = e.hasSelection();
+    return [
+      {
+        label: 'File',
+        items: [
+          { label: 'New', shortcut: 'Ctrl+N', action: () => this.newDocument() },
+          { label: 'Open...', shortcut: 'Ctrl+O', action: () => this.open() },
+          { label: 'Examples', items: EXAMPLES.map((x) => ({ label: x.title, action: () => this.openExample(x.file) })) },
+          { label: '', separator: true },
+          { label: 'Save', shortcut: 'Ctrl+S', action: () => void this.service.save() },
+          { label: 'Save as...', shortcut: 'Ctrl+Shift+S', action: () => void this.service.saveAs() },
+          { label: '', separator: true },
+          { label: 'Your work is kept in this browser until you open or start another circuit.', note: true },
+        ],
+      },
+      {
+        label: 'Edit',
+        items: [
+          { label: 'Undo', shortcut: 'Ctrl+Z', enabled: e.canUndo(), action: () => this.service.act((x) => x.undo()) },
+          { label: 'Redo', shortcut: 'Ctrl+Y', enabled: e.canRedo(), action: () => this.service.act((x) => x.redo()) },
+          { label: '', separator: true },
+          { label: 'Cut', shortcut: 'Ctrl+X', enabled: selection, action: () => this.service.act((x) => x.cut()) },
+          { label: 'Copy', shortcut: 'Ctrl+C', enabled: selection, action: () => this.service.act((x) => x.copySelection()) },
+          { label: 'Paste', shortcut: 'Ctrl+V', enabled: e.canPaste(), action: () => this.service.act((x) => x.paste()) },
+          { label: 'Duplicate', shortcut: 'Ctrl+D', enabled: selection, action: () => this.service.act((x) => x.duplicate()) },
+          { label: 'Delete', shortcut: 'Del', enabled: selection, action: () => this.service.act((x) => x.deleteSelection()) },
+          { label: 'Rotate', shortcut: 'R', enabled: selection || e.mode === 'placing', action: () => this.service.act((x) => x.rotateSelection()) },
+          { label: '', separator: true },
+          { label: 'Select all', shortcut: 'Ctrl+A', action: () => this.service.act((x) => x.selectAll()) },
+        ],
+      },
+      {
+        label: 'Simulation',
+        items: [
+          { label: e.running ? 'Pause' : 'Run', shortcut: 'Space', action: () => this.toggleRunning() },
+          { label: 'Step one tick', shortcut: '.', action: () => this.service.act((x) => x.stepTick()) },
+          { label: 'Step one event', action: () => this.service.act((x) => x.stepEvent()) },
+          { label: 'Reset (power on)', action: () => this.service.act((x) => x.resetSimulation()) },
+        ],
+      },
+      {
+        label: 'View',
+        items: [
+          { label: 'Fit circuit', shortcut: 'F', action: () => this.canvas().fit() },
+          { label: 'Zoom in', shortcut: '+', action: () => this.canvas().zoomBy(1.25) },
+          { label: 'Zoom out', shortcut: '-', action: () => this.canvas().zoomBy(0.8) },
+        ],
+      },
+      {
+        label: 'Help',
+        items: [
+          { label: 'Mouse', note: true },
+          { label: '• Toolbox click, then grid click: place (Shift: place more)', note: true },
+          { label: '• Drag from a pin to a pin: wire (a click on the grid adds a bend)', note: true },
+          { label: '• Drag from a wire: a branch of it', note: true },
+          { label: '• Drag a part: move; drag on the grid: select an area', note: true },
+          { label: '• Click a switch / input pin bit: flip it; hold a button', note: true },
+          { label: '• Double-click a chip: open it', note: true },
+          { label: '• Right or middle drag: pan; wheel: zoom; right click: cancel', note: true },
+          { label: 'Touch', note: true },
+          { label: '• Drag on empty space: pan; two fingers: zoom', note: true },
+          { label: 'Wire colours', note: true },
+          { label: '• bright green 1, dark green 0, blue unknown (X), yellow partly known', note: true },
+        ],
+      },
+    ];
+  });
+
+  constructor() {
+    // A part picked from the toolbox drawer (narrow screens): the drawer makes way for placing it
+    effect(() => {
+      if (this.state().placing && untracked(this.panel) === 'toolbox') this.panel.set(null);
+    });
   }
 
-  protected async open(file: string): Promise<void> {
-    this.example.set(file);
-    try {
-      const response = await fetch(`examples/${file}`);
-      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-      const title = EXAMPLES.find((e) => e.file === file)?.title ?? file;
-      this.message.set(this.sim.loadJson(await response.json(), title));
-    } catch (e) {
-      this.message.set(`Could not open ${file}: ${(e as Error).message}`);
-    }
+  ngOnInit(): void {
+    if (!this.service.restore()) void this.service.openExample('basics.json');
+  }
+
+  protected toggleRunning(): void {
+    this.service.act((e) => (e.running = !e.running));
+  }
+
+  protected stepTick(): void {
+    this.service.act((e) => e.stepTick());
+  }
+
+  protected stepEvent(): void {
+    this.service.act((e) => e.stepEvent());
+  }
+
+  protected reset(): void {
+    this.service.act((e) => e.resetSimulation());
   }
 
   protected setSpeed(position: string): void {
-    this.sim.setSpeed(toSpeed(Number(position)));
+    this.service.setSpeed(toSpeed(Number(position)));
   }
 
   protected fit(): void {
     this.canvas().fit();
   }
 
+  protected newDocument(): void {
+    if (this.service.mayDiscard()) this.service.newDocument();
+  }
+
+  protected open(): void {
+    if (this.service.mayDiscard()) void this.service.open(() => this.fileInput().nativeElement.click());
+  }
+
+  protected openExample(file: string): void {
+    if (this.service.mayDiscard()) void this.service.openExample(file);
+  }
+
+  protected fileChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (file) void this.service.openFile(file);
+    input.value = '';
+  }
+
+  protected togglePanel(panel: 'toolbox' | 'properties'): void {
+    this.panel.update((open) => (open === panel ? null : panel));
+  }
+
   protected key(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    if (e.key === ' ') {
-      this.sim.setRunning(!this.sim.running());
+    // Typing into a field is not a shortcut
+    const target = e.target;
+    if (target instanceof HTMLElement && (target.closest('input, textarea, select') || target.isContentEditable)) return;
+    const act = (command: Parameters<EditorService['act']>[0]) => {
+      this.service.act(command);
       e.preventDefault();
-    } else if (e.key === '.') {
-      this.sim.stepTick();
-    } else if (e.key === 'f' || e.key === 'F') {
-      this.fit();
-    } else if (e.key === '+' || e.key === '=') {
-      this.canvas().zoomBy(1.25);
-    } else if (e.key === '-') {
-      this.canvas().zoomBy(0.8);
+    };
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.ctrlKey || e.metaKey) {
+      switch (key) {
+        case 'z': return act((x) => (e.shiftKey ? x.redo() : x.undo()));
+        case 'y': return act((x) => x.redo());
+        case 'a': return act((x) => x.selectAll());
+        case 'c': return act((x) => x.copySelection());
+        case 'x': return act((x) => x.cut());
+        case 'v': return act((x) => x.paste());
+        case 'd': return act((x) => x.duplicate());
+        case 'n':
+          e.preventDefault();
+          return this.newDocument();
+        case 'o':
+          e.preventDefault();
+          return this.open();
+        case 's':
+          e.preventDefault();
+          void (e.shiftKey ? this.service.saveAs() : this.service.save());
+          return;
+        default:
+          return;
+      }
+    }
+    if (e.altKey) return;
+    switch (key) {
+      case 'Delete':
+      case 'Backspace': return act((x) => x.deleteSelection());
+      case 'r': return act((x) => x.rotateSelection());
+      case 'Escape': return act((x) => x.cancel());
+      case ' ': return act((x) => (x.running = !x.running));
+      case '.': return act((x) => x.stepTick());
+      case 'f':
+        this.fit();
+        return;
+      case '+':
+      case '=':
+        this.canvas().zoomBy(1.25);
+        return;
+      case '-':
+        this.canvas().zoomBy(0.8);
+        return;
+      default:
+        return;
     }
   }
 }

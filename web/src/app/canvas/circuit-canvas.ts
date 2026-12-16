@@ -1,51 +1,49 @@
 // The circuit canvas: draws the circuit every frame with its animations, runs the simulation, and
-// handles panning, zooming (eased, with inertia) and clicks on switches, buttons and input pins.
+// turns pointer input into editor gestures (placing, wiring, moving, selecting) or into panning
+// and zooming (eased, with inertia, pinch on touch screens).
 
 import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, effect, inject,
-  output, viewChild,
+  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, inject, output, viewChild,
 } from '@angular/core';
 
-import { Component as Part, Point, specOf } from '../engine/circuit';
+import { Component as Part, Point, Wire } from '../engine/circuit';
 import { ComponentSpec } from '../engine/components';
-import { SimulationService } from '../sim/simulation.service';
-import { approach } from './animator';
+import { EditorService } from '../editor/editor.service';
+import { approach, easeOut } from './animator';
 import {
-  Camera, GRID, MIN_ZOOM, Vec, circuitBounds, cutPath, junctions, pathLength, pinPosition, rotatedSize, wirePathOf, worldToLocal,
-  zoomedAt,
+  Camera, GRID, MIN_ZOOM, Vec, circuitBounds, cutPath, localToWorld, pathLength, rotatedSize, wirePath, zoomedAt,
 } from './geometry';
 import { COLORS, FONT, NOTE_PIXELS, css, drawComponent, drawGrid, strokePath, valueColor } from './painter';
 
-interface WireView {
-  path: Point[];
-  length: number;
-  net: number;
-  bus: boolean;
-}
-
 const CAMERA_MS = 90; // time constant of zoom and fit easing
 const INERTIA_MS = 260; // how long a flung pan keeps going
+const SLIDE_MS = 45; // time constant of parts sliding into place
+const GROW_MS = 260; // a new wire grows from its source
+const DRAG_PIXELS = 4;
 
 @Component({
   selector: 'app-circuit-canvas',
-  template: `<canvas #canvas
+  template: `<canvas #canvas tabindex="0" aria-label="Circuit"
     (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)"
-    (pointercancel)="pointerUp($event)" (wheel)="wheel($event)" (contextmenu)="$event.preventDefault()"></canvas>`,
+    (pointercancel)="pointerUp($event)" (pointerleave)="leave()" (wheel)="wheel($event)"
+    (dblclick)="doubleClick($event)" (contextmenu)="$event.preventDefault()"></canvas>`,
   styles: `
     :host { display: block; position: relative; overflow: hidden; touch-action: none; }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
     canvas.panning { cursor: grabbing; }
+    canvas.placing, canvas.wiring { cursor: crosshair; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CircuitCanvas implements AfterViewInit, OnDestroy {
-  /** What is under the mouse (a pin's value, a part's name), for the status bar */
+  /** What is under the pointer (a pin's value, a part's name), for the status bar */
   readonly hover = output<string>();
 
-  private readonly sim = inject(SimulationService);
+  private readonly service = inject(EditorService);
+  private readonly editor = this.service.editor;
   private readonly zone = inject(NgZone);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-  private ctx!: CanvasRenderingContext2D;
+  private ctx: CanvasRenderingContext2D | null = null;
   private width = 0;
   private height = 0;
   private frame = 0;
@@ -53,37 +51,26 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   private resize?: ResizeObserver;
   private motionQuery?: MediaQueryList;
 
-  /** The camera drawn now, and the one it eases towards */
+  /** The camera drawn now, the one it eases towards, and the views above an opened chip */
   private camera = new Camera();
   private target = new Camera();
-  private fitPending = true;
+  private parkedCameras: Camera[] = [];
+  private shownView = -1;
+  private shownDepth = 0;
 
-  private wires: WireView[] = [];
-  private dots: { at: Point; component: number; pin: number }[] = [];
-  private specs = new Map<number, ComponentSpec>();
+  /** Where each part is drawn: it slides towards where it is */
+  private drawnAt = new Map<number, Vec>();
 
   // Gestures
   private pointers = new Map<number, Vec>();
-  private panning = false;
-  private pressed: { component: Part; pointer: number } | null = null;
+  private editing: number | null = null; // the pointer the editor follows
+  private panning: number | null = null; // the pointer that pans
+  private panButton = -1;
   private downAt: Vec = { x: 0, y: 0 };
+  private dragged = false;
   private velocity: Vec = { x: 0, y: 0 };
   private lastMove = 0;
   private pinchDistance = 0;
-  private mouse: Vec = { x: -1, y: -1 };
-
-  constructor() {
-    // A new document or a recompile: refresh the cached wire layout; a loaded file is fitted
-    let lastDocument = this.sim.document;
-    effect(() => {
-      this.sim.revision();
-      this.layout();
-      if (this.sim.document !== lastDocument) {
-        lastDocument = this.sim.document;
-        this.fitPending = true;
-      }
-    });
-  }
 
   ngAfterViewInit(): void {
     const canvas = this.canvasRef().nativeElement;
@@ -92,13 +79,13 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.ctx = ctx;
     if (typeof matchMedia === 'function') {
       this.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-      this.sim.animator.reduceMotion = this.motionQuery.matches;
+      this.service.animator.reduceMotion = this.motionQuery.matches;
       this.motionQuery.addEventListener('change', this.motionChanged);
     }
     this.resize = new ResizeObserver(() => this.sizeCanvas());
     this.resize.observe(canvas);
     this.sizeCanvas();
-    // The frame loop runs outside Angular's change detection; signals carry what the UI shows
+    // The frame loop runs outside Angular's change detection; signals carry what the panels show
     this.zone.runOutsideAngular(() => {
       this.last = performance.now();
       const loop = (now: number) => {
@@ -116,14 +103,20 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   }
 
   private readonly motionChanged = (e: MediaQueryListEvent) => {
-    this.sim.animator.reduceMotion = e.matches;
+    this.service.animator.reduceMotion = e.matches;
   };
 
-  /** Fits the whole circuit in view (eased) */
+  private get reduceMotion(): boolean {
+    return this.service.animator.reduceMotion;
+  }
+
+  // ------------------------------------------------------------------------------------ View
+
+  /** Fits the circuit in view (eased) */
   fit(animate = true): void {
     if (!this.ctx) return;
     const next = new Camera();
-    next.offset = { x: 40, y: 40 };
+    next.offset = { x: 2 * GRID, y: 2 * GRID };
     // Notes are drawn at least 14 px tall, so zoomed out they grow past their boxes: a few rounds
     // of fitting with the notes measured at the zoom found in the round before
     let zoom = 1;
@@ -144,22 +137,22 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     }
     this.target = next;
     this.velocity = { x: 0, y: 0 };
-    if (!animate || this.sim.animator.reduceMotion) this.camera = next.copy();
+    if (!animate || this.reduceMotion) this.camera = next.copy();
   }
 
   /** The circuit's bounds with each note as wide as it is drawn at this zoom */
   private boundsAt(zoom: number): { x0: number; y0: number; x1: number; y1: number } | null {
-    const doc = this.sim.document;
-    const bounds = circuitBounds(doc.main, doc.library);
-    if (!bounds) return null;
+    const circuit = this.editor.current();
+    const bounds = circuitBounds(circuit, this.editor.doc.library);
+    if (!bounds || !this.ctx) return null;
     const scale = GRID * zoom;
-    for (const c of doc.main.components) {
+    for (const c of circuit.components) {
       if (c.kind !== 'text') continue;
-      const size = rotatedSize(c, this.specs.get(c.id) ?? specOf(c, doc.library));
+      const size = rotatedSize(c, this.editor.specOf(c));
       const pixels = Math.max(0.7 * scale, NOTE_PIXELS);
       this.ctx.font = `${pixels}px ${FONT}`;
       const lines = c.props.text.split('\n');
-      const w = Math.max(...lines.map((l) => this.ctx.measureText(l).width)) / scale;
+      const w = Math.max(...lines.map((l) => this.ctx!.measureText(l).width)) / scale;
       const h = (lines.length * 1.2 * pixels) / scale;
       const cx = c.pos.x + size.x / 2;
       const cy = c.pos.y + size.y / 2;
@@ -183,32 +176,37 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.height = rect.height;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  private layout(): void {
-    const doc = this.sim.document;
-    this.specs.clear();
-    for (const c of doc.main.components) this.specs.set(c.id, specOf(c, doc.library));
-    this.wires = doc.main.wires.map((w) => {
-      const path = wirePathOf(doc.main, doc.library, w);
-      const net = this.sim.compiled.net(w.from.component, w.from.pin);
-      const width = this.specs.get(w.from.component)?.pins[w.from.pin]?.width ?? 1;
-      return { path, length: pathLength(path), net, bus: width > 1 };
-    });
-    this.dots = junctions(doc.main, doc.library).map((j) => ({ at: j.at, component: j.source.component, pin: j.source.pin }));
+  /** Another circuit is shown: fit it (a chip opened), or go back to the view above (left) */
+  private viewChanged(): void {
+    this.shownView = this.editor.view;
+    const depth = this.editor.editPath.length;
+    this.drawnAt.clear();
+    if (depth > this.shownDepth) {
+      this.parkedCameras.push(this.target.copy());
+      this.fit(false);
+    } else if (depth < this.shownDepth && this.parkedCameras.length > depth) {
+      this.parkedCameras.length = depth + 1;
+      this.target = this.parkedCameras.pop()!;
+      this.camera = this.target.copy();
+    } else {
+      this.parkedCameras = [];
+      this.fit(false);
+    }
+    this.shownDepth = depth;
   }
+
+  // ----------------------------------------------------------------------------------- Frames
 
   private tick(now: number): void {
     const dt = Math.min(now - this.last, 100);
     this.last = now;
     if (this.width === 0) return;
-    if (this.fitPending && this.width > 0) {
-      this.fitPending = false;
-      this.fit(false);
-    }
+    if (this.editor.view !== this.shownView) this.viewChanged();
     const start = performance.now();
-    this.sim.update(dt / 1000);
+    this.service.update(dt / 1000, now);
     const simulated = performance.now();
     this.moveCamera(dt);
     this.draw(now, dt);
@@ -219,41 +217,97 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   }
 
   private moveCamera(dt: number): void {
-    // Inertia after a flung pan
-    if (!this.panning && (this.velocity.x !== 0 || this.velocity.y !== 0)) {
+    if (this.panning === null && (this.velocity.x !== 0 || this.velocity.y !== 0)) {
       this.target.offset.x += this.velocity.x * dt;
       this.target.offset.y += this.velocity.y * dt;
       const decay = Math.exp(-dt / INERTIA_MS);
       this.velocity = { x: this.velocity.x * decay, y: this.velocity.y * decay };
       if (Math.hypot(this.velocity.x, this.velocity.y) < 0.01) this.velocity = { x: 0, y: 0 };
     }
-    const k = this.sim.animator.reduceMotion ? 1 : approach(dt, CAMERA_MS);
+    const k = this.reduceMotion ? 1 : approach(dt, CAMERA_MS);
     this.camera.zoom += (this.target.zoom - this.camera.zoom) * k;
     this.camera.offset.x += (this.target.offset.x - this.camera.offset.x) * k;
     this.camera.offset.y += (this.target.offset.y - this.camera.offset.y) * k;
   }
 
+  /** Where a part is drawn this frame: it slides towards its place */
+  private slide(c: Part, dt: number): Vec {
+    const at = this.drawnAt.get(c.id);
+    if (!at || this.reduceMotion) {
+      this.drawnAt.set(c.id, { ...c.pos });
+      return c.pos;
+    }
+    const k = approach(dt, SLIDE_MS);
+    at.x += (c.pos.x - at.x) * k;
+    at.y += (c.pos.y - at.y) * k;
+    if (Math.abs(at.x - c.pos.x) < 0.01 && Math.abs(at.y - c.pos.y) < 0.01) {
+      at.x = c.pos.x;
+      at.y = c.pos.y;
+    }
+    return at;
+  }
+
   private draw(now: number, dt: number): void {
-    const ctx = this.ctx;
+    const ctx = this.ctx!;
     const camera = this.camera;
-    const doc = this.sim.document;
-    const animator = this.sim.animator;
+    const editor = this.editor;
+    const circuit = editor.current();
+    const animator = this.service.animator;
     drawGrid(ctx, camera, this.width, this.height);
 
-    // Wires: the old colour, the new one running along from the source, and a bright head
-    for (const w of this.wires) {
-      if (w.path.length < 2) continue;
-      const value = w.net >= 0 ? this.sim.sim.value(w.net) : null;
-      const color = value ? valueColor(value) : COLORS.unknown;
-      const width = Math.max(1, (w.bus ? 0.2 : 0.11) * camera.scale);
-      const screen = w.path.map((p) => camera.toScreen(p));
-      const running = w.net >= 0 ? animator.pulse(w.net, now) : null;
-      if (!running) {
-        strokePath(ctx, screen, css(color), width);
-        continue;
+    // Where every part is drawn, and the offset of each from its place (wires follow)
+    const drawn = new Map<number, { part: Part; spec: ComponentSpec; dx: number; dy: number }>();
+    for (const c of circuit.components) {
+      const at = this.slide(c, dt);
+      drawn.set(c.id, { part: at === c.pos ? c : { ...c, pos: { x: at.x, y: at.y } }, spec: editor.specOf(c), dx: at.x - c.pos.x, dy: at.y - c.pos.y });
+    }
+    const pinAt = (id: number, pin: number): Vec | null => {
+      const d = drawn.get(id);
+      const p = d?.spec.pins[pin];
+      return d && p ? localToWorld(d.part, d.spec, p.x, p.y) : null;
+    };
+    const pathOf = (w: Wire): Point[] => {
+      const a = drawn.get(w.from.component);
+      const b = drawn.get(w.to.component);
+      if (!a || !b || (a.dx === 0 && a.dy === 0 && b.dx === 0 && b.dy === 0)) return editor.wirePath(w);
+      const from = pinAt(w.from.component, w.from.pin);
+      const to = pinAt(w.to.component, w.to.pin);
+      if (!from || !to) return [];
+      // Bends move with the parts when both ends moved together
+      const together = Math.abs(a.dx - b.dx) < 0.01 && Math.abs(a.dy - b.dy) < 0.01;
+      const bends = w.bends.map((p) => (together ? { x: p.x + a.dx, y: p.y + a.dy } : p));
+      return wirePath(from, to, bends);
+    };
+
+    // Wires of different signals on top of each other: an orange halo under them
+    if (editor.mode !== 'moving') {
+      for (const s of editor.overlaps) {
+        strokePath(ctx, [camera.toScreen(s.a), camera.toScreen(s.b)], css(COLORS.warning, 0.85), Math.max(2, 0.55 * camera.scale));
       }
+    }
+
+    circuit.wires.forEach((w, i) => {
+      const path = pathOf(w);
+      if (path.length < 2) return;
+      const net = editor.compiled.net(w.from.component, w.from.pin);
+      const value = editor.pinValue(w.from.component, w.from.pin);
+      const width = Math.max(1, (value.width > 1 ? 0.2 : 0.11) * camera.scale);
+      let screen = path.map((p) => camera.toScreen(p));
+      // A new wire grows from its source
+      const born = this.service.grown.get(w);
+      if (born !== undefined && !this.reduceMotion) {
+        const t = (now - born) / GROW_MS;
+        if (t < 1) screen = cutPath(path, easeOut(t) * pathLength(path)).done.map((p) => camera.toScreen(p));
+      }
+      if (i === editor.selectedWire) strokePath(ctx, screen, css(COLORS.selected), width + 0.14 * camera.scale);
+      const running = net >= 0 ? animator.pulse(net, now) : null;
+      if (!running) {
+        strokePath(ctx, screen, css(valueColor(value)), width);
+        return;
+      }
+      // A pulse: the old colour, the new one running along from the source, a bright head
       strokePath(ctx, screen, css(running.pulse.from), width);
-      const { head, done } = cutPath(w.path, running.progress * w.length);
+      const { head, done } = cutPath(path, running.progress * pathLength(path));
       strokePath(ctx, done.map((p) => camera.toScreen(p)), css(running.pulse.to), width);
       const s = camera.toScreen(head);
       ctx.save();
@@ -264,179 +318,202 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       ctx.fillStyle = css([255, 255, 255], 0.85);
       ctx.fill();
       ctx.restore();
-    }
-    for (const dot of this.dots) {
-      const v = this.sim.pinValue(dot.component, dot.pin);
-      const s = camera.toScreen(dot.at);
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, camera.scale * (v.width > 1 ? 0.22 : 0.17), 0, Math.PI * 2);
-      ctx.fillStyle = css(valueColor(v));
-      ctx.fill();
+    });
+
+    if (editor.mode !== 'moving') {
+      for (const dot of editor.junctions) {
+        const v = editor.pinValue(dot.source.component, dot.source.pin);
+        const s = camera.toScreen(dot.at);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, camera.scale * (v.width > 1 ? 0.22 : 0.17), 0, Math.PI * 2);
+        ctx.fillStyle = css(valueColor(v));
+        ctx.fill();
+      }
     }
 
     // Parts, with their glow and fading levels
-    for (const c of doc.main.components) {
-      const spec = this.specs.get(c.id);
-      if (!spec) continue;
+    for (const { part, spec } of drawn.values()) {
+      const id = part.id;
       let level: number | undefined;
-      if (c.kind === 'led') level = animator.level(c.id, this.sim.pinValue(c.id, 0).isOne ? 1 : 0, dt);
-      else if (c.kind === 'switch') level = animator.level(c.id, c.props.value & 1, dt);
-      drawComponent(ctx, camera, c, spec, {
-        pinValue: (pin) => this.sim.pinValue(c.id, pin),
-        glow: animator.glow(c.id, now),
+      if (part.kind === 'led') level = animator.level(id, editor.pinValue(id, 0).isOne ? 1 : 0, dt);
+      else if (part.kind === 'switch') level = animator.level(id, part.props.value & 1, dt);
+      drawComponent(ctx, camera, part, spec, {
+        selected: editor.selected.has(id),
+        error: editor.errorComponents.has(id),
+        pinValue: (pin) => editor.pinValue(id, pin),
+        glow: animator.glow(id, now),
         level,
-        error: this.sim.problems().length > 0 && this.sim.compiled.diagnostics.some((d) => d.error && d.component === c.id),
-      }, doc.library);
+      }, editor.doc.library);
     }
+
+    // What the gesture in progress shows
+    const preview = editor.wirePreview();
+    if (preview) strokePath(ctx, preview.map((p) => camera.toScreen(p)), 'rgba(200,205,220,0.8)', Math.max(1, 0.09 * camera.scale));
+    const ghost = editor.ghost();
+    if (ghost) {
+      ghost.pos = this.slide({ ...ghost, id: 0 }, dt) as Point;
+      drawComponent(ctx, camera, ghost, editor.specOf(ghost), { ghost: true }, editor.doc.library);
+    } else {
+      this.drawnAt.delete(0);
+    }
+    if (editor.mode === 'selecting' && this.editing !== null) {
+      const a = camera.toScreen(editor.pressWorld);
+      const b = camera.toScreen(editor.mouse);
+      ctx.fillStyle = 'rgba(120,165,255,0.12)';
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.strokeStyle = 'rgba(120,165,255,0.65)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    }
+    const ring = this.pointers.size <= 1 ? editor.hoverPin() : null;
+    if (ring) {
+      const s = camera.toScreen(ring);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, camera.scale * 0.3, 0, Math.PI * 2);
+      ctx.strokeStyle = css(COLORS.selected);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (editor.editPath.length > 0) {
+      // Inside a chip: a frame around the canvas
+      ctx.strokeStyle = css(COLORS.selected, 0.7);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, this.width - 3, this.height - 3);
+    }
+    const canvas = this.canvasRef().nativeElement;
+    canvas.classList.toggle('placing', editor.mode === 'placing');
+    canvas.classList.toggle('wiring', editor.mode === 'wiring');
   }
 
   // ---------------------------------------------------------------------------------- Input
 
-  private point(e: PointerEvent | WheelEvent): Vec {
+  private point(e: PointerEvent | WheelEvent | MouseEvent): Vec {
     const rect = this.canvasRef().nativeElement.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
 
-  private componentAt(world: Vec): Part | undefined {
-    const parts = this.sim.document.main.components;
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const c = parts[i];
-      const size = rotatedSize(c, this.specs.get(c.id) ?? specOf(c, this.sim.document.library));
-      if (world.x >= c.pos.x - 0.05 && world.x <= c.pos.x + size.x + 0.05 && world.y >= c.pos.y - 0.05 && world.y <= c.pos.y + size.y + 0.05) {
-        return c;
-      }
-    }
-    return undefined;
-  }
-
-  private pinAt(world: Vec): { component: Part; pin: number } | undefined {
-    let best: { component: Part; pin: number } | undefined;
-    let bestDistance = 0.45;
-    for (const c of this.sim.document.main.components) {
-      const spec = this.specs.get(c.id);
-      if (!spec) continue;
-      spec.pins.forEach((_, i) => {
-        const p = pinPosition(c, spec, i);
-        const d = Math.hypot(world.x - p.x, world.y - p.y);
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = { component: c, pin: i };
-        }
-      });
-    }
-    return best;
+  private world(at: Vec): Vec {
+    return this.camera.toWorld(at);
   }
 
   pointerDown(e: PointerEvent): void {
     const at = this.point(e);
-    this.canvasRef().nativeElement.setPointerCapture(e.pointerId);
+    const canvas = this.canvasRef().nativeElement;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
     this.pointers.set(e.pointerId, at);
-    this.downAt = at;
     this.velocity = { x: 0, y: 0 };
     if (this.pointers.size === 2) {
-      // Two fingers: pinch to zoom
+      // A second finger: pinch to zoom; the gesture of the first one ends
+      if (this.editing !== null) {
+        this.service.act((ed) => ed.endGesture(false));
+        this.editing = null;
+      }
       const [a, b] = [...this.pointers.values()];
       this.pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
-      this.pressed = null;
+      this.panning = null;
       return;
     }
-    const world = this.camera.toWorld(at);
-    const c = e.button === 0 ? this.componentAt(world) : undefined;
-    if (c && this.sim.isInteractive(c)) {
-      this.pressed = { component: c, pointer: e.pointerId };
-      this.sim.interact(c, true);
+    if (this.pointers.size > 2) return;
+    this.downAt = at;
+    this.dragged = false;
+    const world = this.world(at);
+    const mode = this.editor.mode;
+    const touchOnEmpty = e.pointerType === 'touch' && mode !== 'placing' && mode !== 'wiring' && this.editor.emptyAt(world);
+    if (e.button === 1 || e.button === 2 || touchOnEmpty) {
+      this.panning = e.pointerId;
+      this.panButton = e.button;
+      this.lastMove = performance.now();
+      canvas.classList.add('panning');
       return;
     }
-    this.panning = true;
-    this.lastMove = performance.now();
-    this.canvasRef().nativeElement.classList.add('panning');
+    if (e.button !== 0) return;
+    this.editing = e.pointerId;
+    this.service.act((ed) => ed.pointerDown(world, e.shiftKey));
   }
 
   pointerMove(e: PointerEvent): void {
     const at = this.point(e);
-    this.mouse = at;
     const previous = this.pointers.get(e.pointerId);
     if (previous) this.pointers.set(e.pointerId, at);
+    if (Math.hypot(at.x - this.downAt.x, at.y - this.downAt.y) > DRAG_PIXELS) this.dragged = true;
+
     if (this.pointers.size === 2 && previous) {
       const [a, b] = [...this.pointers.values()];
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
       if (this.pinchDistance > 0) {
         const centre = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const middleBefore = { x: centre.x - (at.x - previous.x) / 2, y: centre.y - (at.y - previous.y) / 2 };
         this.target = zoomedAt(this.target, centre, distance / this.pinchDistance);
+        this.target.offset.x += centre.x - middleBefore.x;
+        this.target.offset.y += centre.y - middleBefore.y;
         this.camera = this.target.copy();
       }
       this.pinchDistance = distance;
       return;
     }
-    if (this.panning && previous) {
+    if (this.panning === e.pointerId && previous) {
       const dx = at.x - previous.x;
       const dy = at.y - previous.y;
       const now = performance.now();
       const elapsed = Math.max(now - this.lastMove, 1);
       this.lastMove = now;
       this.velocity = { x: dx / elapsed, y: dy / elapsed };
-      this.target.offset.x += dx;
-      this.target.offset.y += dy;
-      this.camera.offset.x += dx;
-      this.camera.offset.y += dy;
+      for (const camera of [this.target, this.camera]) {
+        camera.offset.x += dx;
+        camera.offset.y += dy;
+      }
       return;
     }
-    if (!previous) this.hover.emit(this.describe(this.camera.toWorld(at)));
+    const world = this.world(at);
+    if (this.editing === e.pointerId) {
+      const before = this.editor.mode;
+      this.editor.pointerMove(world, this.dragged);
+      if (this.editor.mode !== before || before === 'moving') this.service.changed();
+    } else if (this.pointers.size === 0) {
+      this.editor.pointerMove(world, false); // hovering: the ghost, wire preview and pin ring follow
+    }
+    this.hover.emit(this.editor.hoverText());
   }
 
   pointerUp(e: PointerEvent): void {
     const at = this.point(e);
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinchDistance = 0;
-    if (this.pressed && this.pressed.pointer === e.pointerId) {
-      const c = this.pressed.component;
-      if (c.kind === 'button') {
-        this.sim.interact(c, false);
-      } else if (Math.hypot(at.x - this.downAt.x, at.y - this.downAt.y) < 6) {
-        let bit = 0;
-        if (c.kind === 'input_pin') {
-          const spec = this.specs.get(c.id)!;
-          const local = worldToLocal(c, spec, ...this.worldXY(at));
-          const width = c.props.width;
-          const cell = Math.min(Math.max(Math.floor(local.x / (spec.w / width)), 0), width - 1);
-          bit = width - 1 - cell;
-        }
-        this.sim.interact(c, false, bit);
-      }
-      this.pressed = null;
-    }
-    if (this.panning) {
-      this.panning = false;
+    if (this.panning === e.pointerId) {
+      this.panning = null;
       this.canvasRef().nativeElement.classList.remove('panning');
       // Only a recent movement flings the view
       if (performance.now() - this.lastMove > 80) this.velocity = { x: 0, y: 0 };
+      if (!this.dragged && this.panButton === 2) this.service.act((ed) => ed.secondaryClick());
+      if (!this.dragged && e.pointerType === 'touch') this.service.act((ed) => ed.cancel()); // a tap on empty space
+      return;
+    }
+    if (this.editing === e.pointerId) {
+      this.editing = null;
+      const world = this.world(at);
+      this.service.act((ed) => ed.pointerUp(world, this.dragged));
     }
   }
 
-  private worldXY(at: Vec): [number, number] {
-    const w = this.camera.toWorld(at);
-    return [w.x, w.y];
+  leave(): void {
+    if (this.pointers.size === 0) this.hover.emit('');
+  }
+
+  doubleClick(e: MouseEvent): void {
+    const world = this.world(this.point(e));
+    this.service.act((ed) => ed.doubleClick(world));
   }
 
   wheel(e: WheelEvent): void {
     e.preventDefault();
-    const factor = Math.pow(1.0015, -e.deltaY);
-    this.target = zoomedAt(this.target, this.point(e), factor);
-  }
-
-  private describe(world: Vec): string {
-    const pin = this.pinAt(world);
-    if (pin) {
-      const spec = this.specs.get(pin.component.id)!;
-      const p = spec.pins[pin.pin];
-      const v = this.sim.pinValue(pin.component.id, pin.pin);
-      let text = `${pin.component.label || pin.component.kind} pin ${p.name} (${p.output ? 'output' : 'input'}, ${p.width} bit${p.width > 1 ? 's' : ''}): ${v.binary()}`;
-      if (v.width > 1) text += `  = ${v.hex()}  = ${v.decimal()}`;
-      return text;
+    if (e.ctrlKey || Math.abs(e.deltaX) < 1 || e.deltaMode !== 0) {
+      // A mouse wheel or a pinch on a touchpad: zoom around the pointer
+      this.target = zoomedAt(this.target, this.point(e), Math.pow(1.0015, -e.deltaY * (e.deltaMode === 1 ? 20 : 1)));
+    } else {
+      // Two fingers on a touchpad: pan
+      this.target.offset.x -= e.deltaX;
+      this.target.offset.y -= e.deltaY;
     }
-    const c = this.componentAt(world);
-    if (!c) return '';
-    const problem = this.sim.compiled.diagnostics.find((d) => d.component === c.id);
-    return problem ? `${c.kind}: ${problem.message}` : c.kind === 'chip' ? c.props.chip : c.label || c.kind;
   }
 }

@@ -160,14 +160,23 @@ files as the desktop app; circuit files open in both.
    time budget of 10 ms per frame (the toolbar says "at full speed" when the browser cannot keep
    up): measured on the CPU and the gallery at 100 000 ticks/s it needs under 1 ms per frame and
    drawing about 1.5 ms, so a Web Worker is not needed for now.
-5. **Editor:** everything the desktop editor does — toolbox, placing, wiring with bends and
-   branches, moving, rotating, selection, undo/redo, copy/paste, properties, overlapping-wire
-   warnings, locked parts — plus touch input (long press for the context actions). Animated:
-   parts sliding when moved and snapping into place, wires growing as they are drawn.
-   Files: open and save `.json` through the browser, recent work kept in the browser's storage,
-   File > Examples.
-6. **Chips:** new chip from selection, editing a chip's inside with breadcrumbs, rename, delete,
-   import and export.
+5. **Editor (done):** `web/src/app/editor/editor.ts` is a port of `gui/editor.cpp` without the GUI
+   (tested in Node: `engine-tests/editor.spec.ts`): placing (Shift: more), wiring by dragging or
+   clicking with bends, branches dragged from a wire, wires routed around other signals, moving,
+   rotating, box and Shift selection, undo/redo, cut/copy/paste/duplicate, property edits (one
+   undo step per field), pins kept when settings change, overlapping-wire warnings, locked parts,
+   buttons held, input pin bits flipped. The window has the desktop app's menus and shortcuts, the
+   toolbox, the properties panel (memory contents live) and the status bar. Animated: parts slide
+   into place when moved, placed or undone, new wires grow from their source, the toolbox
+   categories fold. Files: Open and Save use the browser's file picker where there is one (saving
+   back into the same file), else a download; File > Examples; the work is kept in the browser's
+   storage and comes back on the next visit. Touch: drag on empty space pans, two fingers zoom;
+   on narrow screens the toolbox and properties slide in over the canvas (instead of a long press
+   for context actions, the properties panel has Rotate and Delete).
+6. **Chips:** the logic is in the editor already (new chip from selection, opening a chip with a
+   double click or Open chip, Back, rename, colour and description in the properties panel,
+   delete, import); still to do: the New chip dialog, breadcrumbs above the canvas, the toolbox's
+   chip menu (open, delete), and Import / Export chips in the File menu.
 7. **Learning mode:** the Learn window, the lesson panel with Check, hints and Show me, progress
    kept in the browser's storage, and the tour.
 8. **Release:** a GitHub Actions workflow that builds the app and publishes it to GitHub Pages on

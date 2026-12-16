@@ -6,7 +6,7 @@ It uses the same circuit files, examples and lessons as the desktop app.
 ```shell
 npm install
 npm start                  # http://localhost:4200
-npm run test:engine        # the engine's and the canvas logic's tests (Node + Vitest)
+npm run test:engine        # the engine's, editor's and canvas logic's tests (Node + Vitest)
 npm run typecheck:engine   # strict type check of the engine and its tests
 npm test -- --watch=false  # the app's tests
 npm run build              # production build into dist/
@@ -18,7 +18,10 @@ serves assets only from inside `web/`); the copies are not committed.
 - `src/app/engine/`: the simulation engine.
 - `src/app/canvas/`: geometry and camera, the part drawings (`painter.ts`, a port of
   `../src/gui/draw.cpp`), the animations (`animator.ts`) and the canvas component.
-- `src/app/sim/`: the simulation service (the document on screen, running, stepping, clicks).
+- `src/app/editor/`: the editor (`editor.ts`, a port of `../src/gui/editor.cpp` without the GUI:
+  document, undo, selection, gestures in grid units, simulation) and the service that wraps it
+  for Angular (signals, files, the browser's storage).
+- `src/app/panels/`: the menu bar, the toolbox and the properties panel.
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written
 by the desktop engine (`LOGICSIM_WRITE_TRACES=1 build/bin/trace_test`), and the web engine's tests
