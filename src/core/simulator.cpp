@@ -33,6 +33,10 @@ Simulator::Simulator(Netlist netlist) : netlist_(std::move(netlist)) {
 }
 
 void Simulator::reset() {
+	for (auto& [net, watched] : histories_) {
+		watched.history = {};
+		watched.history.changes.push_back({0, Value::x(netlist_.nets[static_cast<size_t>(net)].width)});
+	}
 	size_t n = netlist_.nets.size();
 	values_.assign(n, Value{});
 	for (size_t i = 0; i < n; i++) {
@@ -135,6 +139,11 @@ void Simulator::carryOver(const Simulator& previous) {
 				size_t net = static_cast<size_t>(p.out[k]), was = static_cast<size_t>(old->out[k]);
 				values_[net] = previous.values_[was];
 				changed_[net] = previous.changed_[was];
+				// A watched net keeps what it recorded
+				if (auto h = previous.histories_.find(static_cast<int>(was));
+				    h != previous.histories_.end()) {
+					histories_[static_cast<int>(net)] = h->second;
+				}
 			}
 		}
 		if (p.kind == Kind::Clock) {
@@ -218,8 +227,60 @@ void Simulator::process(const Event& event) {
 	}
 	values_[n] = event.value;
 	changed_[n] = now_;
+	if (!histories_.empty()) {
+		record(event.net);
+	}
 	for (int reader : netlist_.nets[n].readers) {
 		evaluatePrim(reader);
+	}
+}
+
+Value History::at(Tick tick, int width) const {
+	auto after = std::ranges::upper_bound(changes, tick, {}, &Change::tick);
+	return after == changes.begin() ? Value::x(width) : std::prev(after)->value;
+}
+
+void Simulator::watch(int net, std::size_t limit) {
+	limit = std::max<std::size_t>(limit, 2);
+	auto [it, added] = histories_.try_emplace(net);
+	it->second.limit = limit;
+	if (added) {
+		it->second.history.changes.push_back({now_, values_[static_cast<size_t>(net)]});
+	}
+}
+
+void Simulator::unwatch(int net) {
+	histories_.erase(net);
+}
+
+void Simulator::unwatchAll() {
+	histories_.clear();
+}
+
+const History* Simulator::history(int net) const {
+	auto it = histories_.find(net);
+	return it == histories_.end() ? nullptr : &it->second.history;
+}
+
+void Simulator::record(int net) {
+	auto it = histories_.find(net);
+	if (it == histories_.end()) {
+		return;
+	}
+	History& h = it->second.history;
+	Value v = values_[static_cast<size_t>(net)];
+	if (!h.changes.empty() && h.changes.back().tick == now_) {
+		h.changes.back().value = v; // a change at the same tick replaces the last one
+		if (h.changes.size() >= 2 && h.changes[h.changes.size() - 2].value == v) {
+			h.changes.pop_back(); // and that undid it
+		}
+		return;
+	}
+	h.changes.push_back({now_, v});
+	if (h.changes.size() > it->second.limit) {
+		// Drop the oldest half at once (so dropping is rare)
+		h.changes.erase(h.changes.begin(), h.changes.begin() + static_cast<long>(it->second.limit / 2));
+		h.truncated = true;
 	}
 }
 

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <limits>
 #include <queue>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -17,6 +18,21 @@ namespace logic {
 using Tick = std::uint64_t;
 
 enum class SettleResult { Stable, Oscillating };
+
+// A watched net's value over time, for the timing diagram
+struct Change {
+	Tick tick = 0;
+	Value value;
+	friend bool operator==(const Change&, const Change&) = default;
+};
+
+struct History {
+	std::vector<Change> changes; // the first is the value when recording started (or the oldest kept)
+	bool truncated = false;      // older changes were dropped to stay within the limit
+
+	// The value at a tick (X before the first change)
+	Value at(Tick tick, int width) const;
+};
 
 struct AdvanceResult {
 	std::size_t events = 0; // net events processed
@@ -58,6 +74,18 @@ public:
 	std::size_t pendingEvents() const { return netEvents_; }
 	std::size_t totalEvents() const { return totalEvents_; }
 
+	// Records the changes of a net (the timing diagram), at most limit of them: the oldest are
+	// dropped. Watching a net that is already watched keeps its history (a new limit applies).
+	// reset() starts every history again; carryOver() keeps those of the nets it carries over.
+	void watch(int net, std::size_t limit = DEFAULT_HISTORY);
+	void unwatch(int net);
+	void unwatchAll();
+	bool watching(int net) const { return histories_.contains(net); }
+	// nullptr when the net is not watched
+	const History* history(int net) const;
+
+	static constexpr std::size_t DEFAULT_HISTORY = 20'000;
+
 	const Netlist& netlist() const { return netlist_; }
 	const Prim& prim(int index) const { return netlist_.prims[static_cast<size_t>(index)]; }
 
@@ -77,6 +105,12 @@ private:
 	void schedule(int net, Value value, Tick time);
 	void process(const Event& event);
 	void evaluatePrim(int index);
+	void record(int net);
+
+	struct Watched {
+		History history;
+		std::size_t limit = DEFAULT_HISTORY;
+	};
 
 	Netlist netlist_;
 	std::vector<Value> values_;
@@ -91,6 +125,7 @@ private:
 	std::size_t netEvents_ = 0; // pending events that are not clock toggles
 	std::size_t totalEvents_ = 0;
 	std::vector<Value> inScratch_, outScratch_;
+	std::unordered_map<int, Watched> histories_;
 };
 
 } // namespace logic

@@ -712,6 +712,8 @@ void App::menuBar() {
 		if (ImGui::MenuItem("Fit circuit", "F")) {
 			editor_.fitView();
 		}
+		ImGui::MenuItem("Timing diagram", nullptr, &timing_.open);
+		ImGui::SetItemTooltip("Chosen signals over time, under the canvas");
 		ImGui::EndMenu();
 	}
 	if (ImGui::BeginMenu("Tools")) {
@@ -747,6 +749,24 @@ void App::menuBar() {
 		ImGui::EndMenu();
 	}
 	ImGui::EndMainMenuBar();
+}
+
+void App::signalMenu() {
+	if (std::optional<logic::PinRef> pin = editor_.takeContextPin()) {
+		signalMenu_ = pin;
+		ImGui::OpenPopup("signal menu");
+	}
+	if (ImGui::BeginPopup("signal menu")) {
+		bool main = editor_.editPath().empty();
+		if (ImGui::MenuItem("Show in timing diagram", nullptr, false, main && signalMenu_)) {
+			editor_.addSignal(*signalMenu_);
+			timing_.open = true;
+		}
+		if (!main) {
+			ImGui::SetItemTooltip("The timing diagram shows the main circuit's signals");
+		}
+		ImGui::EndPopup();
+	}
 }
 
 void App::openTruthTable() {
@@ -1112,6 +1132,8 @@ int App::run(const Options& options) {
 	if (options.truthTable) {
 		openTruthTable();
 	}
+	timing_.open = options.timing || !editor_.timingSignals().empty();
+	timingSignals_ = editor_.timingSignals().size();
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
 		// without cursor support (a bare Xvfb in a container)
@@ -1184,8 +1206,20 @@ int App::run(const Options& options) {
 			startLesson(lesson);
 		}
 
-		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), size.y - STATUS_HEIGHT});
-		anchors_["canvas"] = Box{{TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), size.y - STATUS_HEIGHT}};
+		// A new signal in the timing diagram shows the panel
+		if (editor_.timingSignals().size() > timingSignals_) {
+			timing_.open = true;
+		}
+		timingSignals_ = editor_.timingSignals().size();
+		float timingHeight = timing_.open ? TimingPanel::HEIGHT : 0.f;
+		float canvasBottom = size.y - STATUS_HEIGHT - timingHeight;
+		if (timing_.open) {
+			timing_.draw(editor_, {TOOLBOX_WIDTH, canvasBottom},
+			             {size.x - rightWidth() - TOOLBOX_WIDTH, timingHeight}, PANEL_FLAGS);
+		}
+		signalMenu();
+		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), canvasBottom});
+		anchors_["canvas"] = Box{{TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), canvasBottom}};
 		tour_.update(tourState());
 		if (tour_.draw(anchors_) == Tour::Result::OpenCourse) {
 			learn_->open();

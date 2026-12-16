@@ -184,6 +184,8 @@ def branches():
 def unknown_and_delay():
     c = C("Unknown values and delays")
     a, y = c.add("switch", 2, 4, "A"), c.add("led", 24, 4, "Y")
+    c.show(a, "out")
+    c.show(y, "in")
     l = lesson("unknown-and-delay", "Unknown values and delays",
                "Why some wires are blue, and how a signal takes time to travel.", 1, c)
     l.read("Unknown: X", "Besides 0 and 1 there is a third value: X, unknown. A wire that nothing drives yet is X, and "
@@ -201,7 +203,9 @@ def unknown_and_delay():
             "Wire A to the first gate, each gate's output to the next gate's input, and the last one to Y."])
     l.read("Gate delays", "Every gate takes a moment to react: its delay, one tick unless you change it in the "
            "properties. Drag the speed slider in the toolbar down to about 2 ticks per second and flip A: the "
-           "change hops from gate to gate.\n\nDelays are why circuits have a top speed, and why the order in "
+           "change hops from gate to gate.\n\nThe timing diagram under the canvas (View > Timing diagram) draws A "
+           "and Y over time: Y follows A three ticks later. Point at it to read the tick, click twice to measure "
+           "the time between two changes. Right-click any wire to add it there too.\n\nDelays are why circuits have a top speed, and why the order in "
            "which signals arrive can matter, as you will see with flip-flops.")
 
 
@@ -633,10 +637,13 @@ def d_latch():
     c = C("The D latch")
     d, en = c.add("switch", 2, 2, "D"), c.add("switch", 2, 10, "EN")
     q = c.add("led", 30, 4, "Q")
+    for part, pin in [(d, "out"), (en, "out"), (q, "in")]:
+        c.show(part, pin)
     l = lesson("d-latch", "The D latch", "Store whatever is on D while EN is on.", 2, c)
     l.read("Setting with one wire", "An SR latch needs two inputs, and S and R must not both be 1. A D latch has one "
            "data input: while EN (enable) is 1, Q follows D; when EN goes to 0, Q keeps the last value.\n\n"
-           "S = D AND EN and R = (NOT D) AND EN turn an SR latch into a D latch.")
+           "S = D AND EN and R = (NOT D) AND EN turn an SR latch into a D latch.\n\nThe timing diagram under the "
+           "canvas shows D, EN and Q over time: once it works, Q copies D only while EN is high.")
     n, ga, gb = c.add("not", 8, 6), c.add("and", 12, 2), c.add("and", 12, 8)
     sr = c.add("sr_latch", 20, 4)
     c.wire(d, "out", n, "in", (6, 3), (6, 7))
@@ -661,6 +668,8 @@ def edge_triggered():
     c = C("The D flip-flop")
     d, clk = c.add("switch", 2, 2, "D"), c.add("button", 2, 8, "CLK")
     q = c.add("led", 20, 2, "Q")
+    for part, pin in [(d, "out"), (clk, "out"), (q, "in")]:
+        c.show(part, pin)
     l = lesson("edge-triggered", "The D flip-flop", "Storing a bit at one moment: the rising clock edge.", 2, c)
     ff = c.add("d_flip_flop", 10, 2)
     c.wire(d, "out", ff, "D")
@@ -677,7 +686,8 @@ def edge_triggered():
             "The button is 1 only while held down: one press is one rising edge."])
     l.read("Why edges", "Because flip-flops only change on the clock edge, a circuit can read its own outputs, work "
            "out new values, and store them all at the next edge without the new values running ahead. Counters, "
-           "registers and CPUs are built on that.")
+           "registers and CPUs are built on that.\n\nIn the timing diagram under the canvas, Q only ever changes "
+           "a tick after CLK rises, whatever D does in between.")
 
 
 def register():

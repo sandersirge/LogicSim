@@ -42,10 +42,18 @@ struct Wire {
 	friend bool operator==(const Wire&, const Wire&) = default;
 };
 
+// A signal shown in the timing diagram: the net of a pin, under a name ("" = the pin's own name)
+struct TimingSignal {
+	PinRef pin;
+	std::string name;
+	friend bool operator==(const TimingSignal&, const TimingSignal&) = default;
+};
+
 struct Circuit {
 	std::string name;
 	std::vector<Component> components;
 	std::vector<Wire> wires;
+	std::vector<TimingSignal> timing; // the timing diagram's signals, top to bottom
 	int nextId = 1;
 
 	// Places a component with default settings (or the given ones); returns its id
@@ -53,7 +61,7 @@ struct Circuit {
 	int add(Kind kind, int x, int y, Props props, std::string label = {});
 	Component* find(int id);
 	const Component* find(int id) const;
-	// Removes the component and every wire attached to it
+	// Removes the component and every wire (and timing signal) attached to it
 	void remove(int id);
 };
 

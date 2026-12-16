@@ -170,6 +170,27 @@
 					"in1"
 				]
 			}
+		],
+		"timing": [
+			{
+				"pin": [
+					1,
+					"out"
+				]
+			},
+			{
+				"pin": [
+					2,
+					"out"
+				],
+				"name": "NAND"
+			},
+			{
+				"pin": [
+					7,
+					"in"
+				]
+			}
 		]
 	},
 	"format": "logicsim",

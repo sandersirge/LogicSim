@@ -40,10 +40,15 @@ export class EditorService {
   readonly chipDialog = signal(false);
   /** Tools > Truth table is open */
   readonly truthTableOpen = signal(false);
+  /** View > Timing diagram is shown */
+  readonly timingOpen = signal(false);
+  /** A secondary click on a pin or wire: the menu that offers its signal (in canvas pixels) */
+  readonly signalMenu = signal<{ x: number; y: number } | null>(null);
   /** New wires and when they were drawn (they grow from their source) */
   readonly grown = new WeakMap<Wire, number>();
 
   private lastFrameSignal = 0;
+  private timingSignals = 0;
   private savedVersion = -1;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private fileHandle: FileHandle | null = null;
@@ -68,6 +73,10 @@ export class EditorService {
   }
 
   changed(): void {
+    // A new signal in the timing diagram (or a document that has some) shows it
+    const signals = this.editor.timingSignals.length;
+    if (signals > this.timingSignals) this.timingOpen.set(true);
+    this.timingSignals = signals;
     this.changes.update((n) => n + 1);
     this.scheduleSave();
   }

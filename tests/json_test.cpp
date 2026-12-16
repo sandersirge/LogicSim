@@ -33,6 +33,7 @@ Document adderDocument(int& a, int& bIn, int& s) {
 	c.wires.back().bends = {{14, 1}, {14, 3}};
 	int zero = c.add(Kind::Constant, 0, 8);
 	check(connect(c, doc.library, zero, "out", adder, "Cin"), "wire Cin");
+	c.timing = {{{a, 0}, ""}, {{adder, 3}, "Sum"}};
 	return doc;
 }
 
@@ -58,6 +59,11 @@ void testRoundTrip() {
 	      "ROM contents, rotation and label kept");
 	check(loaded.document.main.wires.size() == 4 && loaded.document.main.wires[2].bends.size() == 2,
 	      "wire bends kept");
+	check(loaded.document.main.timing == doc.main.timing, "timing diagram signals kept");
+	Circuit without = loaded.document.main;
+	without.remove(a);
+	check(without.timing.size() == 1 && without.timing[0].name == "Sum",
+	      "removing a part removes its signal");
 
 	// The loaded adder adds
 	Bench b;
@@ -70,6 +76,13 @@ void testRoundTrip() {
 }
 
 void testBrokenFiles() {
+	{
+		LoadResult r = loadDocument(R"({"format": "logicsim", "version": 1, "circuit": {"components": [
+			{"id": 1, "type": "switch", "x": 0, "y": 0}], "timing": [{"pin": [1, "out"]}, {"pin": [1, "nope"]},
+			{"pin": [5, "out"]}]}})");
+		check(r.ok && r.document.main.timing.size() == 1 && r.warnings.size() == 2,
+		      "timing signals of missing pins are skipped with a warning");
+	}
 	check(!loadDocument("not json").ok, "garbage is rejected");
 	check(!loadDocument(R"({"format": "other"})").ok, "other JSON is rejected");
 	LoadResult partial = loadDocument(R"({

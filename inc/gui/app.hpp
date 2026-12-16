@@ -5,6 +5,7 @@
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
 #include "gui/lesson_panel.hpp"
+#include "gui/timing_panel.hpp"
 #include "gui/tour.hpp"
 #include "gui/truth_table_window.hpp"
 
@@ -37,6 +38,7 @@ public:
 		int tour = 0;                     // show this step of the tour (1 = the first; 0 = none)
 		std::string select;               // select the parts with this label (for screenshots)
 		bool truthTable = false;          // show Tools > Truth table (for screenshots)
+		bool timing = false;              // show View > Timing diagram
 	};
 	int run(const Options& options);
 
@@ -110,6 +112,10 @@ private:
 	// The learning mode: the course, progress and the Learn window; the lesson being done
 	std::optional<Learn> learn_;
 	TruthTableWindow truthTable_;
+	TimingPanel timing_;
+	size_t timingSignals_ = 0;                // how many there were last frame (a new one opens the panel)
+	std::optional<logic::PinRef> signalMenu_; // the pin a right click offered
+	void signalMenu();
 	std::optional<LessonPanel> lesson_;
 	// The tour of the window, and where its parts are (recorded while drawing them)
 	Tour tour_;

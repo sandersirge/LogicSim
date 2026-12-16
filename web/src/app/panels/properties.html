@@ -166,6 +166,11 @@
               }
             }
           }
+          @if (canShowSignal(c)) {
+            <div class="buttons">
+              <button type="button" (click)="showSignal(c)" title="Its signal over time, under the canvas (View > Timing diagram)">Show in timing diagram</button>
+            </div>
+          }
           <div class="buttons">
             <button type="button" (click)="rotate()" [disabled]="c.kind === 'text'">Rotate <kbd>R</kbd></button>
             <button type="button" (click)="remove()">Delete <kbd>Del</kbd></button>

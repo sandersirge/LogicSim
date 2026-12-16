@@ -24,7 +24,21 @@
      "label": "Y"
     }
    ],
-   "wires": []
+   "wires": [],
+   "timing": [
+    {
+     "pin": [
+      1,
+      "out"
+     ]
+    },
+    {
+     "pin": [
+      2,
+      "in"
+     ]
+    }
+   ]
   }
  },
  "locked": [
@@ -150,13 +164,27 @@
         "in"
        ]
       }
+     ],
+     "timing": [
+      {
+       "pin": [
+        1,
+        "out"
+       ]
+      },
+      {
+       "pin": [
+        2,
+        "in"
+       ]
+      }
      ]
     }
    }
   },
   {
    "title": "Gate delays",
-   "text": "Every gate takes a moment to react: its delay, one tick unless you change it in the properties. Drag the speed slider in the toolbar down to about 2 ticks per second and flip A: the change hops from gate to gate.\n\nDelays are why circuits have a top speed, and why the order in which signals arrive can matter, as you will see with flip-flops."
+   "text": "Every gate takes a moment to react: its delay, one tick unless you change it in the properties. Drag the speed slider in the toolbar down to about 2 ticks per second and flip A: the change hops from gate to gate.\n\nThe timing diagram under the canvas (View > Timing diagram) draws A and Y over time: Y follows A three ticks later. Point at it to read the tick, click twice to measure the time between two changes. Right-click any wire to add it there too.\n\nDelays are why circuits have a top speed, and why the order in which signals arrive can matter, as you will see with flip-flops."
   }
  ]
 }

@@ -13,6 +13,7 @@ import { ChipDialog } from './panels/chip-dialog';
 import { Menu, MenuBar } from './panels/menu-bar';
 import { Properties } from './panels/properties';
 import { Toolbox } from './panels/toolbox';
+import { TimingPanel } from './panels/timing-panel';
 import { TruthTableDialog } from './panels/truth-table-dialog';
 
 // The speed slider is logarithmic: position 0..1000 -> 1..100 000 ticks per second
@@ -21,7 +22,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [ChipDialog, CircuitCanvas, LearnDialog, LessonPanel, MenuBar, Properties, Toolbox, TourOverlay, TruthTableDialog],
+  imports: [ChipDialog, CircuitCanvas, LearnDialog, LessonPanel, MenuBar, Properties, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +125,11 @@ export class App implements OnInit {
           { label: 'Fit circuit', shortcut: 'F', action: () => this.canvas().fit() },
           { label: 'Zoom in', shortcut: '+', action: () => this.canvas().zoomBy(1.25) },
           { label: 'Zoom out', shortcut: '-', action: () => this.canvas().zoomBy(0.8) },
+          { label: '', separator: true },
+          {
+            label: this.service.timingOpen() ? 'Hide timing diagram' : 'Timing diagram',
+            action: () => this.service.timingOpen.update((open) => !open),
+          },
         ],
       },
       {

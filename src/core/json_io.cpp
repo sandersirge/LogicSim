@@ -139,6 +139,21 @@ json circuitToJson(const Circuit& circuit, const Library& library) {
 	if (!circuit.name.empty()) {
 		j["name"] = circuit.name;
 	}
+	json timing = json::array();
+	for (const TimingSignal& t : circuit.timing) {
+		std::string pin = pinName(t.pin);
+		if (pin.empty()) {
+			continue;
+		}
+		json jt = {{"pin", {t.pin.component, pin}}};
+		if (!t.name.empty()) {
+			jt["name"] = t.name;
+		}
+		timing.push_back(jt);
+	}
+	if (!timing.empty()) {
+		j["timing"] = timing;
+	}
 	return j;
 }
 
@@ -172,9 +187,6 @@ void componentsFromJson(const json& j, Circuit& circuit, std::vector<std::string
 
 void wiresFromJson(const json& j, Circuit& circuit, const Library& library,
                    std::vector<std::string>& warnings) {
-	if (!j.contains("wires")) {
-		return;
-	}
 	auto pinRef = [&](const json& end) -> PinRef {
 		if (!end.is_array() || end.size() != 2) {
 			return {};
@@ -186,7 +198,7 @@ void wiresFromJson(const json& j, Circuit& circuit, const Library& library,
 		}
 		return PinRef{id, specOf(*c, library).pinIndex(end[1].get<std::string>())};
 	};
-	for (const json& jw : j["wires"]) {
+	for (const json& jw : j.value("wires", json::array())) {
 		PinRef from = pinRef(jw.value("from", json{})), to = pinRef(jw.value("to", json{}));
 		if (from.pin < 0 || to.pin < 0) {
 			warnings.push_back(std::format("A wire to a missing pin was skipped ({})", jw.dump()));
@@ -197,6 +209,15 @@ void wiresFromJson(const json& j, Circuit& circuit, const Library& library,
 			wire.bends.push_back(Point{b.at(0).get<int>(), b.at(1).get<int>()});
 		}
 		circuit.wires.push_back(std::move(wire));
+	}
+	for (const json& jt : j.value("timing", json::array())) {
+		PinRef pin = pinRef(jt.value("pin", json{}));
+		if (pin.pin < 0) {
+			warnings.push_back(
+			    std::format("A timing diagram signal of a missing pin was skipped ({})", jt.dump()));
+			continue;
+		}
+		circuit.timing.push_back(TimingSignal{pin, jt.value("name", std::string{})});
 	}
 }
 

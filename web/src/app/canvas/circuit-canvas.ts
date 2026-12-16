@@ -26,12 +26,22 @@ const DRAG_PIXELS = 4;
   template: `<canvas #canvas tabindex="0" aria-label="Circuit"
     (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)"
     (pointercancel)="pointerUp($event)" (pointerleave)="leave()" (wheel)="wheel($event)"
-    (dblclick)="doubleClick($event)" (contextmenu)="$event.preventDefault()"></canvas>`,
+    (dblclick)="doubleClick($event)" (contextmenu)="$event.preventDefault()"></canvas>
+    @if (service.signalMenu(); as menu) {
+      <div class="context-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (pointerdown)="$event.stopPropagation()">
+        <button type="button" role="menuitem" (click)="showSignal()" [disabled]="editor.editPath.length > 0"
+                [title]="editor.editPath.length > 0 ? 'The timing diagram shows the signals of the main circuit' : ''">Show in timing diagram</button>
+      </div>
+    }`,
   styles: `
     :host { display: block; position: relative; overflow: hidden; touch-action: none; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
     canvas.panning { cursor: grabbing; }
     canvas.placing, canvas.wiring { cursor: crosshair; }
+    .context-menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+      padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+    .context-menu button { display: block; width: 100%; text-align: left; white-space: nowrap; background: none; border: none; padding: 6px 12px; }
+    .context-menu button:hover:not(:disabled) { background: var(--button-hover); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -39,8 +49,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   /** What is under the pointer (a pin's value, a part's name), for the status bar */
   readonly hover = output<string>();
 
-  private readonly service = inject(EditorService);
-  private readonly editor = this.service.editor;
+  readonly service = inject(EditorService);
+  readonly editor = this.service.editor;
   private readonly zone = inject(NgZone);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private ctx: CanvasRenderingContext2D | null = null;
@@ -421,6 +431,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   }
 
   pointerDown(e: PointerEvent): void {
+    this.service.signalMenu.set(null);
     const at = this.point(e);
     const canvas = this.canvasRef().nativeElement;
     canvas.setPointerCapture(e.pointerId);
@@ -509,6 +520,13 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.hover.emit(text);
   }
 
+  showSignal(): void {
+    const pin = this.editor.contextPin;
+    this.service.signalMenu.set(null);
+    if (pin) this.service.act((ed) => ed.addSignal(pin));
+    this.service.timingOpen.set(true);
+  }
+
   pointerUp(e: PointerEvent): void {
     const at = this.point(e);
     this.pointers.delete(e.pointerId);
@@ -518,7 +536,11 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       this.canvasRef().nativeElement.classList.remove('panning');
       // Only a recent movement flings the view
       if (performance.now() - this.lastMove > 80) this.velocity = { x: 0, y: 0 };
-      if (!this.dragged && this.panButton === 2) this.service.act((ed) => ed.secondaryClick());
+      if (!this.dragged && this.panButton === 2) {
+        const world = this.world(at);
+        this.service.act((ed) => ed.secondaryClick(world));
+        if (this.editor.contextPin) this.service.signalMenu.set({ x: at.x, y: at.y });
+      }
       if (!this.dragged && e.pointerType === 'touch') this.service.act((ed) => ed.cancel()); // a tap on empty space
       return;
     }

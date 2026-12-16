@@ -31,7 +31,27 @@
      "label": "Q"
     }
    ],
-   "wires": []
+   "wires": [],
+   "timing": [
+    {
+     "pin": [
+      1,
+      "out"
+     ]
+    },
+    {
+     "pin": [
+      2,
+      "out"
+     ]
+    },
+    {
+     "pin": [
+      3,
+      "in"
+     ]
+    }
+   ]
   }
  },
  "locked": [
@@ -42,7 +62,7 @@
  "steps": [
   {
    "title": "Setting with one wire",
-   "text": "An SR latch needs two inputs, and S and R must not both be 1. A D latch has one data input: while EN (enable) is 1, Q follows D; when EN goes to 0, Q keeps the last value.\n\nS = D AND EN and R = (NOT D) AND EN turn an SR latch into a D latch."
+   "text": "An SR latch needs two inputs, and S and R must not both be 1. A D latch has one data input: while EN (enable) is 1, Q follows D; when EN goes to 0, Q keeps the last value.\n\nS = D AND EN and R = (NOT D) AND EN turn an SR latch into a D latch.\n\nThe timing diagram under the canvas shows D, EN and Q over time: once it works, Q copies D only while EN is high."
   },
   {
    "title": "Build it",
@@ -267,6 +287,26 @@
         "Q"
        ],
        "to": [
+        3,
+        "in"
+       ]
+      }
+     ],
+     "timing": [
+      {
+       "pin": [
+        1,
+        "out"
+       ]
+      },
+      {
+       "pin": [
+        2,
+        "out"
+       ]
+      },
+      {
+       "pin": [
         3,
         "in"
        ]

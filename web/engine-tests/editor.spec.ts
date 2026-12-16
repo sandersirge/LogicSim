@@ -297,3 +297,58 @@ describe('editor', () => {
     expect(f.current().components).toHaveLength(2);
   });
 });
+
+describe('timing diagram signals', () => {
+  it('are added once per net, follow edits and undo, record and are saved', () => {
+    const e = new Editor();
+    e.running = false;
+    const sw = place(e, 'switch', 0, 0);
+    const not = place(e, 'not', 6, 0);
+    const led = place(e, 'led', 12, 0);
+    drag(e, pin(e, sw, 'out'), pin(e, not, 'in'));
+    drag(e, pin(e, not, 'out'), pin(e, led, 'in'));
+    e.editComponent(sw, 'A', e.current().find(sw)!.props);
+    e.endEdit();
+
+    expect(e.addSignalOf(sw)).toBe(true);
+    expect(e.addSignal({ component: not, pin: 0 })).toBe(false); // the same net as A
+    expect(e.addSignalOf(led)).toBe(true);
+    expect(e.timingSignals[1].pin).toEqual({ component: led, pin: 0 });
+    expect([e.signalName(0), e.signalName(1)]).toEqual(['A', `LED ${led}`]);
+    e.renameSignal(1, 'Y');
+    e.moveSignal(1, -1);
+    expect([e.signalName(0), e.signalName(1)]).toEqual(['Y', 'A']);
+    e.undo();
+    e.undo();
+    expect([e.signalName(0), e.signalName(1)]).toEqual(['A', `LED ${led}`]);
+    e.redo();
+
+    // A flip shows on the LED a tick later
+    for (let i = 0; i < 5; i++) e.stepTick();
+    const before = e.sim.now();
+    click(e, { x: 1, y: 1 });
+    for (let i = 0; i < 5; i++) e.stepTick();
+    const changes = e.signalHistory(1)!.changes;
+    expect(changes[changes.length - 1].tick).toBe(before + 1);
+    expect(changes[changes.length - 1].value.bits).toBe(0);
+    e.resetSimulation();
+    expect(e.sim.now()).toBe(0);
+    expect(e.signalHistory(1)!.changes[0].tick).toBe(0);
+
+    // Saved with the circuit
+    const again = loadDocument(saveDocument(e.doc));
+    expect(again.document.main.timing).toEqual(e.timingSignals);
+
+    // A secondary click on a wire offers its source pin
+    e.secondaryClick({ x: 9, y: 1 });
+    expect(e.contextPin).toEqual({ component: not, pin: 1 });
+    e.secondaryClick({ x: 30, y: 30 });
+    expect(e.contextPin).toBeNull();
+
+    e.selected = new Set([sw]);
+    e.deleteSelection();
+    expect(e.timingSignals).toHaveLength(1);
+    e.removeSignal(0);
+    expect(e.timingSignals).toHaveLength(0);
+  });
+});

@@ -189,6 +189,14 @@ export class Properties {
     this.editor.endEdit();
   }
 
+  protected canShowSignal(c: Part): boolean {
+    return this.editor.editPath.length === 0 && c.kind !== 'text' && c.kind !== 'tunnel';
+  }
+  protected showSignal(c: Part): void {
+    this.service.act((e) => e.addSignalOf(c.id));
+    this.service.timingOpen.set(true);
+  }
+
   protected rotate(): void {
     this.service.act((e) => e.rotateSelection());
   }

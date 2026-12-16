@@ -85,6 +85,45 @@ function sameShape(a: Prim, na: Netlist, b: Prim, nb: Netlist): boolean {
   return true;
 }
 
+/** A watched net's value over time, for the timing diagram */
+export interface Change {
+  tick: number;
+  value: Value;
+}
+
+export class History {
+  /** The first is the value when recording started (or the oldest kept) */
+  changes: Change[] = [];
+  /** Older changes were dropped to stay within the limit */
+  truncated = false;
+
+  /** The value at a tick (X before the first change) */
+  at(tick: number, width: number): Value {
+    let lo = 0;
+    let hi = this.changes.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.changes[mid].tick <= tick) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo === 0 ? Value.x(width) : this.changes[lo - 1].value;
+  }
+
+  clone(): History {
+    const h = new History();
+    h.changes = [...this.changes];
+    h.truncated = this.truncated;
+    return h;
+  }
+}
+
+export const DEFAULT_HISTORY = 20_000;
+
+interface Watched {
+  history: History;
+  limit: number;
+}
+
 /** Called for every net whose value changes (used by the canvas to start signal animations) */
 export type ChangeListener = (net: number, value: Value, previous: Value, time: number) => void;
 
@@ -101,6 +140,7 @@ export class Simulator {
   private time = 0;
   private netEvents = 0;
   private total = 0;
+  private histories = new Map<number, Watched>();
   onChange: ChangeListener | null = null;
 
   constructor(netlist: Netlist = new Netlist()) {
@@ -110,6 +150,10 @@ export class Simulator {
 
   /** Power-on: every net X, stored values 0, sources drive their values at tick 0 */
   reset(): void {
+    for (const [net, watched] of this.histories) {
+      watched.history = new History();
+      watched.history.changes.push({ tick: 0, value: Value.x(this.netlist.nets[net].width) });
+    }
     const n = this.netlist.nets.length;
     this.values = this.netlist.nets.map((net) => Value.x(net.width));
     this.scheduled = [...this.values];
@@ -189,6 +233,9 @@ export class Simulator {
         p.out.forEach((net, k) => {
           this.values[net] = previous.values[old!.out[k]];
           this.changed[net] = previous.changed[old!.out[k]];
+          // A watched net keeps what it recorded
+          const h = previous.histories.get(old!.out[k]);
+          if (h) this.histories.set(net, { history: h.history.clone(), limit: h.limit });
         });
       }
       if (p.kind === 'clock') {
@@ -251,6 +298,55 @@ export class Simulator {
       events += this.total - before;
     }
     return 'stable';
+  }
+
+  /**
+   * Records the changes of a net (the timing diagram), at most limit of them: the oldest are
+   * dropped. Watching a net that is already watched keeps its history (a new limit applies).
+   * reset() starts every history again; carryOver() keeps those of the nets it carries over.
+   */
+  watch(net: number, limit = DEFAULT_HISTORY): void {
+    limit = Math.max(limit, 2);
+    const watched = this.histories.get(net);
+    if (watched) {
+      watched.limit = limit;
+      return;
+    }
+    const history = new History();
+    history.changes.push({ tick: this.time, value: this.values[net] });
+    this.histories.set(net, { history, limit });
+  }
+  unwatch(net: number): void {
+    this.histories.delete(net);
+  }
+  unwatchAll(): void {
+    this.histories.clear();
+  }
+  watching(net: number): boolean {
+    return this.histories.has(net);
+  }
+  /** null when the net is not watched */
+  history(net: number): History | null {
+    return this.histories.get(net)?.history ?? null;
+  }
+
+  private record(net: number): void {
+    const watched = this.histories.get(net);
+    if (!watched) return;
+    const changes = watched.history.changes;
+    const v = this.values[net];
+    const last = changes[changes.length - 1];
+    if (last && last.tick === this.time) {
+      changes[changes.length - 1] = { tick: this.time, value: v }; // a change at the same tick replaces the last one
+      if (changes.length >= 2 && changes[changes.length - 2].value.equals(v)) changes.pop(); // and that undid it
+      return;
+    }
+    changes.push({ tick: this.time, value: v });
+    if (changes.length > watched.limit) {
+      // Drop the oldest half at once (so dropping is rare)
+      changes.splice(0, Math.floor(watched.limit / 2));
+      watched.history.truncated = true;
+    }
   }
 
   /** The first tick that has not been processed yet */
@@ -316,6 +412,7 @@ export class Simulator {
     if (value.equals(previous)) return;
     this.values[n] = value;
     this.changed[n] = this.time;
+    if (this.histories.size > 0) this.record(n);
     this.onChange?.(n, value, previous, this.time);
     for (const reader of this.netlist.nets[n].readers) this.evaluatePrim(reader);
   }

@@ -31,6 +31,7 @@ const Component* Circuit::find(int id) const {
 void Circuit::remove(int id) {
 	std::erase_if(components, [id](const Component& c) { return c.id == id; });
 	std::erase_if(wires, [id](const Wire& w) { return w.from.component == id || w.to.component == id; });
+	std::erase_if(timing, [id](const TimingSignal& t) { return t.pin.component == id; });
 }
 
 const ChipDef* Library::find(std::string_view name) const {

@@ -124,6 +124,12 @@ binary, hex or decimal, up to 16 input bits. It copies as text, Markdown or CSV,
 eight one-bit inputs gives the simplest expression of each one-bit output, such as
 `Y = A·B' + A'·B`.
 
+**Timing diagram:** View > Timing diagram draws chosen signals over time under the canvas: one-bit
+signals as high and low lines, buses as boxes with their value in hex. Right-click a wire or pin and
+choose **Show in timing diagram** (or use the button in a part's properties). Point at it to read
+every value at that tick, click twice to measure the ticks between two moments, and copy it all as
+CSV. The signals are saved with the circuit.
+
 **Assembler:** select a ROM and its **Assembly** tab takes the tiny computer's programs as text,
 one instruction per line, with labels to jump to and `;` comments:
 

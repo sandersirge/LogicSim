@@ -88,6 +88,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --tour N                show step N of the tour of the window
   --select LABEL          select the parts with this label (their properties show)
   --truth-table           show Tools > Truth table (of the selected parts, if any)
+  --timing                show View > Timing diagram
 )";
 
 } // namespace
@@ -112,6 +113,8 @@ int main(int argc, char* argv[]) {
 			options.learn = true;
 		} else if (arg == "--truth-table") {
 			options.truthTable = true;
+		} else if (arg == "--timing") {
+			options.timing = true;
 		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour" ||
 		           arg == "--select") {
 			if (i + 1 >= argc) {

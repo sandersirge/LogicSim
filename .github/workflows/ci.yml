@@ -63,6 +63,9 @@ jobs:
           test "$(stat -c %s smoke/assembly.png)" -gt 30000
           xvfb-run -a -s "-screen 0 1920x1080x24" build/bin/logicsim examples/plexers.json --truth-table --screenshot smoke/truth-table.png
           test "$(stat -c %s smoke/truth-table.png)" -gt 30000
+          # The timing diagram of a lesson that opens with its signals in it
+          xvfb-run -a -s "-screen 0 1920x1080x24" build/bin/logicsim --lesson unknown-and-delay --ticks 10 --screenshot smoke/timing.png
+          test "$(stat -c %s smoke/timing.png)" -gt 30000
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.runner == 'ubuntu-26.04'

@@ -30,10 +30,18 @@ export interface Wire {
   bends: Point[];
 }
 
+/** A signal shown in the timing diagram: the net of a pin, under a name ("" = the pin's own name) */
+export interface TimingSignal {
+  pin: PinRef;
+  name: string;
+}
+
 export class Circuit {
   name = '';
   components: Component[] = [];
   wires: Wire[] = [];
+  /** The timing diagram's signals, top to bottom */
+  timing: TimingSignal[] = [];
   nextId = 1;
 
   /** Places a component with default settings (or the given ones); returns its id */
@@ -49,10 +57,11 @@ export class Circuit {
     return this.components.find((c) => c.id === id);
   }
 
-  /** Removes the component and every wire attached to it */
+  /** Removes the component and every wire (and timing signal) attached to it */
   remove(id: number): void {
     this.components = this.components.filter((c) => c.id !== id);
     this.wires = this.wires.filter((w) => w.from.component !== id && w.to.component !== id);
+    this.timing = this.timing.filter((t) => t.pin.component !== id);
   }
 
   clone(): Circuit {
@@ -61,6 +70,7 @@ export class Circuit {
     c.nextId = this.nextId;
     c.components = this.components.map(cloneComponent);
     c.wires = this.wires.map(cloneWire);
+    c.timing = this.timing.map((t) => ({ pin: { ...t.pin }, name: t.name }));
     return c;
   }
 }

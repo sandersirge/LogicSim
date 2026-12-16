@@ -31,7 +31,27 @@
      "label": "Q"
     }
    ],
-   "wires": []
+   "wires": [],
+   "timing": [
+    {
+     "pin": [
+      1,
+      "out"
+     ]
+    },
+    {
+     "pin": [
+      2,
+      "out"
+     ]
+    },
+    {
+     "pin": [
+      3,
+      "in"
+     ]
+    }
+   ]
   }
  },
  "locked": [
@@ -150,13 +170,33 @@
         "in"
        ]
       }
+     ],
+     "timing": [
+      {
+       "pin": [
+        1,
+        "out"
+       ]
+      },
+      {
+       "pin": [
+        2,
+        "out"
+       ]
+      },
+      {
+       "pin": [
+        3,
+        "in"
+       ]
+      }
      ]
     }
    }
   },
   {
    "title": "Why edges",
-   "text": "Because flip-flops only change on the clock edge, a circuit can read its own outputs, work out new values, and store them all at the next edge without the new values running ahead. Counters, registers and CPUs are built on that."
+   "text": "Because flip-flops only change on the clock edge, a circuit can read its own outputs, work out new values, and store them all at the next edge without the new values running ahead. Counters, registers and CPUs are built on that.\n\nIn the timing diagram under the canvas, Q only ever changes a tick after CLK rises, whatever D does in between."
   }
  ]
 }

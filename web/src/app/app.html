@@ -37,8 +37,11 @@
 
 <main [class.lesson]="learning.session()" [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'">
   <app-toolbox class="side left" />
-  <div class="stage" data-tour="canvas">
+  <div class="stage" data-tour="canvas" [class.timing]="service.timingOpen()">
     <app-circuit-canvas (hover)="hover.set($event)" />
+    @if (service.timingOpen()) {
+      <app-timing-panel />
+    }
     @if (breadcrumbs().length > 0) {
       <nav class="breadcrumbs" aria-label="Chip being edited">
         @for (level of breadcrumbs(); track $index; let last = $last) {

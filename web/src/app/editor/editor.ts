@@ -4,12 +4,12 @@
 // turns pointer events into grid points, and panels call the commands. Runs in Node for the tests.
 
 import {
-  Circuit, Component, Document, Library, PinRef, Point, Wire, chipFromSelection, cloneComponent, countInstances,
+  Circuit, Component, Document, Library, PinRef, Point, TimingSignal, Wire, chipFromSelection, cloneComponent, countInstances,
   mergeLibrary, portIds, remapChipPins, renameChip, specOf as engineSpecOf,
 } from '../engine/circuit';
 import { Compiled, compile } from '../engine/compiler';
 import { ComponentSpec, Kind, Props, cloneProps, defaultProps, info, pinIndex, propsEqual, sanitize } from '../engine/components';
-import { Simulator } from '../engine/simulator';
+import { History, Simulator } from '../engine/simulator';
 import { Value } from '../engine/value';
 import {
   Segment, Vec, distanceToSegment, gridPoints, pinPosition, rotatedSize, routeAround, wireOverlaps, wirePath,
@@ -89,6 +89,8 @@ export class Editor {
   private tickDebt = 0;
   private eventCounter = 0;
   private eventTimer = 0;
+  /** The pin a secondary click on a pin or wire offers for the timing diagram */
+  contextPin: PinRef | null = null;
 
   constructor() {
     this.newDocument();
@@ -211,6 +213,7 @@ export class Editor {
     this.tickDebt = 0;
     this.listener.rebuilt?.();
     this.sim.onChange = (net, value, previous) => this.listener.netChanged?.(net, value, previous);
+    this.watchSignals();
     this.oscillating = settle && this.sim.settle(EVENT_BUDGET) === 'oscillating';
     this.findOverlaps();
   }
@@ -779,12 +782,22 @@ export class Editor {
     }
   }
 
-  /** A secondary click (not a drag): cancels wiring and placing */
-  secondaryClick(): void {
+  /** A secondary click (not a drag): cancels wiring and placing; on a pin or wire it offers the
+   *  signal for the timing diagram (contextPin) */
+  secondaryClick(world: Vec = this.mouse): void {
+    this.contextPin = null;
     if (this.mode === 'wiring' || this.mode === 'placing') {
       this.mode = 'idle';
       this.wireBends = [];
+      return;
     }
+    const pin = this.pinAt(world);
+    if (pin) {
+      this.contextPin = pin;
+      return;
+    }
+    const wire = this.wireAt(world);
+    if (wire >= 0) this.contextPin = { ...this.current().wires[wire].from };
   }
 
   private isOutput(spec: ComponentSpec, pin: number): boolean {
@@ -1047,6 +1060,109 @@ export class Editor {
   stepEvent(): void {
     this.running = false;
     this.sim.stepEvent();
+  }
+
+  // ---------------------------------------------------------------------------- Timing diagram
+  // The main circuit's signals (none are recorded while a chip is open)
+
+  get timingSignals(): readonly TimingSignal[] {
+    return this.doc.main.timing;
+  }
+
+  private signalNet(index: number): number {
+    if (this.editPath.length > 0 || index < 0 || index >= this.doc.main.timing.length) return -1;
+    const { pin } = this.doc.main.timing[index];
+    return this.compiled.net(pin.component, pin.pin);
+  }
+
+  private watchSignals(): void {
+    for (let i = 0; i < this.doc.main.timing.length; i++) {
+      const net = this.signalNet(i);
+      if (net >= 0) this.sim.watch(net);
+    }
+  }
+
+  /** Adds the net of a pin of the main circuit (an undo step); false when it is shown already or a
+   *  chip is open */
+  addSignal(pin: PinRef): boolean {
+    if (this.editPath.length > 0 || !this.doc.main.find(pin.component)) return false;
+    // One row per net: a pin on a net that is shown already adds nothing
+    const net = this.compiled.net(pin.component, pin.pin);
+    for (let i = 0; i < this.doc.main.timing.length; i++) {
+      const other = this.doc.main.timing[i].pin;
+      if ((other.component === pin.component && other.pin === pin.pin) || (net >= 0 && this.signalNet(i) === net)) {
+        return false;
+      }
+    }
+    this.beginChange();
+    this.doc.main.timing.push({ pin: { ...pin }, name: '' });
+    this.watchSignals();
+    return true;
+  }
+
+  /** Adds a part's signal: a probe's, LED's or output pin's input, otherwise its first output */
+  addSignalOf(component: number): boolean {
+    const c = this.current().find(component);
+    if (!c) return false;
+    const spec = this.specOf(c);
+    const display = c.kind === 'probe' || c.kind === 'led' || c.kind === 'output_pin' || c.kind === 'hex_display';
+    const pin = spec.pins.findIndex((p) => p.output !== display);
+    return pin >= 0 && this.addSignal({ component, pin });
+  }
+
+  removeSignal(index: number): void {
+    if (index < 0 || index >= this.doc.main.timing.length) return;
+    this.beginChange();
+    this.doc.main.timing.splice(index, 1);
+  }
+
+  /** Up (-1) or down (+1) */
+  moveSignal(index: number, by: number): void {
+    const timing = this.doc.main.timing;
+    const to = index + by;
+    if (index < 0 || index >= timing.length || to < 0 || to >= timing.length) return;
+    this.beginChange();
+    const list = this.doc.main.timing;
+    [list[index], list[to]] = [list[to], list[index]];
+  }
+
+  renameSignal(index: number, name: string): void {
+    if (index < 0 || index >= this.doc.main.timing.length || this.doc.main.timing[index].name === name) return;
+    this.beginChange();
+    this.doc.main.timing[index].name = name;
+  }
+
+  /** Its name, or "A", "Counter 4.CO" (the part and pin) when it has none */
+  signalName(index: number): string {
+    const t = this.doc.main.timing[index];
+    if (!t) return '';
+    if (t.name !== '') return t.name;
+    const c = this.doc.main.find(t.pin.component);
+    if (!c) return '?';
+    const base = c.label !== '' ? c.label : `${info(c.kind).name} ${c.id}`;
+    const spec = engineSpecOf(c, this.doc.library);
+    const pin = spec.pins[t.pin.pin];
+    if (!pin) return base;
+    // The pin is named unless it is the part's only pin of its direction
+    const same = spec.pins.filter((p) => p.output === pin.output).length;
+    return same === 1 ? base : `${base}.${pin.name}`;
+  }
+
+  signalWidth(index: number): number {
+    const net = this.signalNet(index);
+    return net >= 0 ? this.compiled.netlist.nets[net].width : 1;
+  }
+
+  /** What was recorded (null while a chip is open or the pin is not connected) */
+  signalHistory(index: number): History | null {
+    const net = this.signalNet(index);
+    return net >= 0 ? this.sim.history(net) : null;
+  }
+
+  /** Starts every history again (time goes on) */
+  clearHistories(): void {
+    this.sim.unwatchAll();
+    this.watchSignals();
   }
 
   /** Power on again: every wire unknown, stored values 0 */

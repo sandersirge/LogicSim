@@ -17,6 +17,7 @@ class C:
         self.components = []
         self.wires = []
         self.chips = {}
+        self.timing = []
         self.next_id = 1
 
     def add(self, kind, x, y, label="", rotation=0, **props):
@@ -41,6 +42,13 @@ class C:
             w["bends"] = [list(p) for p in bends]
         self.wires.append(w)
 
+    def show(self, id, pin, name=""):
+        """Adds the signal of a pin to the timing diagram (View > Timing diagram)."""
+        signal = {"pin": [id, pin]}
+        if name:
+            signal["name"] = name
+        self.timing.append(signal)
+
     def use_chip(self, name, chip):
         """Adds a chip (made with chip()) and the chips it uses to the library."""
         self.chips.update(chip["library"])
@@ -49,6 +57,8 @@ class C:
     def doc(self):
         result = {"circuit": {"name": self.name, "components": copy.deepcopy(self.components),
                               "wires": copy.deepcopy(self.wires)}}
+        if self.timing:
+            result["circuit"]["timing"] = copy.deepcopy(self.timing)
         if self.chips:
             result["chips"] = copy.deepcopy(self.chips)
         return result

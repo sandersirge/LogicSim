@@ -1,0 +1,410 @@
+{
+ "about": "Writes tests/recorder_cases.json: small circuits, input changes at given ticks and the changes",
+ "cases": [
+  {
+   "name": "a buffer chain",
+   "document": {
+    "format": "logicsim",
+    "version": 1,
+    "circuit": {
+     "name": "Buffers",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "buffer",
+       "x": 6,
+       "y": 2,
+       "label": "B1"
+      },
+      {
+       "id": 3,
+       "type": "buffer",
+       "x": 10,
+       "y": 2,
+       "label": "B2"
+      },
+      {
+       "id": 4,
+       "type": "led",
+       "x": 14,
+       "y": 2,
+       "label": "Y"
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        3,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        4,
+        "in"
+       ]
+      }
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 10,
+     "set": {
+      "A": 1
+     }
+    },
+    {
+     "at": 20,
+     "set": {
+      "A": 0
+     }
+    }
+   ],
+   "until": 30,
+   "expect": {
+    "A.out": [
+     [
+      0,
+      "0"
+     ],
+     [
+      10,
+      "1"
+     ],
+     [
+      20,
+      "0"
+     ]
+    ],
+    "B1.out": [
+     [
+      0,
+      "X"
+     ],
+     [
+      1,
+      "0"
+     ],
+     [
+      11,
+      "1"
+     ],
+     [
+      21,
+      "0"
+     ]
+    ],
+    "B2.out": [
+     [
+      0,
+      "X"
+     ],
+     [
+      2,
+      "0"
+     ],
+     [
+      12,
+      "1"
+     ],
+     [
+      22,
+      "0"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "a hazard pulse",
+   "document": {
+    "format": "logicsim",
+    "version": 1,
+    "circuit": {
+     "name": "Hazard",
+     "components": [
+      {
+       "id": 1,
+       "type": "switch",
+       "x": 2,
+       "y": 2,
+       "label": "A"
+      },
+      {
+       "id": 2,
+       "type": "not",
+       "x": 6,
+       "y": 6,
+       "label": "N"
+      },
+      {
+       "id": 3,
+       "type": "and",
+       "x": 10,
+       "y": 2,
+       "label": "G"
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        3,
+        "in0"
+       ]
+      },
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        3,
+        "in1"
+       ]
+      }
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 10,
+     "set": {
+      "A": 1
+     }
+    },
+    {
+     "at": 20,
+     "set": {
+      "A": 0
+     }
+    }
+   ],
+   "until": 30,
+   "expect": {
+    "N.out": [
+     [
+      0,
+      "X"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      11,
+      "0"
+     ],
+     [
+      21,
+      "1"
+     ]
+    ],
+    "G.out": [
+     [
+      0,
+      "X"
+     ],
+     [
+      1,
+      "0"
+     ],
+     [
+      11,
+      "1"
+     ],
+     [
+      12,
+      "0"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "a clock",
+   "document": {
+    "format": "logicsim",
+    "version": 1,
+    "circuit": {
+     "name": "Clock",
+     "components": [
+      {
+       "id": 1,
+       "type": "clock",
+       "x": 2,
+       "y": 2,
+       "label": "CLK",
+       "props": {
+        "period": 4
+       }
+      },
+      {
+       "id": 2,
+       "type": "led",
+       "x": 8,
+       "y": 2,
+       "label": "L"
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   },
+   "steps": [],
+   "until": 9,
+   "expect": {
+    "CLK.out": [
+     [
+      0,
+      "0"
+     ],
+     [
+      2,
+      "1"
+     ],
+     [
+      4,
+      "0"
+     ],
+     [
+      6,
+      "1"
+     ],
+     [
+      8,
+      "0"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "a bus",
+   "document": {
+    "format": "logicsim",
+    "version": 1,
+    "circuit": {
+     "name": "Bus",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 2,
+       "label": "N",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 2,
+       "type": "probe",
+       "x": 10,
+       "y": 2,
+       "label": "P",
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        2,
+        "in"
+       ]
+      }
+     ]
+    }
+   },
+   "steps": [
+    {
+     "at": 3,
+     "set": {
+      "N": 5
+     }
+    },
+    {
+     "at": 6,
+     "set": {
+      "N": 5
+     }
+    },
+    {
+     "at": 8,
+     "set": {
+      "N": 10
+     }
+    }
+   ],
+   "until": 12,
+   "expect": {
+    "N.out": [
+     [
+      0,
+      "0000"
+     ],
+     [
+      3,
+      "0101"
+     ],
+     [
+      8,
+      "1010"
+     ]
+    ]
+   }
+  }
+ ]
+}

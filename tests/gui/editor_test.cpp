@@ -522,5 +522,62 @@ int main() {
 		      "a light that was on before the step does not count");
 	}
 
+	// The timing diagram: signals are added once per net, follow edits, undo and saving, and record
+	{
+		gui::Editor t;
+		t.setRunning(false);
+		logic::Document doc;
+		int a = doc.main.add(Kind::Switch, 0, 0);
+		doc.main.find(a)->label = "A";
+		int n = doc.main.add(Kind::Not, 4, 0);
+		int y = doc.main.add(Kind::Led, 8, 0);
+		connect(doc.main, doc.library, a, "out", n, "in");
+		connect(doc.main, doc.library, n, "out", y, "in");
+		t.load(doc, "timing");
+		check(t.addSignalOf(a) && t.timingSignals().size() == 1, "a switch's signal is added");
+		check(!t.addSignal({n, 0}), "the same net again (the NOT's input) is not added twice");
+		check(t.addSignalOf(y) && t.timingSignals().back().pin == PinRef{y, 0},
+		      "an LED's input is its signal");
+		check(t.signalName(0) == "A" && t.signalName(1) == "LED 3",
+		      std::format("names: {}, {}", t.signalName(0), t.signalName(1)));
+		t.renameSignal(1, "Y");
+		t.moveSignal(1, -1);
+		check(t.signalName(0) == "Y" && t.signalName(1) == "A", "renamed and moved up");
+		t.undo();
+		t.undo();
+		check(t.signalName(0) == "A" && t.signalName(1) == "LED 3", "undo takes both back");
+		t.redo();
+
+		const logic::History* h = t.signalHistory(1);
+		check(h != nullptr && !h->changes.empty(), "the LED is recorded");
+		t.selectLabel("A");
+		t.runTicks(5);
+		logic::Tick before = t.time();
+		ImVec2 onA = t.camera().toScreen(ImVec2{1.f, 1.f}); // flip A (the view was fitted to the circuit)
+		t.mouseMoved(onA);
+		t.mousePressed(Button::Left, onA, false);
+		t.mouseReleased(Button::Left, onA);
+		t.runTicks(5);
+		h = t.signalHistory(1);
+		check(h != nullptr && h->changes.back().tick == before + 1 && h->changes.back().value.bits == 0,
+		      std::format("the LED goes off a tick after A flips ({} changes)", h ? h->changes.size() : 0));
+		t.resetSimulation();
+		check(t.signalHistory(1)->changes.front().tick == 0 && t.time() == 0,
+		      "reset starts the diagram again");
+
+		std::filesystem::path file = std::filesystem::temp_directory_path() / "logicsim_timing_test.json";
+		std::string error;
+		check(t.save(file, error), "saves: " + error);
+		gui::Editor again;
+		check(again.open(file, error) && again.timingSignals() == t.timingSignals(), "the signals are saved");
+		std::filesystem::remove(file);
+
+		t.selectLabel("A");
+		t.deleteSelection();
+		check(t.timingSignals().size() == 1, "deleting a part removes its signal");
+		t.removeSignal(0);
+		check(t.timingSignals().empty(), "removed");
+	}
+
 	return test::report("editor_test");
 }

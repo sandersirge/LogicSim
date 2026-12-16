@@ -223,9 +223,126 @@ void Editor::rebuild(Restart restart, bool settle) {
 			errorComponents_.insert(d.component);
 		}
 	}
+	watchSignals();
 	tickDebt_ = 0.0;
 	oscillating_ = settle && sim_.settle(EVENT_BUDGET) == logic::SettleResult::Oscillating;
 	findOverlaps();
+}
+
+// ------------------------------------------------------------------------------ Timing diagram
+
+int Editor::signalNet(size_t index) const {
+	if (!editPath_.empty() || index >= doc_.main.timing.size()) {
+		return -1;
+	}
+	const PinRef& pin = doc_.main.timing[index].pin;
+	return compiled_.net(pin.component, pin.pin);
+}
+
+void Editor::watchSignals() {
+	for (size_t i = 0; i < doc_.main.timing.size(); i++) {
+		if (int net = signalNet(i); net >= 0) {
+			sim_.watch(net);
+		}
+	}
+}
+
+bool Editor::addSignal(PinRef pin) {
+	if (!editPath_.empty() || doc_.main.find(pin.component) == nullptr) {
+		return false;
+	}
+	// One row per net: a pin on a net that is shown already adds nothing
+	int net = compiled_.net(pin.component, pin.pin);
+	for (size_t i = 0; i < doc_.main.timing.size(); i++) {
+		if (doc_.main.timing[i].pin == pin || (net >= 0 && signalNet(i) == net)) {
+			return false;
+		}
+	}
+	beginChange();
+	doc_.main.timing.push_back({pin, {}});
+	watchSignals();
+	return true;
+}
+
+bool Editor::addSignalOf(int component) {
+	const Component* c = current().find(component);
+	if (c == nullptr) {
+		return false;
+	}
+	ComponentSpec spec = specOf(*c);
+	bool display = c->kind == Kind::Probe || c->kind == Kind::Led || c->kind == Kind::OutputPin ||
+	               c->kind == Kind::HexDisplay;
+	for (size_t i = 0; i < spec.pins.size(); i++) {
+		if (spec.pins[i].output != display) {
+			return addSignal(PinRef{component, static_cast<int>(i)});
+		}
+	}
+	return false;
+}
+
+void Editor::removeSignal(size_t index) {
+	if (index >= doc_.main.timing.size()) {
+		return;
+	}
+	beginChange();
+	doc_.main.timing.erase(doc_.main.timing.begin() + static_cast<long>(index));
+}
+
+void Editor::moveSignal(size_t index, int by) {
+	auto& timing = doc_.main.timing;
+	long to = static_cast<long>(index) + by;
+	if (index >= timing.size() || to < 0 || to >= static_cast<long>(timing.size())) {
+		return;
+	}
+	beginChange();
+	std::swap(timing[index], timing[static_cast<size_t>(to)]);
+}
+
+void Editor::renameSignal(size_t index, const std::string& name) {
+	if (index >= doc_.main.timing.size() || doc_.main.timing[index].name == name) {
+		return;
+	}
+	beginChange();
+	doc_.main.timing[index].name = name;
+}
+
+std::string Editor::signalName(size_t index) const {
+	if (index >= doc_.main.timing.size()) {
+		return {};
+	}
+	const logic::TimingSignal& t = doc_.main.timing[index];
+	if (!t.name.empty()) {
+		return t.name;
+	}
+	const Component* c = doc_.main.find(t.pin.component);
+	if (c == nullptr) {
+		return "?";
+	}
+	std::string base = c->label.empty() ? std::format("{} {}", logic::info(c->kind).name, c->id) : c->label;
+	ComponentSpec spec = logic::specOf(*c, doc_.library);
+	if (t.pin.pin < 0 || t.pin.pin >= static_cast<int>(spec.pins.size())) {
+		return base;
+	}
+	// The pin is named unless it is the part's only pin of its direction
+	const logic::PinSpec& pin = spec.pins[static_cast<size_t>(t.pin.pin)];
+	long same =
+	    std::ranges::count_if(spec.pins, [&](const logic::PinSpec& p) { return p.output == pin.output; });
+	return same == 1 ? base : base + "." + pin.name;
+}
+
+int Editor::signalWidth(size_t index) const {
+	int net = signalNet(index);
+	return net >= 0 ? compiled_.netlist.nets[static_cast<size_t>(net)].width : 1;
+}
+
+const logic::History* Editor::signalHistory(size_t index) const {
+	int net = signalNet(index);
+	return net >= 0 ? sim_.history(net) : nullptr;
+}
+
+void Editor::clearHistories() {
+	sim_.unwatchAll();
+	watchSignals();
 }
 
 void Editor::undo() {
@@ -851,10 +968,14 @@ void Editor::mouseReleased(sf::Mouse::Button button, ImVec2 screen) {
 	    (button == sf::Mouse::Button::Right || button == sf::Mouse::Button::Middle)) {
 		mode_ = beforePan_;
 		if (!dragged_ && button == sf::Mouse::Button::Right) {
-			// A right click (no drag) cancels wiring / placing
+			// A right click (no drag) cancels wiring / placing; on a pin or wire it offers the signal
 			if (mode_ == Mode::Wiring || mode_ == Mode::Placing) {
 				mode_ = Mode::Idle;
 				wireBends_.clear();
+			} else if (std::optional<PinRef> pin = pinAt(world)) {
+				contextPin_ = pin;
+			} else if (int wire = wireAt(world); wire >= 0) {
+				contextPin_ = current().wires[static_cast<size_t>(wire)].from;
 			}
 		}
 		return;
@@ -1567,6 +1688,12 @@ void Editor::propertiesPanel() {
 	}
 
 	ImGui::Spacing();
+	if (editPath_.empty() && c->kind != Kind::Text && c->kind != Kind::Tunnel) {
+		if (ImGui::Button("Show in timing diagram")) {
+			addSignalOf(c->id);
+		}
+		ImGui::SetItemTooltip("Its signal over time, under the canvas (View > Timing diagram)");
+	}
 	if (ImGui::Button("Rotate  (R)")) {
 		rotateSelection();
 		return;

@@ -105,6 +105,15 @@ function circuitToJson(circuit: Circuit, library: Library): Json {
   }
   const j: Json = { components, wires };
   if (circuit.name !== '') j['name'] = circuit.name;
+  const timing: Json[] = [];
+  for (const t of circuit.timing) {
+    const pin = pinName(t.pin);
+    if (pin === '') continue;
+    const jt: Json = { pin: [t.pin.component, pin] };
+    if (t.name !== '') jt['name'] = t.name;
+    timing.push(jt);
+  }
+  if (timing.length > 0) j['timing'] = timing;
   return j;
 }
 
@@ -132,8 +141,7 @@ function componentsFromJson(j: Json, circuit: Circuit, warnings: string[]): void
 }
 
 function wiresFromJson(j: Json, circuit: Circuit, library: Library, warnings: string[]): void {
-  const list = j['wires'];
-  if (list === undefined) return;
+  const list = j['wires'] ?? [];
   if (!Array.isArray(list)) throw new Error('"wires" should be a list');
   const pinRef = (end: unknown): PinRef => {
     if (!Array.isArray(end) || end.length !== 2 || typeof end[0] !== 'number' || typeof end[1] !== 'string') {
@@ -158,6 +166,17 @@ function wiresFromJson(j: Json, circuit: Circuit, library: Library, warnings: st
         })
       : [];
     circuit.wires.push({ from, to, bends });
+  }
+  const timing = j['timing'] ?? [];
+  if (!Array.isArray(timing)) throw new Error('"timing" should be a list');
+  for (const jt of timing) {
+    if (!isObject(jt)) throw new Error('a timing diagram signal should be an object');
+    const pin = pinRef(jt['pin']);
+    if (pin.pin < 0) {
+      warnings.push(`A timing diagram signal of a missing pin was skipped (${JSON.stringify(jt)})`);
+      continue;
+    }
+    circuit.timing.push({ pin, name: str(jt, 'name', '') });
   }
 }
 

@@ -114,6 +114,30 @@ public:
 	// Where wires of different signals run on top of each other (they are not connected)
 	const std::vector<Segment>& overlaps() const { return overlaps_; }
 
+	// --- Timing diagram: the main circuit's signals (none are recorded while a chip is open)
+	const std::vector<logic::TimingSignal>& timingSignals() const { return doc_.main.timing; }
+	// Adds the net of a pin of the main circuit (an undo step); false when it is shown already or a
+	// chip is open
+	bool addSignal(PinRef pin);
+	// Adds a part's signal: a probe's, LED's or output pin's input, otherwise its first output
+	bool addSignalOf(int component);
+	void removeSignal(size_t index);
+	void moveSignal(size_t index, int by); // up (-1) or down (+1)
+	void renameSignal(size_t index, const std::string& name);
+	// Its name, or "A", "Counter 4.CO" (the part and pin) when it has none
+	std::string signalName(size_t index) const;
+	int signalWidth(size_t index) const;
+	// What was recorded (nullptr while a chip is open or the pin is not connected)
+	const logic::History* signalHistory(size_t index) const;
+	// Starts every history again (time goes on)
+	void clearHistories();
+	// A right click on a pin or wire (no drag) since the last call: the pin to offer
+	std::optional<PinRef> takeContextPin() {
+		auto pin = contextPin_;
+		contextPin_.reset();
+		return pin;
+	}
+
 	// --- Drawing and panels
 	void draw(ImDrawList* list);
 	void propertiesPanel();
@@ -175,6 +199,9 @@ private:
 	void findOverlaps();
 	void findJunctions();
 	int overlapAt(ImVec2 world) const; // index into overlaps_ or -1
+	// Watches the nets of the timing diagram's signals (after a recompile or a change of them)
+	void watchSignals();
+	int signalNet(size_t index) const;
 
 	logic::Document doc_;
 	std::filesystem::path path_;
@@ -189,6 +216,7 @@ private:
 	std::vector<Camera> parkedCameras_;
 	std::vector<int> ports_; // portIds of the chip being edited, before the latest change
 	std::string chipName_;   // the name field of the chip panel
+	std::optional<PinRef> contextPin_;
 
 	Camera camera_;
 	ImVec2 canvasMin_{0, 0}, canvasMax_{800, 600};

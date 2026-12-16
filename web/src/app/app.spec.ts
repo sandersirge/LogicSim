@@ -189,6 +189,35 @@ describe('App', () => {
     expect(dialog.querySelector('.rows .row')?.textContent?.replace(/\s+/g, '')).toBe('00');
   });
 
+  it('shows the timing diagram from the View menu and from a part', async () => {
+    const fixture = await open();
+    const page = fixture.nativeElement as HTMLElement;
+    const menu = (label: string) =>
+      [...page.querySelectorAll<HTMLButtonElement>('app-menu-bar nav > .menu > button')].find((b) => b.textContent?.trim() === label)!;
+    const item = (text: string) => [...page.querySelectorAll<HTMLButtonElement>('ul[role="menu"] button')].find((b) => b.textContent?.includes(text))!;
+    menu('View').click();
+    await fixture.whenStable();
+    item('Timing diagram').click();
+    await fixture.whenStable();
+    const panel = () => page.querySelector('app-timing-panel');
+    expect(panel()?.textContent).toContain('Right-click a wire or a pin');
+
+    const service = TestBed.inject(EditorService);
+    const sw = service.editor.current().components.find((c) => c.kind === 'switch')!;
+    service.act((e) => (e.selected = new Set([sw.id])));
+    await fixture.whenStable();
+    const show = [...page.querySelectorAll<HTMLButtonElement>('app-properties button')].find((b) => b.textContent?.includes('Show in timing diagram'))!;
+    show.click();
+    await fixture.whenStable();
+    expect([...panel()!.querySelectorAll('.names .name')].map((n) => n.textContent)).toEqual([`Switch ${sw.id}`]);
+    panel()!.querySelector<HTMLButtonElement>('button[aria-label^="Remove"]')!.click();
+    await fixture.whenStable();
+    expect(service.editor.timingSignals).toHaveLength(0);
+    panel()!.querySelector<HTMLButtonElement>('.close')!.click();
+    await fixture.whenStable();
+    expect(panel()).toBeNull();
+  });
+
   it('keeps the work in the browser and brings it back', async () => {
     const fixture = await open();
     const service = TestBed.inject(EditorService);

@@ -144,6 +144,22 @@ main {
     position: absolute;
     inset: 0;
   }
+
+  app-timing-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--timing-height);
+  }
+
+  &.timing {
+    --timing-height: min(240px, 40%);
+
+    app-circuit-canvas {
+      bottom: var(--timing-height);
+    }
+  }
 }
 
 .message {
