@@ -5,6 +5,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import { CircuitCanvas } from './canvas/circuit-canvas';
 import { EditorService } from './editor/editor.service';
 import { EXAMPLES } from './examples';
+import { LearnDialog } from './learning/learn-dialog';
+import { LearningService } from './learning/learning.service';
+import { LessonPanel } from './learning/lesson-panel';
+import { TourOverlay } from './learning/tour-overlay';
 import { ChipDialog } from './panels/chip-dialog';
 import { Menu, MenuBar } from './panels/menu-bar';
 import { Properties } from './panels/properties';
@@ -16,7 +20,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [ChipDialog, CircuitCanvas, MenuBar, Properties, Toolbox],
+  imports: [ChipDialog, CircuitCanvas, LearnDialog, LessonPanel, MenuBar, Properties, Toolbox, TourOverlay],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +28,13 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 })
 export class App implements OnInit {
   protected readonly service = inject(EditorService);
+  protected readonly learning = inject(LearningService);
+  /** The lesson being done, for the status bar */
+  protected readonly lessonStatus = computed(() => {
+    this.learning.changes();
+    const s = this.learning.session();
+    return s ? `Lesson: ${s.lesson.title}, step ${s.step + 1} of ${s.count}` : '';
+  });
   private readonly editor = this.service.editor;
   protected readonly hover = signal('');
   /** On narrow screens the side panels open over the canvas */
@@ -117,6 +128,9 @@ export class App implements OnInit {
       {
         label: 'Help',
         items: [
+          { label: 'Learn...', shortcut: 'F1', action: () => this.learning.learnOpen.set(true) },
+          { label: 'Tour of the window', action: () => this.learning.startTour() },
+          { label: '', separator: true },
           { label: 'Mouse', note: true },
           { label: '• Toolbox click, then grid click: place (Shift: place more)', note: true },
           { label: '• Drag from a pin to a pin: wire (a click on the grid adds a bend)', note: true },
@@ -142,7 +156,9 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.service.restore()) void this.service.openExample('basics.json');
+    const restored = this.service.restore();
+    if (!restored) void this.service.openExample('basics.json');
+    void this.learning.init(restored);
   }
 
   protected toggleRunning(): void {
@@ -234,6 +250,11 @@ export class App implements OnInit {
       }
     }
     if (e.altKey) return;
+    if (key === 'F1') {
+      e.preventDefault();
+      this.learning.learnOpen.set(true);
+      return;
+    }
     switch (key) {
       case 'Delete':
       case 'Backspace': return act((x) => x.deleteSelection());

@@ -177,8 +177,13 @@ files as the desktop app; circuit files open in both.
    shown in it); each chip in the toolbox has a menu (⋯ or right click) to open or delete it
    (delete only when unused); breadcrumbs above the canvas lead back from a chip; the chip panel
    renames it and sets its colour and description; File > Import chips / Export chips.
-7. **Learning mode:** the Learn window, the lesson panel with Check, hints and Show me, progress
-   kept in the browser's storage, and the tour.
+7. **Learning mode (done):** the Learn window (topics, lessons with difficulty, progress rings
+   and bars, Reset progress), the lesson panel (step text with tables, Check, quiet checking on
+   every change, hints, Show me, Back / Next / Finish, Lesson complete with the next lesson, Start
+   over, Leave), the tour (callouts with a glow, steps that wait for the user, Help > Tour, opens
+   by itself on the first visit) and F1. Progress is kept in the browser's storage in the desktop
+   app's progress.json format; a lesson on screen continues after a reload. The session logic
+   (`src/app/learning/lesson-session.ts`, `tour.ts`) is tested in Node on the real course.
 8. **Release:** a GitHub Actions workflow that builds the app and publishes it to GitHub Pages on
    every push to main; the README links to it.
 

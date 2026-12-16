@@ -1,0 +1,84 @@
+@if (view(); as v) {
+  <div class="head">
+    <h2>Lesson</h2>
+    <button type="button" class="small" title="Leave the lesson (the circuit stays on the canvas)" (click)="learning.leave()">Leave</button>
+  </div>
+  <h3>{{ v.title }}</h3>
+  <div class="steps" role="progressbar" [attr.aria-valuenow]="v.doneCount" aria-valuemin="0" [attr.aria-valuemax]="v.count">
+    <span [style.width.%]="(v.doneCount / v.count) * 100"></span>
+    <em>{{ v.doneCount }} of {{ v.count }} steps done</em>
+  </div>
+
+  @if (v.finished) {
+    <div class="finished">
+      <app-status-mark [done]="true" [size]="56" />
+      <strong>Lesson complete!</strong>
+      <span class="muted">{{ v.usedHints }}</span>
+      @if (v.next) {
+        <button type="button" class="go wide" (click)="learning.startLesson(v.next.id, false)">Next lesson: {{ v.next.title }}</button>
+      } @else {
+        <span class="good">You have finished every lesson there is so far.</span>
+      }
+      <button type="button" class="wide" (click)="learning.learnOpen.set(true)">Back to the course</button>
+      <button type="button" class="wide" (click)="learning.review()">Look at the steps again</button>
+    </div>
+  } @else {
+    <!-- Keyed by the step, so each step slides in -->
+    @for (key of [v.step]; track key) {
+    <div class="step">
+      <h4>Step {{ v.step + 1 }} of {{ v.count }}{{ v.stepTitle ? ': ' + v.stepTitle : '' }}</h4>
+      @for (block of v.blocks; track $index) {
+        @if (block.kind === 'text') {
+          <p>{{ block.text }}</p>
+        } @else {
+          <table>
+            <thead><tr>@for (h of block.header; track $index) { <th>{{ h }}</th> }</tr></thead>
+            <tbody>
+              @for (row of block.rows; track $index) {
+                <tr>@for (cell of row; track $index) { <td>{{ cell }}</td> }</tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+
+      @if (v.hasCheck) {
+        @if (v.done) {
+          <p class="correct" role="status"><app-status-mark [done]="true" [size]="18" /> Correct!</p>
+        } @else if (v.message) {
+          <p class="not-yet" role="status"><strong>Not yet:</strong> {{ v.message }}</p>
+        }
+      }
+    </div>
+    }
+
+    <div class="buttons">
+      <button type="button" [disabled]="v.step === 0" (click)="learning.back()">Back</button>
+      @if (v.hasCheck && !v.done) {
+        <button type="button" class="primary" title="Test the circuit against this step" (click)="learning.check()">Check</button>
+      } @else {
+        <span></span>
+      }
+      <button type="button" class="go" [disabled]="!v.canGoOn" [class.ready]="v.canGoOn && v.hasCheck"
+              [title]="v.canGoOn ? '' : 'Finish this step first (Check says what is missing)'" (click)="learning.next()">
+        {{ v.last ? 'Finish' : 'Next' }}
+      </button>
+    </div>
+
+    @if (v.hasCheck && !v.done) {
+      @for (hint of v.hints; track $index) {
+        <div class="hint">Hint {{ $index + 1 }}: {{ hint }}</div>
+      }
+      @if (v.moreHints) {
+        <button type="button" class="wide" (click)="learning.showHint()">Show a hint ({{ v.hintsShown + 1 }} of {{ v.hintCount }})</button>
+      } @else if (v.showMe) {
+        <button type="button" class="wide" title="Put the answer of this step on the canvas (Ctrl+Z takes it back)" (click)="learning.showMe()">Show me</button>
+      }
+    }
+  }
+
+  <div class="foot">
+    <button type="button" class="small" title="Put the lesson's first circuit back and begin at step 1 (Ctrl+Z takes it back)" (click)="learning.startOver()">Start over</button>
+    <button type="button" class="small" title="All lessons and your progress (F1)" (click)="learning.learnOpen.set(true)">Course</button>
+  </div>
+}

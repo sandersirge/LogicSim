@@ -136,8 +136,18 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       zoom = next.zoom;
     }
     this.target = next;
+    this.fitted = next.copy();
     this.velocity = { x: 0, y: 0 };
     if (!animate || this.reduceMotion) this.camera = next.copy();
+  }
+
+  /** The view Fit made, while the user has not moved it since: a resize fits again */
+  private fitted: Camera | null = null;
+
+  private stillFitted(): boolean {
+    const f = this.fitted;
+    const t = this.target;
+    return !!f && Math.abs(f.zoom - t.zoom) < 1e-6 && Math.abs(f.offset.x - t.offset.x) < 0.5 && Math.abs(f.offset.y - t.offset.y) < 0.5;
   }
 
   /** The circuit's bounds with each note as wide as it is drawn at this zoom */
@@ -172,8 +182,18 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     const canvas = this.canvasRef().nativeElement;
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
+    // A panel opened or closed beside the canvas: fit again if the view was fitted, else keep
+    // what was in the middle in the middle
+    const fitted = this.stillFitted();
+    if (this.width > 0 && !fitted) {
+      for (const camera of [this.target, this.camera]) {
+        camera.offset.x += (rect.width - this.width) / 2;
+        camera.offset.y += (rect.height - this.height) / 2;
+      }
+    }
     this.width = rect.width;
     this.height = rect.height;
+    if (fitted) this.fit();
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);

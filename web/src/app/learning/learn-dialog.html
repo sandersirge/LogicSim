@@ -1,0 +1,74 @@
+<dialog #dialog aria-labelledby="learn-title" (close)="closed()">
+  @if (view(); as v) {
+    <header>
+      <img src="logo.png" alt="" width="64" height="64" />
+      <div class="intro">
+        <h2 id="learn-title">Learn digital logic</h2>
+        <p class="muted">From a single switch to a tiny computer, one step at a time. {{ v.finished }} of {{ v.total }} lessons finished.</p>
+        <div class="overall">
+          <div class="bar"><span [style.width.%]="v.fraction * 100"></span><em>{{ percent(v.fraction) }}</em></div>
+          @if (v.next) {
+            <button type="button" class="go" [title]="'Next: ' + v.next.title" (click)="start(v.next.id)">{{ v.nextLabel }}</button>
+          } @else if (v.total > 0) {
+            <strong class="good">Course finished!</strong>
+          }
+        </div>
+      </div>
+    </header>
+    @for (warning of v.warnings; track warning) {
+      <p class="warning">{{ warning }}</p>
+    }
+    <div class="topics">
+      @for (t of v.topics; track t.topic.id) {
+        <section class="topic" [class.open]="t.open">
+          <button type="button" class="topic-head" [disabled]="t.empty" [attr.aria-expanded]="t.open" (click)="toggle(t.topic.id)">
+            <span class="arrow" [class.hidden]="t.empty">▸</span>
+            <app-status-mark [fraction]="t.fraction" [done]="t.done" [size]="22" />
+            <span class="name">{{ t.number }}. {{ t.topic.title }}</span>
+            @if (t.empty) {
+              <span class="muted">Coming soon</span>
+            } @else {
+              <span class="bar small"><span [style.width.%]="t.fraction * 100"></span><em>{{ percent(t.fraction) }}</em></span>
+            }
+          </button>
+          @if (t.open || t.empty) {
+            <div class="topic-body">
+              <p class="muted">{{ t.topic.description }}</p>
+              @for (l of t.lessons; track l.lesson.id) {
+                <div class="lesson">
+                  <app-status-mark [fraction]="l.fraction" [done]="l.done" [size]="22" />
+                  <div class="about">
+                    <div class="title">
+                      {{ l.lesson.title }}
+                      <span class="dots" [title]="'Difficulty: ' + DIFFICULTY[l.lesson.difficulty - 1]">
+                        @for (d of [1, 2, 3]; track d) {
+                          <i [class.on]="d <= l.lesson.difficulty"></i>
+                        }
+                      </span>
+                    </div>
+                    <p class="muted">{{ l.lesson.summary }}</p>
+                  </div>
+                  <span class="bar small"><span [style.width.%]="l.fraction * 100"></span><em>{{ percent(l.fraction) }}</em></span>
+                  <button type="button" [class.go]="l.action !== 'Review'" [title]="l.tip" (click)="start(l.lesson.id)">{{ l.action }}</button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+    <footer>
+      @if (confirmReset()) {
+        <span class="warning">Forget which lessons you have done?</span>
+        <button type="button" (click)="reset()">Yes, reset</button>
+        <button type="button" (click)="confirmReset.set(false)">No</button>
+      } @else {
+        <button type="button" [disabled]="!v.anyProgress" (click)="confirmReset.set(true)">Reset progress</button>
+      }
+      <span class="spacer"></span>
+      <button type="button" (click)="dialog.close()">Close</button>
+    </footer>
+  } @else {
+    <p class="muted">Loading the course...</p>
+  }
+</dialog>

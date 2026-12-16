@@ -18,7 +18,7 @@ import { EditorService } from '../editor/editor.service';
         @if (!closed().has(group.category)) {
           <div class="parts">
             @for (kind of group.kinds; track kind.kind) {
-              <button type="button" [class.active]="placing() === kind.kind" [title]="kind.tooltip"
+              <button type="button" [class.active]="placing() === kind.kind" [attr.data-tour]="kind.kind" [title]="kind.tooltip"
                       (click)="place(kind)">{{ kind.name }}</button>
             }
           </div>

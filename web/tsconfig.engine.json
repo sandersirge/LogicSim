@@ -5,5 +5,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/app/engine/**/*.ts", "src/app/canvas/geometry.ts", "src/app/canvas/animator.ts", "src/app/canvas/painter.ts", "src/app/examples.ts", "src/app/editor/editor.ts", "engine-tests/**/*.ts"]
+  "include": ["src/app/engine/**/*.ts", "src/app/canvas/geometry.ts", "src/app/canvas/animator.ts", "src/app/canvas/painter.ts", "src/app/examples.ts", "src/app/editor/editor.ts", "src/app/learning/lesson-session.ts", "src/app/learning/tour.ts", "engine-tests/**/*.ts"]
 }

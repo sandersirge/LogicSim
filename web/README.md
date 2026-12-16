@@ -6,7 +6,7 @@ It uses the same circuit files, examples and lessons as the desktop app.
 ```shell
 npm install
 npm start                  # http://localhost:4200
-npm run test:engine        # the engine's, editor's and canvas logic's tests (Node + Vitest)
+npm run test:engine        # the engine's, editor's, learning mode's and canvas logic's tests (Node + Vitest)
 npm run typecheck:engine   # strict type check of the engine and its tests
 npm test -- --watch=false  # the app's tests
 npm run build              # production build into dist/
@@ -21,6 +21,9 @@ serves assets only from inside `web/`); the copies are not committed.
 - `src/app/editor/`: the editor (`editor.ts`, a port of `../src/gui/editor.cpp` without the GUI:
   document, undo, selection, gestures in grid units, simulation) and the service that wraps it
   for Angular (signals, files, the browser's storage).
+- `src/app/learning/`: the learning mode: the lesson being done and the tour (framework-free,
+  tested in Node), the service that keeps the progress, the Learn window, the lesson panel and the
+  tour's callout.
 - `src/app/panels/`: the menu bar, the toolbox, the properties panel and the New chip dialog.
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written

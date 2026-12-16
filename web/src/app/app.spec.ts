@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { App, toPosition, toSpeed } from './app';
 import { EditorService } from './editor/editor.service';
+import { LearningService } from './learning/learning.service';
 
 // A switch wired to an LED, as a circuit file
 const CIRCUIT = {
@@ -15,6 +16,32 @@ const CIRCUIT = {
     ],
     wires: [{ from: [1, 'out'], to: [2, 'in'] }],
   },
+};
+
+// A course of one lesson with a read step and a step that wants a NOT gate
+const COURSE = {
+  format: 'logicsim-course',
+  version: 1,
+  topics: [{ id: 'gates', title: 'Gates', description: 'Gates', lessons: ['not-gate'] }],
+};
+const LESSON = {
+  format: 'logicsim-lesson',
+  version: 1,
+  id: 'not-gate',
+  title: 'The NOT gate',
+  summary: 'Turns a signal around',
+  start: { circuit: { name: 'x', components: [{ id: 1, type: 'switch', x: 0, y: 0, label: 'A' }], wires: [] } },
+  locked: [1],
+  steps: [
+    { title: 'Read', text: 'A NOT gate.\n\n| A | Y |\n|---|---|\n| 0 | 1 |' },
+    {
+      title: 'Place it',
+      text: 'Place a NOT gate.',
+      hints: ['In the toolbox'],
+      check: { type: 'has', kind: 'not' },
+      solution: { circuit: { name: 'x', components: [{ id: 1, type: 'switch', x: 0, y: 0, label: 'A' }, { id: 2, type: 'not', x: 5, y: 0 }], wires: [] } },
+    },
+  ],
 };
 
 /** Renders the app after the first example has been fetched */
@@ -33,7 +60,12 @@ function press(key: string, options: KeyboardEventInit = {}) {
 describe('App', () => {
   beforeEach(async () => {
     localStorage.clear();
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(CIRCUIT)));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const file = String(url);
+      if (file === 'lessons/course.json') return new Response(JSON.stringify(COURSE));
+      if (file === 'lessons/not-gate.json') return new Response(JSON.stringify(LESSON));
+      return new Response(JSON.stringify(CIRCUIT));
+    });
     await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
   });
 
@@ -46,7 +78,7 @@ describe('App', () => {
     const menus = [...page.querySelectorAll('app-menu-bar nav > .menu > button')].map((b) => b.textContent?.trim());
     expect(menus).toEqual(['File', 'Edit', 'Simulation', 'View', 'Help']);
     const toolbar = [...page.querySelectorAll('.toolbar button:not(.narrow)')].map((b) => b.textContent?.trim());
-    expect(toolbar).toEqual(['Pause', 'Step tick', 'Step event', 'Reset', 'Fit']);
+    expect(toolbar).toEqual(['Pause', 'Step tick', 'Step event', 'Reset', 'Fit', 'Learn']);
     expect(page.querySelector('app-toolbox')?.textContent).toContain('Multiplexer');
     expect(page.querySelector('footer')?.textContent).toContain('2 parts');
     expect(page.querySelector('.title')?.textContent).toContain('Test');
@@ -154,6 +186,56 @@ describe('App', () => {
     // Importing a file without chips says so
     service.importChipsText(JSON.stringify(CIRCUIT), 'plain.json');
     expect(service.message()).toBe('plain.json has no chips.');
+  });
+
+  it('shows the tour on the first visit, and does a lesson from the Learn window', async () => {
+    const fixture = await open();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const learning = TestBed.inject(LearningService);
+    const editor = TestBed.inject(EditorService).editor;
+    expect(page.querySelector('app-tour-overlay h2')?.textContent).toBe('Welcome to LogicSim');
+    expect(learning.progress.tourSeen).toBe(true);
+    learning.tourStop();
+
+    press('F1');
+    await fixture.whenStable();
+    expect(learning.learnOpen()).toBe(true);
+    const start = [...page.querySelectorAll<HTMLButtonElement>('app-learn-dialog .lesson button')].find((b) => b.textContent?.trim() === 'Start')!;
+    start.click();
+    await fixture.whenStable();
+    expect(learning.learnOpen()).toBe(false);
+    expect(editor.name).toBe('The NOT gate');
+    expect(editor.isLocked(1)).toBe(true);
+    const panel = page.querySelector('app-lesson-panel')!;
+    expect(panel.querySelector('table')?.textContent).toContain('A');
+    expect(page.querySelector('.lesson-status')?.textContent).toContain('step 1 of 2');
+
+    const button = (label: string) => [...panel.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === label)!;
+    button('Next').click();
+    await fixture.whenStable();
+    button('Check').click();
+    await fixture.whenStable();
+    expect(panel.querySelector('.not-yet')?.textContent).toContain('Place a NOT gate');
+    // Placing the gate is noticed without Check
+    TestBed.inject(EditorService).act((e) => {
+      e.startPlacing('not');
+      e.pointerDown({ x: 5, y: 5 });
+    });
+    await fixture.whenStable();
+    expect(panel.querySelector('.correct')).not.toBeNull();
+    button('Finish').click();
+    await fixture.whenStable();
+    expect(panel.querySelector('.finished')?.textContent).toContain('Lesson complete!');
+    expect(learning.progress.completed(learning.course()!.lessons[0])).toBe(true);
+    expect(localStorage.getItem('logicsim.progress')).toContain('not-gate');
+
+    // Opening something else ends the lesson
+    TestBed.inject(EditorService).newDocument();
+    await fixture.whenStable();
+    expect(learning.session()).toBeNull();
+    expect(page.querySelector('app-lesson-panel')).toBeNull();
   });
 
   it('maps the speed slider logarithmically', () => {

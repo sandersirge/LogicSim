@@ -92,6 +92,34 @@ main {
   grid-template-columns: 200px 1fr 290px;
   min-height: 0;
   position: relative;
+  transition: grid-template-columns 220ms ease;
+
+  &.lesson {
+    grid-template-columns: 200px 1fr 360px;
+  }
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  app-properties {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.learn {
+  background: #2f6b40;
+  &:hover {
+    background: #3a8a50;
+  }
+}
+
+.lesson-status {
+  color: #59d980;
 }
 
 .side {
@@ -237,6 +265,10 @@ main {
   }
   main {
     grid-template-columns: 1fr;
+
+    &.lesson {
+      grid-template-columns: 1fr;
+    }
   }
   .stage {
     grid-column: 1;
@@ -246,7 +278,7 @@ main {
     grid-row: 1;
     grid-column: 1;
     z-index: 10;
-    width: min(290px, 85vw);
+    width: min(340px, 88vw);
     box-shadow: 0 0 30px rgb(0 0 0 / 50%);
     transition: transform 220ms ease, visibility 220ms;
     visibility: hidden;
@@ -268,41 +300,12 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .message,
-  .breadcrumbs {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  width: fit-content;
-  max-width: calc(100% - 20px);
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: rgb(27 29 37 / 92%);
-  border: 1px solid var(--line);
-  animation: fade-in 200ms ease-out;
-
-  button {
-    padding: 2px 8px;
-    font-size: 13px;
-  }
-  .sep {
-    color: var(--muted);
-  }
-  .note {
-    color: var(--muted);
-    font-size: 13px;
-    margin-left: 8px;
-  }
-}
-
-.placing {
+  .breadcrumbs,
+  .placing {
     animation: none;
   }
-  .side {
+  .side,
+  main {
     transition: none;
   }
 }

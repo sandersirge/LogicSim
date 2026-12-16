@@ -34,6 +34,8 @@ export class EditorService {
   readonly frame = signal(0);
   /** A message for the user (errors opening files, chips imported...) */
   readonly message = signal('');
+  /** Bumped when the user opens another document (a file, an example, New): a lesson ends */
+  readonly opened = signal(0);
   /** The New chip dialog is open */
   readonly chipDialog = signal(false);
   /** New wires and when they were drawn (they grow from their source) */
@@ -94,6 +96,7 @@ export class EditorService {
 
   newDocument(): void {
     this.fileHandle = null;
+    this.opened.update((n) => n + 1);
     this.act((e) => e.newDocument());
   }
 
@@ -106,6 +109,7 @@ export class EditorService {
     }
     const name = loaded.document.main.name || fileName.replace(/\.json$/i, '');
     this.fileHandle = handle;
+    this.opened.update((n) => n + 1);
     this.act((e) => e.load(loaded.document, name, loaded.warnings));
     this.message.set(loaded.warnings.length > 0 ? `Some parts were skipped: ${loaded.warnings.join('; ')}` : '');
     return true;

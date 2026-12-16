@@ -9,7 +9,7 @@
   </div>
   <div class="toolbar">
     <button type="button" class="narrow" [class.active]="panel() === 'toolbox'" (click)="togglePanel('toolbox')">Parts</button>
-    <button type="button" class="primary" [class.active]="state().running" (click)="toggleRunning()"
+    <button type="button" class="primary" data-tour="run" [class.active]="state().running" (click)="toggleRunning()"
             title="Run or pause the simulation (Space)">
       {{ state().running ? 'Pause' : 'Run' }}
     </button>
@@ -29,13 +29,15 @@
     }
     <span class="spacer"></span>
     <button type="button" (click)="fit()" title="Fit the circuit in view (F)">Fit</button>
+    <button type="button" class="learn" data-tour="learn" title="Lessons from the ground up, with your progress (F1)"
+            (click)="learning.learnOpen.set(true)">Learn</button>
     <button type="button" class="narrow" [class.active]="panel() === 'properties'" (click)="togglePanel('properties')">Properties</button>
   </div>
 </header>
 
-<main [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'">
+<main [class.lesson]="learning.session()" [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'">
   <app-toolbox class="side left" />
-  <div class="stage">
+  <div class="stage" data-tour="canvas">
     <app-circuit-canvas (hover)="hover.set($event)" />
     @if (breadcrumbs().length > 0) {
       <nav class="breadcrumbs" aria-label="Chip being edited">
@@ -59,15 +61,23 @@
       <div class="placing" role="status">Click on the grid to place it · Shift: place more · Esc or right click: stop</div>
     }
   </div>
-  <app-properties class="side right" />
+  <div class="side right" data-tour="properties">
+    @if (learning.session()) {
+      <app-lesson-panel />
+    }
+    <app-properties />
+  </div>
 </main>
 
-<footer class="status">
+<footer class="status" data-tour="status">
   <span>{{ state().running ? 'Running' : 'Paused' }}</span>
   <span>{{ state().parts }} parts, {{ state().nets }} nets</span>
   <span>{{ state().events }} events/s</span>
   @if (state().problem) {
     <span class="error">{{ state().problem }}</span>
+  }
+  @if (lessonStatus()) {
+    <span class="lesson-status">{{ lessonStatus() }}</span>
   }
   <span class="hover">{{ hover() }}</span>
 </footer>
@@ -75,3 +85,5 @@
 <input #file type="file" accept=".json,application/json" hidden (change)="fileChosen(file)" />
 <input #chips type="file" accept=".json,application/json" hidden (change)="chipsChosen(chips)" />
 <app-chip-dialog />
+<app-learn-dialog />
+<app-tour-overlay />
