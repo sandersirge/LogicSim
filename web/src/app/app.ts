@@ -5,6 +5,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import { CircuitCanvas } from './canvas/circuit-canvas';
 import { EditorService } from './editor/editor.service';
 import { EXAMPLES } from './examples';
+import { ChipDialog } from './panels/chip-dialog';
 import { Menu, MenuBar } from './panels/menu-bar';
 import { Properties } from './panels/properties';
 import { Toolbox } from './panels/toolbox';
@@ -15,7 +16,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [CircuitCanvas, MenuBar, Properties, Toolbox],
+  imports: [ChipDialog, CircuitCanvas, MenuBar, Properties, Toolbox],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,15 @@ export class App implements OnInit {
   protected readonly panel = signal<'toolbox' | 'properties' | null>(null);
   private readonly canvas = viewChild.required(CircuitCanvas);
   private readonly fileInput = viewChild.required<{ nativeElement: HTMLInputElement }>('file');
+  private readonly chipsInput = viewChild.required<{ nativeElement: HTMLInputElement }>('chips');
+
+  /** Inside a chip: the way back up, from the main circuit down */
+  protected readonly breadcrumbs = computed(() => {
+    this.service.changes();
+    const e = this.editor;
+    if (e.editPath.length === 0) return [];
+    return [e.doc.main.name || 'Circuit', ...e.editPath];
+  });
 
   protected readonly state = computed(() => {
     this.service.changes();
@@ -64,6 +74,9 @@ export class App implements OnInit {
           { label: '', separator: true },
           { label: 'Save', shortcut: 'Ctrl+S', action: () => void this.service.save() },
           { label: 'Save as...', shortcut: 'Ctrl+Shift+S', action: () => void this.service.saveAs() },
+          { label: '', separator: true },
+          { label: 'Import chips...', action: () => void this.service.importChips(() => this.chipsInput().nativeElement.click()) },
+          { label: 'Export chips...', enabled: e.doc.library.chips.size > 0, action: () => void this.service.exportChips() },
           { label: '', separator: true },
           { label: 'Your work is kept in this browser until you open or start another circuit.', note: true },
         ],
@@ -172,6 +185,16 @@ export class App implements OnInit {
     const file = input.files?.[0];
     if (file) void this.service.openFile(file);
     input.value = '';
+  }
+
+  protected chipsChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    if (file) void file.text().then((text) => this.service.importChipsText(text, file.name));
+    input.value = '';
+  }
+
+  protected leaveTo(depth: number): void {
+    this.service.act((e) => e.leaveTo(depth));
   }
 
   protected togglePanel(panel: 'toolbox' | 'properties'): void {

@@ -104,6 +104,58 @@ describe('App', () => {
     expect(other.editor.modified).toBe(true);
   });
 
+  it('makes a chip, opens it, goes back, deletes it and imports chips', async () => {
+    const fixture = await open();
+    const service = TestBed.inject(EditorService);
+    const editor = service.editor;
+    const page = fixture.nativeElement as HTMLElement;
+    // An input pin wired through a NOT gate to an output pin
+    for (const [kind, x] of [['input_pin', 0], ['not', 5], ['output_pin', 10]] as const) {
+      service.act((e) => e.startPlacing(kind));
+      service.act((e) => e.pointerDown({ x, y: 20 }));
+    }
+    service.act((e) => e.selectAll());
+    await fixture.whenStable();
+    const newChip = page.querySelector<HTMLButtonElement>('app-toolbox .chips .new')!;
+    expect(newChip.disabled).toBe(false);
+    newChip.click();
+    await fixture.whenStable();
+    expect(service.chipDialog()).toBe(true);
+    const name = page.querySelector<HTMLInputElement>('app-chip-dialog input[name="name"]')!;
+    name.value = 'Inverter';
+    name.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLFormElement>('app-chip-dialog form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(service.chipDialog()).toBe(false);
+    expect(editor.doc.library.chips.has('Inverter')).toBe(true);
+
+    // Open it from the chip's menu: breadcrumbs lead back
+    const chip = [...page.querySelectorAll('app-toolbox .chip')].find((c) => c.textContent?.includes('Inverter'))!;
+    chip.querySelector<HTMLButtonElement>('.more')!.click();
+    await fixture.whenStable();
+    [...chip.querySelectorAll<HTMLButtonElement>('.menu button')].find((b) => b.textContent === 'Open chip')!.click();
+    await fixture.whenStable();
+    expect(editor.editPath).toEqual(['Inverter']);
+    const crumbs = page.querySelector('.breadcrumbs')!;
+    expect(crumbs.textContent).toContain('Inverter');
+    crumbs.querySelector<HTMLButtonElement>('button')!.click();
+    await fixture.whenStable();
+    expect(editor.editPath).toEqual([]);
+    expect(page.querySelector('.breadcrumbs')).toBeNull();
+
+    // Unused, so it can be deleted
+    chip.querySelector<HTMLButtonElement>('.more')!.click();
+    await fixture.whenStable();
+    const remove = [...page.querySelectorAll<HTMLButtonElement>('app-toolbox .menu button')].find((b) => b.textContent === 'Delete chip')!;
+    expect(remove.disabled).toBe(false);
+    remove.click();
+    expect(editor.doc.library.chips.has('Inverter')).toBe(false);
+
+    // Importing a file without chips says so
+    service.importChipsText(JSON.stringify(CIRCUIT), 'plain.json');
+    expect(service.message()).toBe('plain.json has no chips.');
+  });
+
   it('maps the speed slider logarithmically', () => {
     expect(toSpeed(0)).toBe(1);
     expect(toSpeed(1000)).toBe(100000);

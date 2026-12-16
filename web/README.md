@@ -21,7 +21,7 @@ serves assets only from inside `web/`); the copies are not committed.
 - `src/app/editor/`: the editor (`editor.ts`, a port of `../src/gui/editor.cpp` without the GUI:
   document, undo, selection, gestures in grid units, simulation) and the service that wraps it
   for Angular (signals, files, the browser's storage).
-- `src/app/panels/`: the menu bar, the toolbox and the properties panel.
+- `src/app/panels/`: the menu bar, the toolbox, the properties panel and the New chip dialog.
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written
 by the desktop engine (`LOGICSIM_WRITE_TRACES=1 build/bin/trace_test`), and the web engine's tests

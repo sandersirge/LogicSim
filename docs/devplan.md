@@ -173,10 +173,10 @@ files as the desktop app; circuit files open in both.
    storage and comes back on the next visit. Touch: drag on empty space pans, two fingers zoom;
    on narrow screens the toolbox and properties slide in over the canvas (instead of a long press
    for context actions, the properties panel has Rotate and Delete).
-6. **Chips:** the logic is in the editor already (new chip from selection, opening a chip with a
-   double click or Open chip, Back, rename, colour and description in the properties panel,
-   delete, import); still to do: the New chip dialog, breadcrumbs above the canvas, the toolbox's
-   chip menu (open, delete), and Import / Export chips in the File menu.
+6. **Chips (done):** New chip from selection opens a dialog (name, colour, description; errors
+   shown in it); each chip in the toolbox has a menu (⋯ or right click) to open or delete it
+   (delete only when unused); breadcrumbs above the canvas lead back from a chip; the chip panel
+   renames it and sets its colour and description; File > Import chips / Export chips.
 7. **Learning mode:** the Learn window, the lesson panel with Check, hints and Show me, progress
    kept in the browser's storage, and the tour.
 8. **Release:** a GitHub Actions workflow that builds the app and publishes it to GitHub Pages on

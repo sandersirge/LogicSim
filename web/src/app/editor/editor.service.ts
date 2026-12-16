@@ -4,7 +4,7 @@
 import { Injectable, signal } from '@angular/core';
 
 import { Wire } from '../engine/circuit';
-import { loadDocument, saveDocument } from '../engine/json-io';
+import { loadDocument, saveDocument, saveLibrary } from '../engine/json-io';
 import { Animator } from '../canvas/animator';
 import { Editor } from './editor';
 
@@ -34,6 +34,8 @@ export class EditorService {
   readonly frame = signal(0);
   /** A message for the user (errors opening files, chips imported...) */
   readonly message = signal('');
+  /** The New chip dialog is open */
+  readonly chipDialog = signal(false);
   /** New wires and when they were drawn (they grow from their source) */
   readonly grown = new WeakMap<Wire, number>();
 
@@ -146,34 +148,88 @@ export class EditorService {
   }
 
   async saveAs(): Promise<void> {
+    const handle = await this.saveFile(saveDocument(this.editor.doc), `${this.editor.name || 'circuit'}.json`);
+    if (handle === undefined) return;
+    if (handle === null) {
+      this.act((e) => e.markSaved(e.name)); // downloaded
+      return;
+    }
+    this.fileHandle = handle;
+    this.act((e) => e.markSaved(handle.name.replace(/\.json$/i, '')));
+  }
+
+  /** Asks where to save the text and saves it: the handle, null when downloaded, undefined when
+   *  cancelled or failed */
+  private async saveFile(text: string, suggested: string): Promise<FileHandle | null | undefined> {
     const picker = window as PickerWindow;
-    const suggested = `${this.editor.name || 'circuit'}.json`;
     if (!picker.showSaveFilePicker) {
       // No file system access: download it
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([saveDocument(this.editor.doc)], { type: 'application/json' }));
+      link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       link.download = suggested;
       link.click();
       URL.revokeObjectURL(link.href);
-      this.act((e) => e.markSaved(e.name));
-      return;
+      return null;
     }
     try {
       const handle = await picker.showSaveFilePicker({ suggestedName: suggested, types: PICKER_TYPES });
-      await this.writeTo(handle);
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      return handle;
     } catch (e) {
       if ((e as Error).name !== 'AbortError') this.message.set(`Could not save: ${(e as Error).message}`);
+      return undefined;
     }
   }
 
+  // ------------------------------------------------------------------------------------- Chips
+
+  /** Adds the chips of a circuit or chip library file */
+  importChipsText(text: string, fileName: string): void {
+    const loaded = loadDocument(text);
+    if (!loaded.ok) {
+      this.message.set(`Could not import ${fileName}: ${loaded.error}`);
+      return;
+    }
+    if (loaded.document.library.chips.size === 0) {
+      this.message.set(`${fileName} has no chips.`);
+      return;
+    }
+    const lines = this.act((e) => e.importChips(loaded.document.library));
+    this.message.set([...lines, ...loaded.warnings.map((w) => `  ${w}`)].join('\n'));
+  }
+
+  /** Asks for a circuit or chip library file and adds its chips */
+  async importChips(fallback: () => void): Promise<void> {
+    const picker = window as PickerWindow;
+    if (!picker.showOpenFilePicker) {
+      fallback();
+      return;
+    }
+    try {
+      const [handle] = await picker.showOpenFilePicker({ types: PICKER_TYPES });
+      const file = await handle.getFile();
+      this.importChipsText(await file.text(), file.name);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') this.message.set(`Could not import: ${(e as Error).message}`);
+    }
+  }
+
+  /** Saves every chip of the document as a chip library */
+  async exportChips(): Promise<void> {
+    await this.saveFile(saveLibrary(this.editor.doc.library), 'chips.json');
+  }
+
   private async writeTo(handle: FileHandle): Promise<void> {
-    const name = handle.name.replace(/\.json$/i, '');
-    this.editor.markSaved(name);
-    const writable = await handle.createWritable();
-    await writable.write(saveDocument(this.editor.doc));
-    await writable.close();
-    this.fileHandle = handle;
-    this.changed();
+    try {
+      const writable = await handle.createWritable();
+      await writable.write(saveDocument(this.editor.doc));
+      await writable.close();
+      this.act((e) => e.markSaved(handle.name.replace(/\.json$/i, '')));
+    } catch (e) {
+      this.message.set(`Could not save: ${(e as Error).message}`);
+    }
   }
 
   // ---------------------------------------------------------------------- The browser's storage

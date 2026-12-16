@@ -2,7 +2,7 @@
 // value, the chip being edited, and the problems in the circuit.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
-import { Component as Part } from '../engine/circuit';
+import { Component as Part, countInstances } from '../engine/circuit';
 import { Props, cloneProps, hasProp, info, partWidths } from '../engine/components';
 import { css, parseColor, valueColor } from '../canvas/painter';
 import { EditorService } from '../editor/editor.service';
@@ -153,13 +153,7 @@ export class Properties {
     return this.editor.doc.library.find(name)?.description ?? '';
   }
   protected uses(name: string): number {
-    let count = 0;
-    const visit = (components: Part[]) => {
-      for (const c of components) if (c.kind === 'chip' && c.props.chip === name) count++;
-    };
-    visit(this.editor.doc.main.components);
-    for (const def of this.editor.doc.library.chips.values()) visit(def.circuit.components);
-    return count;
+    return countInstances(this.editor.doc, name);
   }
   protected rename(input: HTMLInputElement): void {
     const ok = this.service.act((e) => e.renameCurrentChip(input.value.trim()));

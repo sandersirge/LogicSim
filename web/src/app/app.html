@@ -37,6 +37,18 @@
   <app-toolbox class="side left" />
   <div class="stage">
     <app-circuit-canvas (hover)="hover.set($event)" />
+    @if (breadcrumbs().length > 0) {
+      <nav class="breadcrumbs" aria-label="Chip being edited">
+        @for (level of breadcrumbs(); track $index; let last = $last) {
+          @if (last) {
+            <strong>{{ level }}</strong>
+          } @else {
+            <button type="button" (click)="leaveTo($index)">{{ level }}</button><span class="sep">›</span>
+          }
+        }
+        <span class="note">editing a chip: changes apply to every instance</span>
+      </nav>
+    }
     @if (service.message()) {
       <div class="message" role="status">
         <span>{{ service.message() }}</span>
@@ -61,3 +73,5 @@
 </footer>
 
 <input #file type="file" accept=".json,application/json" hidden (change)="fileChosen(file)" />
+<input #chips type="file" accept=".json,application/json" hidden (change)="chipsChosen(chips)" />
+<app-chip-dialog />
