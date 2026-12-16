@@ -1,7 +1,9 @@
 # Development plan
 
-What is done and what is left. All eight milestones are done and **v1.2.0 is released**. What is
-still open is listed under "Open items"; what could come next under "Ideas for later".
+What is done and what is left. All eight milestones and the first three parts of milestone 9 are
+done: **v1.3.0 is released** with the assembler, the truth table and the timing diagram, and
+LogicSim also runs in the browser (milestone 10). What is still open is listed under "Open items";
+what could come next under "Ideas for later".
 
 ## Done
 
@@ -48,7 +50,7 @@ Done (see the table above).
 
 Done (see the table above).
 
-Release v1.3 here.
+Released as [v1.3.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.3.0).
 
 ### 9.4 Wire auto-routing
 
