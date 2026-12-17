@@ -56,7 +56,7 @@ describe('lessons', () => {
     const c = await course();
     expect(c.warnings).toEqual([]);
     expect(c.topics.length).toBe(7);
-    expect(c.lessons.length).toBe(35);
+    expect(c.lessons.length).toBe(36);
   });
 
   it('every solution passes its step, and no start circuit passes already', async () => {

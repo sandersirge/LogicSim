@@ -25,13 +25,13 @@ right-click the app and choose Open the first time (it is not signed with an App
 
 ## Features
 
-- Gates: AND, OR, NOT, NAND, NOR, XOR, XNOR, buffer (2–8 inputs, 1–32 bit buses)
+- Gates: AND, OR, NOT, NAND, NOR, XOR, XNOR, buffer, tri-state buffer (2–8 inputs, 1–32 bit buses)
 - Inputs and outputs: switch, button, constant, clock, LED, 7-segment display, hex digit, probe,
   input and output pins
-- Wiring: splitter, merger, tunnel (named connection), text notes
+- Wiring: splitter, merger, tunnel (named connection), pull-up, pull-down, text notes
 - Plexers: multiplexer, demultiplexer, decoder, priority encoder
 - Flip-flops: SR latch, D latch, D / JK / T flip-flops with asynchronous set and reset
-- Memory: register, counter, RAM, ROM
+- Memory: register, counter, RAM, ROM (with an output enable)
 - Arithmetic: adder, comparator, and an ALU (add, subtract, AND, OR, XOR, NOT, shift left, pass B,
   with carry, zero and negative flags)
 - Event-driven simulation with gate delays: feedback loops work (latches hold, ring
@@ -41,6 +41,9 @@ right-click the app and choose Open the first time (it is not signed with an App
   RAM, latches made of gates) and the time; Reset powers the circuit on again
 - Wires of different signals lying on top of each other (they look connected but are not) are
   shown in orange, with a warning
+- Shared buses: tri-state buffers, RAM and ROM can let go of a wire (Z, grey), so several of them
+  can take turns on one bus; two driving different values at once is a conflict (red, with a
+  warning), and a pull-up or pull-down gives an idle bus a value
 - Wires route themselves: a new wire drawn without bends finds its way around parts and off other
   signals' wires, with few bends and as few crossings as it can (it may cross a text note, but
   would rather not); Edit > Tidy wires routes the selected wires again
@@ -111,13 +114,15 @@ Every option, CLion, formatting, the icon, CI and releases: [docs/building.md](d
 | F | fit the circuit in view |
 | Exit (toolbar), Ctrl+Q | quit (asks first when there are unsaved changes) |
 
-Wire colours: bright green 1, dark green 0, blue unknown (X), yellow partly known. Hover a pin
+Wire colours: bright green 1, dark green 0, blue unknown (X), grey not driven (Z), yellow partly
+known, red a conflict on a shared bus. Hover a pin
 to see its value in the status bar.
 
 Example circuits are in `examples/` (File > Examples): basics, a gallery of every part, a shift
 register, a 4-bit ALU built from nested adder chips, a D latch and a master-slave flip-flop made
 of gates, a ring oscillator, a counter on a 7-segment display, a multiplexer and decoder, a
-register file, RAM, and a tiny 8-bit computer (`cpu.json`): a program counter, a program ROM, a
+register file, RAM, a shared bus (`bus.json`: an input, two registers, an adder and RAM taking
+turns on one bus), and a tiny 8-bit computer (`cpu.json`): a program counter, a program ROM, a
 decoder and a few gates for control, RAM, an ALU and an accumulator, running a program that shows
 the Fibonacci numbers. `tools/examples/make_cpu.py` writes it and lists its 16 instructions.
 
@@ -156,7 +161,7 @@ LED, wire them and switch the light on (Help > Tour of the window shows it again
 single gates up to a tiny computer, lessons with a difficulty mark, progress bars and a tick in a
 green circle for every finished lesson. Progress is kept in `progress.json` in the settings folder
 (`%APPDATA%\LogicSim`, `~/.config/LogicSim` or `~/Library/Application Support/LogicSim`). There are
-35 lessons in seven topics, from a single switch to programming a tiny computer in assembly. A lesson opens in a panel on the right: each step explains something and asks you to
+36 lessons in seven topics, from a single switch to programming a tiny computer in assembly. A lesson opens in a panel on the right: each step explains something and asks you to
 build or change part of the circuit; **Check** tests it (and says what is still wrong), up to three
 hints get more specific, and **Show me** puts the answer on the canvas (Ctrl+Z takes it back). A step
 you finish is noticed by itself; the parts the lesson gives you are locked in place.

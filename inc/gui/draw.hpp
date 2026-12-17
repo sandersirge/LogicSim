@@ -22,6 +22,7 @@ inline constexpr ImU32 ZERO = IM_COL32(36, 110, 52, 255);
 inline constexpr ImU32 ONE = IM_COL32(90, 235, 115, 255);
 inline constexpr ImU32 UNKNOWN = IM_COL32(85, 125, 235, 255);
 inline constexpr ImU32 PARTLY = IM_COL32(200, 170, 80, 255);
+inline constexpr ImU32 FLOATING = IM_COL32(118, 122, 136, 255); // Z: nothing drives it
 inline constexpr ImU32 WARNING = IM_COL32(245, 150, 40, 255);
 } // namespace colors
 

@@ -117,6 +117,8 @@ public:
 	const std::set<int>& selection() const { return selected_; }
 	// Where wires of different signals run on top of each other (they are not connected)
 	const std::vector<Segment>& overlaps() const { return overlaps_; }
+	// Shared wires (buses) whose drivers drive different values now
+	std::size_t conflicts() const { return sim_.conflicts().size(); }
 
 	// --- Timing diagram: the main circuit's signals (none are recorded while a chip is open)
 	const std::vector<logic::TimingSignal>& timingSignals() const { return doc_.main.timing; }

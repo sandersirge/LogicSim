@@ -336,7 +336,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       if (i === editor.selectedWire) strokePath(ctx, screen, css(COLORS.selected), width + 0.14 * camera.scale);
       const running = net >= 0 ? animator.pulse(net, now) : null;
       if (!running) {
-        strokePath(ctx, screen, css(valueColor(value)), width);
+        const clash = net >= 0 && editor.sim.conflict(net) !== 0;
+        strokePath(ctx, screen, css(clash ? COLORS.error : valueColor(value)), width);
         return;
       }
       // A pulse: the old colour, the new one running along from the source, a bright head

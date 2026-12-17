@@ -10,6 +10,7 @@ export const EXAMPLES: Example[] = [
   { file: 'basics.json', title: 'Basics: gates, a latch, a counter' },
   { file: 'gallery.json', title: 'Every part' },
   { file: 'alu.json', title: '4-bit ALU from adder chips' },
+  { file: 'bus.json', title: 'Shared bus: registers, adder and RAM taking turns' },
   { file: 'counter-display.json', title: 'Counter on a 7-segment display' },
   { file: 'cpu.json', title: 'A tiny 8-bit computer' },
   { file: 'latches.json', title: 'Latches and flip-flops from gates' },

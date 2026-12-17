@@ -22,6 +22,7 @@ export const COLORS = {
   one: [90, 235, 115] as Rgb,
   unknown: [85, 125, 235] as Rgb,
   partly: [200, 170, 80] as Rgb,
+  floating: [118, 122, 136] as Rgb, // Z: nothing drives it
   warning: [246, 150, 40] as Rgb,
   display: [18, 20, 24] as Rgb,
   ledDefault: [255, 70, 60] as Rgb,
@@ -40,6 +41,7 @@ export function mix(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 export function valueColor(v: Value): Rgb {
+  if (v.isZ) return COLORS.floating;
   if (v.isX) return COLORS.unknown;
   if (!v.fullyKnown) return COLORS.partly;
   return v.bits !== 0 ? COLORS.one : COLORS.zero;
@@ -350,6 +352,20 @@ function drawBody(p: Painter): void {
     case 'not': case 'buffer':
       drawTriangle(p);
       break;
+    case 'tri_state':
+      p.line(1, 0, 1, 0.62, valueColor(p.pin('EN')), 0.08);
+      drawTriangle(p);
+      break;
+    case 'pull_up': case 'pull_down': {
+      // A resistor to 1 or 0
+      p.box(0.15, 0.35, w - 0.1, h - 0.35, COLORS.body);
+      const zigzag = [{ x: 0.85, y: 1 }];
+      for (let i = 0; i < 5; i++) zigzag.push({ x: 0.95 + 0.18 * i, y: i % 2 === 0 ? 0.8 : 1.2 });
+      zigzag.push({ x: w, y: 1 });
+      p.polyline(zigzag, p.col(COLORS.outline), Math.max(1, p.px(0.07)));
+      p.text(0.5, 1, c.kind === 'pull_up' ? '1' : '0', 0.6, COLORS.text);
+      break;
+    }
     case 'switch': {
       const on = p.pin('out').isOne;
       const knob = p.look.level ?? (on ? 1 : 0);

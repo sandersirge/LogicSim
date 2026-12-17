@@ -22,6 +22,8 @@ const std::vector<KindInfo> KINDS = {
     {Xor, "xor", "XOR", Category::Gates, GATE, "1 when an odd number of inputs are 1"},
     {Xnor, "xnor", "XNOR", Category::Gates, GATE, "1 when an even number of inputs are 1"},
     {Buffer, "buffer", "Buffer", Category::Gates, P_WIDTH | P_DELAY, "Passes its input on after a delay"},
+    {TriState, "tri_state", "Tri-state buffer", Category::Gates, P_WIDTH | P_DELAY,
+     "Passes its input on while EN is 1, else lets go of the wire (Z)"},
 
     {Switch, "switch", "Switch", Category::InputOutput, P_VALUE, "Click to turn on or off"},
     {Button, "button", "Button", Category::InputOutput, 0, "1 while held down"},
@@ -39,6 +41,8 @@ const std::vector<KindInfo> KINDS = {
     {Merger, "merger", "Merger", Category::Wiring, P_WIDTH | P_PARTS, "Joins parts into a bus"},
     {Tunnel, "tunnel", "Tunnel", Category::Wiring, P_WIDTH | P_TEXT,
      "Tunnels with the same name are connected"},
+    {PullUp, "pull_up", "Pull-up", Category::Wiring, P_WIDTH, "Makes a wire 1 while nothing drives it"},
+    {PullDown, "pull_down", "Pull-down", Category::Wiring, P_WIDTH, "Makes a wire 0 while nothing drives it"},
     {Text, "text", "Text", Category::Wiring, P_TEXT, "A note on the canvas"},
 
     {Mux, "mux", "Multiplexer", Category::Plexers, P_WIDTH | P_SELECT | P_DELAY,
@@ -165,6 +169,8 @@ Props defaultProps(Kind kind) {
 	case Probe:
 	case OutputPin:
 	case Tunnel:
+	case PullUp:
+	case PullDown:
 	case Text:
 	case Chip:
 		p.delay = 0;
@@ -269,6 +275,8 @@ ComponentSpec builtinSpec(Kind kind, const Props& p) {
 	case Not:
 	case Buffer:
 		return gate(p, true);
+	case TriState:
+		return {2, 2, {in("in", p.width, 0, 1), in("EN", 1, 1, 0), out("out", p.width, 2, 1)}};
 
 	case Switch:
 	case Button:
@@ -322,6 +330,9 @@ ComponentSpec builtinSpec(Kind kind, const Props& p) {
 	}
 	case Tunnel:
 		return {3, 2, {in("io", p.width, 0, 1)}};
+	case PullUp:
+	case PullDown:
+		return {2, 2, {out("out", p.width, 2, 1)}};
 	case Text: {
 		// Big enough for the text (drawn 0.7 units tall, on average under 0.3 units per character)
 		// so all of it can be clicked
@@ -412,9 +423,9 @@ ComponentSpec builtinSpec(Kind kind, const Props& p) {
 		return {5,
 		        5,
 		        {in("A", p.addressBits, 0, 1), in("D", p.width, 0, 2, 0), in("WE", 1, 0, 3, 0),
-		         in("CLK", 1, 0, 4), out("Q", p.width, 5, 1)}};
+		         in("CLK", 1, 0, 4), out("Q", p.width, 5, 1), in("OE", 1, 3, 5, 1)}};
 	case Rom:
-		return {4, 3, {in("A", p.addressBits, 0, 1), out("Q", p.width, 4, 1)}};
+		return {4, 3, {in("A", p.addressBits, 0, 1), out("Q", p.width, 4, 1), in("OE", 1, 2, 3, 1)}};
 
 	case Adder:
 		return {4,

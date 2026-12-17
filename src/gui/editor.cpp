@@ -1349,7 +1349,9 @@ void Editor::draw(ImDrawList* list) {
 		if (static_cast<int>(i) == selectedWire_) {
 			drawWire(list, camera_, path, colors::SELECTED, thickness + 0.14f);
 		}
-		drawWire(list, camera_, path, valueColor(v), thickness);
+		int net = compiled_.net(w.from.component, w.from.pin);
+		bool clash = net >= 0 && sim_.conflict(net) != 0;
+		drawWire(list, camera_, path, clash ? colors::ERROR : valueColor(v), thickness);
 	}
 
 	drawJunctions(list);

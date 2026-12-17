@@ -1,0 +1,554 @@
+{
+ "format": "logicsim-lesson",
+ "version": 1,
+ "id": "shared-buses",
+ "title": "Shared buses",
+ "difficulty": 3,
+ "summary": "Several parts taking turns on one wire with tri-state buffers.",
+ "start": {
+  "circuit": {
+   "name": "Shared buses",
+   "components": [
+    {
+     "id": 1,
+     "type": "input_pin",
+     "x": 2,
+     "y": 3,
+     "label": "A",
+     "props": {
+      "width": 4
+     }
+    },
+    {
+     "id": 2,
+     "type": "input_pin",
+     "x": 2,
+     "y": 11,
+     "label": "B",
+     "props": {
+      "width": 4
+     }
+    },
+    {
+     "id": 3,
+     "type": "switch",
+     "x": 8,
+     "y": 0,
+     "label": "EA"
+    },
+    {
+     "id": 4,
+     "type": "switch",
+     "x": 8,
+     "y": 8,
+     "label": "EB"
+    },
+    {
+     "id": 5,
+     "type": "probe",
+     "x": 22,
+     "y": 7,
+     "label": "BUS",
+     "props": {
+      "width": 4
+     }
+    }
+   ],
+   "wires": []
+  }
+ },
+ "locked": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "steps": [
+  {
+   "title": "One wire, many sources",
+   "text": "A computer moves numbers between its registers, memory and ALU. Wiring every part to every other would take a huge number of wires, so they share one: a bus. Only one part may drive it at a time.\n\nA tri-state buffer (under Gates) passes its input on while EN is 1. While EN is 0 it lets go of the wire: its output is Z, not driven, drawn grey. Several tri-state outputs may share a wire; ordinary outputs may not."
+  },
+  {
+   "title": "Two sources on a bus",
+   "text": "Place two tri-state buffers and set Bits to 4. Wire A into one and B into the other, EA and EB to their EN pins (on top), and both outputs to BUS. EA puts A on the bus, EB puts B on it.",
+   "hints": [
+    "Both outputs go to the same input of BUS: draw the second wire to the same pin.",
+    "EN is the pin on top of the buffer."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "A",
+     "B",
+     "EA",
+     "EB"
+    ],
+    "outputs": [
+     "BUS"
+    ],
+    "steps": [
+     {
+      "set": {
+       "A": 5,
+       "B": 9,
+       "EA": 1,
+       "EB": 0
+      },
+      "expect": {
+       "BUS": 5
+      }
+     },
+     {
+      "set": {
+       "EA": 0,
+       "EB": 1
+      },
+      "expect": {
+       "BUS": 9
+      }
+     },
+     {
+      "set": {
+       "B": 12
+      },
+      "expect": {
+       "BUS": 12
+      }
+     },
+     {
+      "set": {
+       "EA": 1,
+       "EB": 0,
+       "A": 3
+      },
+      "expect": {
+       "BUS": 3
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Shared buses",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 3,
+       "label": "A",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 2,
+       "type": "input_pin",
+       "x": 2,
+       "y": 11,
+       "label": "B",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 8,
+       "y": 0,
+       "label": "EA"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 8,
+       "y": 8,
+       "label": "EB"
+      },
+      {
+       "id": 5,
+       "type": "probe",
+       "x": 22,
+       "y": 7,
+       "label": "BUS",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 6,
+       "type": "tri_state",
+       "x": 12,
+       "y": 3,
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 7,
+       "type": "tri_state",
+       "x": 12,
+       "y": 11,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        6,
+        "EN"
+       ],
+       "bends": [
+        [
+         13,
+         1
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        7,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        7,
+        "EN"
+       ],
+       "bends": [
+        [
+         13,
+         9
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         4
+        ],
+        [
+         18,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         12
+        ],
+        [
+         18,
+         8
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Conflicts",
+   "text": "Turn EA and EB on together with different numbers on A and B: the bus turns red and BUS shows X where they disagree. That is a conflict, two outputs fighting over a wire; in a real chip it can burn out. With both off the bus is Z and BUS shows nothing."
+  },
+  {
+   "title": "Nothing on the bus",
+   "text": "A bus nobody drives floats (Z), and a gate reading it reads X. A pull-down (under Wiring) gives an idle bus a value: 0 while no one drives it, and it gives way as soon as someone does. Wire a pull-down (Bits 4) to BUS.",
+   "hints": [
+    "Its output is on the right: wire it to BUS like the buffers.",
+    "Select it and set Bits to 4, the width of the bus."
+   ],
+   "check": {
+    "type": "sequence",
+    "inputs": [
+     "A",
+     "B",
+     "EA",
+     "EB"
+    ],
+    "outputs": [
+     "BUS"
+    ],
+    "steps": [
+     {
+      "set": {
+       "A": 5,
+       "B": 9,
+       "EA": 0,
+       "EB": 0
+      },
+      "expect": {
+       "BUS": 0
+      }
+     },
+     {
+      "set": {
+       "EA": 1
+      },
+      "expect": {
+       "BUS": 5
+      }
+     },
+     {
+      "set": {
+       "EA": 0,
+       "EB": 1
+      },
+      "expect": {
+       "BUS": 9
+      }
+     },
+     {
+      "set": {
+       "EB": 0
+      },
+      "expect": {
+       "BUS": 0
+      }
+     }
+    ]
+   },
+   "solution": {
+    "circuit": {
+     "name": "Shared buses",
+     "components": [
+      {
+       "id": 1,
+       "type": "input_pin",
+       "x": 2,
+       "y": 3,
+       "label": "A",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 2,
+       "type": "input_pin",
+       "x": 2,
+       "y": 11,
+       "label": "B",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 3,
+       "type": "switch",
+       "x": 8,
+       "y": 0,
+       "label": "EA"
+      },
+      {
+       "id": 4,
+       "type": "switch",
+       "x": 8,
+       "y": 8,
+       "label": "EB"
+      },
+      {
+       "id": 5,
+       "type": "probe",
+       "x": 22,
+       "y": 7,
+       "label": "BUS",
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 6,
+       "type": "tri_state",
+       "x": 12,
+       "y": 3,
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 7,
+       "type": "tri_state",
+       "x": 12,
+       "y": 11,
+       "props": {
+        "width": 4
+       }
+      },
+      {
+       "id": 8,
+       "type": "pull_down",
+       "x": 16,
+       "y": 15,
+       "props": {
+        "width": 4
+       }
+      }
+     ],
+     "wires": [
+      {
+       "from": [
+        1,
+        "out"
+       ],
+       "to": [
+        6,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        3,
+        "out"
+       ],
+       "to": [
+        6,
+        "EN"
+       ],
+       "bends": [
+        [
+         13,
+         1
+        ]
+       ]
+      },
+      {
+       "from": [
+        2,
+        "out"
+       ],
+       "to": [
+        7,
+        "in"
+       ]
+      },
+      {
+       "from": [
+        4,
+        "out"
+       ],
+       "to": [
+        7,
+        "EN"
+       ],
+       "bends": [
+        [
+         13,
+         9
+        ]
+       ]
+      },
+      {
+       "from": [
+        6,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         4
+        ],
+        [
+         18,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        7,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         18,
+         12
+        ],
+        [
+         18,
+         8
+        ]
+       ]
+      },
+      {
+       "from": [
+        8,
+        "out"
+       ],
+       "to": [
+        5,
+        "in"
+       ],
+       "bends": [
+        [
+         20,
+         16
+        ],
+        [
+         20,
+         8
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "title": "Memory on a bus",
+   "text": "RAM and ROM have an OE (output enable) pin at the bottom for the same reason: with OE 0 they let go of their output. Left unconnected, OE is 1. The Shared bus example (File > Examples) has registers, an adder and RAM taking turns on one bus."
+  }
+ ]
+}

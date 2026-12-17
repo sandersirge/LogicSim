@@ -160,6 +160,41 @@ void Simulator::carryOver(const Simulator& previous) {
 	for (size_t i = 0; i < netlist_.prims.size(); i++) {
 		evaluatePrim(static_cast<int>(i));
 	}
+	// Buses take the value their drivers carried over to
+	for (size_t i = 0; i < netlist_.nets.size(); i++) {
+		if (netlist_.nets[i].isBus()) {
+			schedule(static_cast<int>(i), resolveBus(static_cast<int>(i)), now_);
+		}
+	}
+}
+
+Value Simulator::resolveBus(int net, std::uint32_t* conflict) const {
+	const Net& bus = netlist_.nets[static_cast<size_t>(net)];
+	std::vector<Value> drivers;
+	drivers.reserve(bus.drivers.size());
+	for (int d : bus.drivers) {
+		drivers.push_back(values_[static_cast<size_t>(d)]);
+	}
+	return resolve(drivers, bus.pull, bus.width, conflict);
+}
+
+std::uint32_t Simulator::conflict(int net) const {
+	if (net < 0 || !netlist_.nets[static_cast<size_t>(net)].isBus()) {
+		return 0;
+	}
+	std::uint32_t clash = 0;
+	resolveBus(net, &clash);
+	return clash;
+}
+
+std::vector<int> Simulator::conflicts() const {
+	std::vector<int> nets;
+	for (size_t i = 0; i < netlist_.nets.size(); i++) {
+		if (conflict(static_cast<int>(i)) != 0) {
+			nets.push_back(static_cast<int>(i));
+		}
+	}
+	return nets;
 }
 
 void Simulator::setSource(int index, Value value) {
@@ -190,7 +225,7 @@ void Simulator::evaluatePrim(int index) {
 	Prim& p = netlist_.prims[static_cast<size_t>(index)];
 	inScratch_.clear();
 	for (int net : p.in) {
-		inScratch_.push_back(values_[static_cast<size_t>(net)]);
+		inScratch_.push_back(values_[static_cast<size_t>(net)].read()); // Z reads as X
 	}
 	outScratch_.clear();
 	for (int net : p.out) {
@@ -229,6 +264,10 @@ void Simulator::process(const Event& event) {
 	changed_[n] = now_;
 	if (!histories_.empty()) {
 		record(event.net);
+	}
+	// A driver of a bus: the bus takes the new resolved value at once
+	if (int bus = netlist_.nets[n].bus; bus >= 0) {
+		schedule(bus, resolveBus(bus), now_);
 	}
 	for (int reader : netlist_.nets[n].readers) {
 		evaluatePrim(reader);

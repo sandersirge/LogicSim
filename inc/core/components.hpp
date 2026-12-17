@@ -22,6 +22,7 @@ enum class Kind {
 	Xor,
 	Xnor,
 	Buffer,
+	TriState,
 	// Inputs and outputs
 	Switch,
 	Button,
@@ -37,6 +38,8 @@ enum class Kind {
 	Splitter,
 	Merger,
 	Tunnel,
+	PullUp,
+	PullDown,
 	Text,
 	// Plexers
 	Mux,

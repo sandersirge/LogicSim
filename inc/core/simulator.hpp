@@ -71,6 +71,10 @@ public:
 	// The tick the net last changed at (for highlighting recent activity)
 	Tick lastChange(int net) const { return changed_[static_cast<size_t>(net)]; }
 	bool everChanged(int net) const { return changed_[static_cast<size_t>(net)] != NEVER; }
+	// The bits of a bus that two drivers drive to different values (0 for other nets)
+	std::uint32_t conflict(int net) const;
+	// Every bus with a conflict now
+	std::vector<int> conflicts() const;
 	std::size_t pendingEvents() const { return netEvents_; }
 	std::size_t totalEvents() const { return totalEvents_; }
 
@@ -106,6 +110,7 @@ private:
 	void process(const Event& event);
 	void evaluatePrim(int index);
 	void record(int net);
+	Value resolveBus(int net, std::uint32_t* conflict = nullptr) const;
 
 	struct Watched {
 		History history;

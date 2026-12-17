@@ -204,3 +204,8 @@
   <p class="warning">Wires of different signals lie on top of each other in {{ overlaps() }} place{{ overlaps() === 1 ? '' : 's' }}
     (shown in orange). They look connected but are not; move one of them.</p>
 }
+@if (conflicts() > 0) {
+  <hr />
+  <p class="error">{{ conflicts() }} shared wire{{ conflicts() === 1 ? ' is' : 's are' }} driven to different values at once
+    (shown in red): enable one tri-state output at a time.</p>
+}

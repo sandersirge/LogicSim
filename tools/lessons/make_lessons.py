@@ -899,6 +899,57 @@ def ram():
             "Writing needs WE on and a CLK press; reading needs neither."])
 
 
+def shared_buses():
+    c = C("Shared buses")
+    a = c.add("input_pin", 2, 3, "A", width=4)
+    b = c.add("input_pin", 2, 11, "B", width=4)
+    ea = c.add("switch", 8, 0, "EA")
+    eb = c.add("switch", 8, 8, "EB")
+    bus = c.add("probe", 22, 7, "BUS", width=4)
+    l = lesson("shared-buses", "Shared buses", "Several parts taking turns on one wire with tri-state buffers.", 3, c)
+    l.read("One wire, many sources", "A computer moves numbers between its registers, memory and ALU. Wiring every "
+           "part to every other would take a huge number of wires, so they share one: a bus. Only one part may "
+           "drive it at a time.\n\nA tri-state buffer (under Gates) passes its input on while EN is 1. While EN is "
+           "0 it lets go of the wire: its output is Z, not driven, drawn grey. Several tri-state outputs may share a "
+           "wire; ordinary outputs may not.")
+    ta = c.add("tri_state", 12, 3, width=4)
+    tb = c.add("tri_state", 12, 11, width=4)
+    c.wire(a, "out", ta, "in")
+    c.wire(ea, "out", ta, "EN", (13, 1))
+    c.wire(b, "out", tb, "in")
+    c.wire(eb, "out", tb, "EN", (13, 9))
+    c.wire(ta, "out", bus, "in", (18, 4), (18, 8))
+    c.wire(tb, "out", bus, "in", (18, 12), (18, 8))
+    l.task("Two sources on a bus", "Place two tri-state buffers and set Bits to 4. Wire A into one and B into the "
+           "other, EA and EB to their EN pins (on top), and both outputs to BUS. EA puts A on the bus, EB puts B "
+           "on it.",
+           sequence(["A", "B", "EA", "EB"], ["BUS"], [
+               {"set": {"A": 5, "B": 9, "EA": 1, "EB": 0}, "expect": {"BUS": 5}},
+               {"set": {"EA": 0, "EB": 1}, "expect": {"BUS": 9}},
+               {"set": {"B": 12}, "expect": {"BUS": 12}},
+               {"set": {"EA": 1, "EB": 0, "A": 3}, "expect": {"BUS": 3}}]), c,
+           ["Both outputs go to the same input of BUS: draw the second wire to the same pin.",
+            "EN is the pin on top of the buffer."])
+    l.read("Conflicts", "Turn EA and EB on together with different numbers on A and B: the bus turns red and BUS "
+           "shows X where they disagree. That is a conflict, two outputs fighting over a wire; in a real chip it "
+           "can burn out. With both off the bus is Z and BUS shows nothing.")
+    pull = c.add("pull_down", 16, 15, width=4)
+    c.wire(pull, "out", bus, "in", (20, 16), (20, 8))
+    l.task("Nothing on the bus", "A bus nobody drives floats (Z), and a gate reading it reads X. A pull-down (under "
+           "Wiring) gives an idle bus a value: 0 while no one drives it, and it gives way as soon as someone does. "
+           "Wire a pull-down (Bits 4) to BUS.",
+           sequence(["A", "B", "EA", "EB"], ["BUS"], [
+               {"set": {"A": 5, "B": 9, "EA": 0, "EB": 0}, "expect": {"BUS": 0}},
+               {"set": {"EA": 1}, "expect": {"BUS": 5}},
+               {"set": {"EA": 0, "EB": 1}, "expect": {"BUS": 9}},
+               {"set": {"EB": 0}, "expect": {"BUS": 0}}]), c,
+           ["Its output is on the right: wire it to BUS like the buffers.",
+            "Select it and set Bits to 4, the width of the bus."])
+    l.read("Memory on a bus", "RAM and ROM have an OE (output enable) pin at the bottom for the same reason: with OE "
+           "0 they let go of their output. Left unconnected, OE is 1. The Shared bus example (File > Examples) "
+           "has registers, an adder and RAM taking turns on one bus.")
+
+
 def program_counter():
     c = C("A program counter")
     clk = c.add("button", 2, 6, "CLK")
@@ -1058,7 +1109,7 @@ for make in [first_circuit, and_gate, or_not, branches, unknown_and_delay,
              half_adder, full_adder, adder_chips, comparator, four_bit_adder, subtraction,
              sr_latch, d_latch, edge_triggered, register, counter_from_flip_flops, shift_register,
              clock_divider, traffic_light, sequence_detector,
-             rom, ram, program_counter, control_signals, the_cpu, loops_and_labels]:
+             rom, ram, shared_buses, program_counter, control_signals, the_cpu, loops_and_labels]:
     make()
 
 TOPICS = [
@@ -1074,9 +1125,9 @@ TOPICS = [
      ["sr-latch", "d-latch", "edge-triggered", "register", "counter-from-flip-flops", "shift-register"]),
     ("state", "Clocks and state machines", "Clocks, a traffic light and a sequence detector.",
      ["clock-divider", "traffic-light", "sequence-detector"]),
-    ("computers", "Memory and computers", "ROM and RAM, a program counter, decoding instructions and a tiny "
-     "computer that runs your programs.", ["rom", "ram", "program-counter", "control-signals", "the-cpu",
-                                           "loops-and-labels"]),
+    ("computers", "Memory and computers", "ROM and RAM, shared buses, a program counter, decoding instructions "
+     "and a tiny computer that runs your programs.",
+     ["rom", "ram", "shared-buses", "program-counter", "control-signals", "the-cpu", "loops-and-labels"]),
 ]
 
 if __name__ == "__main__":

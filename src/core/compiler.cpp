@@ -143,6 +143,10 @@ private:
 			case Kind::Chip:
 				instantiateChip(c, nodes, who);
 				break;
+			case Kind::PullUp:
+			case Kind::PullDown:
+				pulls_.push_back({nodes[0], c.kind == Kind::PullUp ? 1 : -1, who});
+				break;
 			default: {
 				if (isSink(c.kind)) {
 					break;
@@ -236,22 +240,81 @@ private:
 			}
 		}
 
-		std::vector<int> primIndex(pending_.size());
+		// Pull-ups and pull-downs
+		std::map<int, int> pullOf;
+		for (const Pull& pull : pulls_) {
+			int net = nodeNet_[static_cast<size_t>(pull.node)];
+			auto [it, added] = pullOf.try_emplace(net, pull.direction);
+			if (!added && it->second != pull.direction) {
+				error(pull.owner, "A wire has both a pull-up and a pull-down");
+			}
+		}
+
+		// The outputs on each net
+		std::map<int, std::vector<std::pair<size_t, size_t>>> outputsOn; // net: (pending prim, output)
 		for (size_t i = 0; i < pending_.size(); i++) {
 			PendingPrim& pp = pending_[i];
 			for (int node : pp.inNodes) {
 				pp.prim.in.push_back(nodeNet_[static_cast<size_t>(node)]);
 			}
-			for (int node : pp.outNodes) {
-				int net = nodeNet_[static_cast<size_t>(node)];
-				if (netlist.nets[static_cast<size_t>(net)].driver >= 0 || driven_.contains(net)) {
-					error(pp.prim.owner, "Two outputs are connected to each other");
-					net = netlist.addNet(nodes_[static_cast<size_t>(node)].width);
-				}
-				driven_.insert(net);
+			for (size_t k = 0; k < pp.outNodes.size(); k++) {
+				int net = nodeNet_[static_cast<size_t>(pp.outNodes[k])];
 				pp.prim.out.push_back(net);
+				outputsOn[net].emplace_back(i, k);
 			}
-			primIndex[i] = netlist.addPrim(std::move(pp.prim));
+		}
+		for (auto& [net, outputs] : outputsOn) {
+			auto pull = pullOf.find(net);
+			bool shared = std::ranges::all_of(outputs, [&](const std::pair<size_t, size_t>& o) {
+				return canLetGo(pending_[o.first].prim.kind);
+			});
+			if (outputs.size() == 1 && (pull == pullOf.end() || !shared)) {
+				continue; // an ordinary wire
+			}
+			if (!shared) {
+				// The first output keeps the wire; the others get one of their own (unconnected)
+				bool tri = std::ranges::any_of(outputs, [&](const std::pair<size_t, size_t>& o) {
+					return canLetGo(pending_[o.first].prim.kind);
+				});
+				for (size_t j = 1; j < outputs.size(); j++) {
+					Prim& prim = pending_[outputs[j].first].prim;
+					error(prim.owner,
+					      tri ? "Only tri-state outputs (tri-state buffers, RAM, ROM) can share a wire"
+					          : "Two outputs are connected to each other");
+					prim.out[outputs[j].second] =
+					    netlist.addNet(netlist.nets[static_cast<size_t>(net)].width);
+				}
+				continue;
+			}
+			// A bus: each output drives a net of its own, which the bus resolves
+			for (auto [i, k] : outputs) {
+				int own = netlist.addNet(netlist.nets[static_cast<size_t>(net)].width);
+				netlist.nets[static_cast<size_t>(own)].bus = net;
+				netlist.nets[static_cast<size_t>(net)].drivers.push_back(own);
+				pending_[i].prim.out[k] = own;
+			}
+			if (pull != pullOf.end()) {
+				netlist.nets[static_cast<size_t>(net)].pull = pull->second;
+			}
+		}
+
+		std::vector<int> primIndex(pending_.size());
+		for (size_t i = 0; i < pending_.size(); i++) {
+			primIndex[i] = netlist.addPrim(std::move(pending_[i].prim));
+		}
+		// A pulled wire that nothing else drives has the pulled value
+		for (auto [net, direction] : pullOf) {
+			Net& wire = netlist.nets[static_cast<size_t>(net)];
+			if (wire.driven()) {
+				continue;
+			}
+			Prim constant;
+			constant.kind = Kind::Constant;
+			constant.props.width = wire.width;
+			constant.props.value = direction > 0 ? widthMask(wire.width) : 0;
+			constant.delay = 0;
+			constant.out.push_back(net);
+			netlist.addPrim(std::move(constant));
 		}
 		for (auto [id, pending] : topPrims_) {
 			result_.prims[id] = primIndex[static_cast<size_t>(pending)];
@@ -261,7 +324,7 @@ private:
 		for (size_t i = 0; i < n; i++) {
 			const Node& node = nodes_[i];
 			int net = nodeNet_[i];
-			if (!node.floating || netlist.nets[static_cast<size_t>(net)].driver >= 0) {
+			if (!node.floating || netlist.nets[static_cast<size_t>(net)].driven()) {
 				continue;
 			}
 			Prim constant;
@@ -284,7 +347,12 @@ private:
 	std::vector<std::pair<int, int>> topPrims_;
 	std::vector<std::string> stack_; // names of the chips being expanded
 	std::vector<int> path_;          // ids of the chip instances being expanded
-	std::set<int> driven_;
+	struct Pull {
+		int node;
+		int direction; // 1 up, -1 down
+		int owner;
+	};
+	std::vector<Pull> pulls_;
 };
 
 } // namespace

@@ -12,6 +12,9 @@ using logic::Kind;
 using logic::Value;
 
 ImU32 valueColor(Value v) {
+	if (v.isZ()) {
+		return colors::FLOATING;
+	}
 	if (v.isX()) {
 		return colors::UNKNOWN;
 	}
@@ -294,6 +297,24 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::Buffer:
 		drawTriangle(p);
 		break;
+	case Kind::TriState:
+		p.line(1.f, 0.f, 1.f, 0.62f, valueColor(p.pin("EN")), 0.08f);
+		drawTriangle(p);
+		break;
+	case Kind::PullUp:
+	case Kind::PullDown: {
+		// A resistor to 1 or 0
+		p.box(0.15f, 0.35f, w - 0.1f, h - 0.35f, colors::BODY);
+		std::vector<ImVec2> zigzag{p.at(0.85f, 1.f)};
+		for (int i = 0; i < 5; i++) {
+			zigzag.push_back(p.at(0.95f + 0.18f * static_cast<float>(i), i % 2 == 0 ? 0.8f : 1.2f));
+		}
+		zigzag.push_back(p.at(w, 1.f));
+		p.list->AddPolyline(zigzag.data(), static_cast<int>(zigzag.size()), p.col(colors::OUTLINE), 0,
+		                    p.px(0.07f));
+		p.text(0.5f, 1.f, c.kind == Kind::PullUp ? "1" : "0", 0.6f, colors::TEXT);
+		break;
+	}
 
 	case Kind::Switch: {
 		bool on = p.pin("out").isOne();

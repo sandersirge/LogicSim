@@ -5,7 +5,8 @@
 import { Circuit, Library, PinRef, chipPorts, specOf } from './circuit';
 import { Component } from './circuit';
 import { Kind, defaultProps } from './components';
-import { Netlist, Prim, newPrim } from './netlist';
+import { Netlist, Prim, canLetGo, isDriven, newPrim } from './netlist';
+import { widthMask } from './value';
 
 const MAX_DEPTH = 32;
 
@@ -60,7 +61,8 @@ class Builder {
   private topPrims: [number, number][] = [];
   private stack: string[] = [];
   private path: number[] = [];
-  private driven = new Set<number>();
+  /** Pull-ups (1) and pull-downs (-1) on nodes */
+  private pulls: { node: number; direction: number; owner: number }[] = [];
 
   constructor(private readonly library: Library, private readonly result: Compiled) {}
 
@@ -128,6 +130,10 @@ class Builder {
           break;
         case 'chip':
           this.instantiateChip(c, nodes, who);
+          break;
+        case 'pull_up':
+        case 'pull_down':
+          this.pulls.push({ node: nodes[0], direction: c.kind === 'pull_up' ? 1 : -1, owner: who });
           break;
         default: {
           if (isSink(c.kind)) break;
@@ -205,27 +211,73 @@ class Builder {
       }
     }
 
-    const primIndex: number[] = [];
-    for (const pp of this.pending) {
+    // Pull-ups and pull-downs
+    const pullOf = new Map<number, number>();
+    for (const pull of this.pulls) {
+      const net = this.nodeNet[pull.node];
+      const before = pullOf.get(net);
+      if (before === undefined) pullOf.set(net, pull.direction);
+      else if (before !== pull.direction) this.error(pull.owner, 'A wire has both a pull-up and a pull-down');
+    }
+
+    // The outputs on each net
+    const outputsOn = new Map<number, [number, number][]>(); // net: (pending prim, output)
+    this.pending.forEach((pp, i) => {
       pp.prim.in = pp.inNodes.map((node) => this.nodeNet[node]);
-      pp.prim.out = pp.outNodes.map((node) => {
-        let net = this.nodeNet[node];
-        if (netlist.nets[net].driver >= 0 || this.driven.has(net)) {
-          this.error(pp.prim.owner, 'Two outputs are connected to each other');
-          net = netlist.addNet(this.nodes[node].width);
-        }
-        this.driven.add(net);
+      pp.prim.out = pp.outNodes.map((node, k) => {
+        const net = this.nodeNet[node];
+        let list = outputsOn.get(net);
+        if (!list) outputsOn.set(net, (list = []));
+        list.push([i, k]);
         return net;
       });
-      primIndex.push(netlist.addPrim(pp.prim));
+    });
+    for (const net of [...outputsOn.keys()].sort((a, b) => a - b)) {
+      const outputs = outputsOn.get(net)!;
+      const pull = pullOf.get(net);
+      const shared = outputs.every(([i]) => canLetGo(this.pending[i].prim.kind));
+      if (outputs.length === 1 && (pull === undefined || !shared)) continue; // an ordinary wire
+      if (!shared) {
+        // The first output keeps the wire; the others get one of their own (unconnected)
+        const tri = outputs.some(([i]) => canLetGo(this.pending[i].prim.kind));
+        for (const [i, k] of outputs.slice(1)) {
+          const prim = this.pending[i].prim;
+          this.error(prim.owner, tri ? 'Only tri-state outputs (tri-state buffers, RAM, ROM) can share a wire' : 'Two outputs are connected to each other');
+          prim.out[k] = netlist.addNet(netlist.nets[net].width);
+        }
+        continue;
+      }
+      // A bus: each output drives a net of its own, which the bus resolves
+      for (const [i, k] of outputs) {
+        const own = netlist.addNet(netlist.nets[net].width);
+        netlist.nets[own].bus = net;
+        netlist.nets[net].drivers.push(own);
+        this.pending[i].prim.out[k] = own;
+      }
+      if (pull !== undefined) netlist.nets[net].pull = pull;
     }
+
+    const primIndex = this.pending.map((pp) => netlist.addPrim(pp.prim));
     for (const [id, pending] of this.topPrims) this.result.prims.set(id, primIndex[pending]);
+
+    // A pulled wire that nothing else drives has the pulled value
+    for (const [net, direction] of [...pullOf].sort((a, b) => a[0] - b[0])) {
+      const wire = netlist.nets[net];
+      if (isDriven(wire)) continue;
+      const props = defaultProps('constant');
+      props.width = wire.width;
+      props.value = direction > 0 ? widthMask(wire.width) : 0;
+      const constant = newPrim('constant', props);
+      constant.delay = 0;
+      constant.out = [net];
+      netlist.addPrim(constant);
+    }
 
     // Undriven nets read by an optional pin (enable, reset...) get that pin's default value
     for (let i = 0; i < n; i++) {
       const node = this.nodes[i];
       const net = this.nodeNet[i];
-      if (node.floating === undefined || netlist.nets[net].driver >= 0) continue;
+      if (node.floating === undefined || isDriven(netlist.nets[net])) continue;
       const props = defaultProps('constant');
       props.width = node.width;
       props.value = node.floating;

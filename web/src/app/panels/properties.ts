@@ -53,6 +53,8 @@ export class Properties {
     return this.editor.compiled.diagnostics.filter((d) => d.error).map((d) => d.message);
   });
   protected readonly overlaps = computed(() => (this.service.changes(), this.editor.overlaps.length));
+  /** Shared wires driven to different values now */
+  protected readonly conflicts = computed(() => (this.service.changes(), this.service.frame(), this.editor.sim.conflicts().length));
 
   /** Live values: the selected wire's value, a memory's contents */
   protected readonly live = computed(() => {

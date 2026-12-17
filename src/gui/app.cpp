@@ -1017,7 +1017,8 @@ void App::properties(float y, float height) {
 	const logic::Compiled& compiled = editor_.compiled();
 	size_t errors = std::ranges::count_if(compiled.diagnostics, &logic::Diagnostic::error);
 	size_t overlaps = editor_.overlaps().size();
-	if (errors > 0 || overlaps > 0) {
+	size_t conflicts = editor_.conflicts();
+	if (errors > 0 || overlaps > 0 || conflicts > 0) {
 		ImGui::Spacing();
 		ImGui::Separator();
 	}
@@ -1033,6 +1034,13 @@ void App::properties(float y, float height) {
 		ImGui::TextWrapped("Wires of different signals lie on top of each other in %zu place%s (shown in "
 		                   "orange). They look connected but are not; move one of them.",
 		                   overlaps, overlaps == 1 ? "" : "s");
+		ImGui::PopStyleColor();
+	}
+	if (conflicts > 0) {
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.95f, 0.4f, 0.4f, 1.f});
+		ImGui::TextWrapped("%zu shared wire%s driven to different values at once (shown in red): enable "
+		                   "one tri-state output at a time.",
+		                   conflicts, conflicts == 1 ? " is" : "s are");
 		ImGui::PopStyleColor();
 	}
 	ImGui::End();

@@ -6,10 +6,10 @@
 import { MAX_WIDTH, widthMask } from './value';
 
 export const KINDS = [
-  'and', 'or', 'not', 'nand', 'nor', 'xor', 'xnor', 'buffer',
+  'and', 'or', 'not', 'nand', 'nor', 'xor', 'xnor', 'buffer', 'tri_state',
   'switch', 'button', 'constant', 'clock', 'led', 'seven_segment', 'hex_display', 'probe',
   'input_pin', 'output_pin',
-  'splitter', 'merger', 'tunnel', 'text',
+  'splitter', 'merger', 'tunnel', 'pull_up', 'pull_down', 'text',
   'mux', 'demux', 'decoder', 'priority_encoder',
   'sr_latch', 'd_latch', 'd_flip_flop', 'jk_flip_flop', 't_flip_flop',
   'register', 'counter', 'ram', 'rom',
@@ -64,6 +64,7 @@ const INFO: KindInfo[] = [
   { kind: 'xor', name: 'XOR', category: 'Gates', props: GATE, tooltip: '1 when an odd number of inputs are 1' },
   { kind: 'xnor', name: 'XNOR', category: 'Gates', props: GATE, tooltip: '1 when an even number of inputs are 1' },
   { kind: 'buffer', name: 'Buffer', category: 'Gates', props: ['width', 'delay'], tooltip: 'Passes its input on after a delay' },
+  { kind: 'tri_state', name: 'Tri-state buffer', category: 'Gates', props: ['width', 'delay'], tooltip: 'Passes its input on while EN is 1, else lets go of the wire (Z)' },
 
   { kind: 'switch', name: 'Switch', category: 'Input / output', props: ['value'], tooltip: 'Click to turn on or off' },
   { kind: 'button', name: 'Button', category: 'Input / output', props: [], tooltip: '1 while held down' },
@@ -79,6 +80,8 @@ const INFO: KindInfo[] = [
   { kind: 'splitter', name: 'Splitter', category: 'Wiring', props: ['width', 'parts'], tooltip: 'Splits a bus into parts' },
   { kind: 'merger', name: 'Merger', category: 'Wiring', props: ['width', 'parts'], tooltip: 'Joins parts into a bus' },
   { kind: 'tunnel', name: 'Tunnel', category: 'Wiring', props: ['width', 'text'], tooltip: 'Tunnels with the same name are connected' },
+  { kind: 'pull_up', name: 'Pull-up', category: 'Wiring', props: ['width'], tooltip: 'Makes a wire 1 while nothing drives it' },
+  { kind: 'pull_down', name: 'Pull-down', category: 'Wiring', props: ['width'], tooltip: 'Makes a wire 0 while nothing drives it' },
   { kind: 'text', name: 'Text', category: 'Wiring', props: ['text'], tooltip: 'A note on the canvas' },
 
   { kind: 'mux', name: 'Multiplexer', category: 'Plexers', props: ['width', 'selectBits', 'delay'], tooltip: 'Passes the selected input on' },
@@ -136,7 +139,7 @@ export function defaultProps(kind: Kind): Props {
       break;
     case 'switch': case 'button': case 'constant': case 'clock': case 'input_pin': case 'led':
     case 'seven_segment': case 'hex_display': case 'probe': case 'output_pin': case 'tunnel': case 'text':
-    case 'chip':
+    case 'pull_up': case 'pull_down': case 'chip':
       p.delay = 0;
       break;
     case 'register': case 'counter': case 'ram': case 'rom': case 'adder': case 'comparator': case 'alu':
@@ -267,6 +270,8 @@ export function builtinSpec(kind: Kind, p: Props): ComponentSpec {
       return gate(p, false);
     case 'not': case 'buffer':
       return gate(p, true);
+    case 'tri_state':
+      return { w: 2, h: 2, pins: [inp('in', p.width, 0, 1), inp('EN', 1, 1, 0), outp('out', p.width, 2, 1)] };
     case 'switch': case 'button': case 'clock':
       return { w: 2, h: 2, pins: [outp('out', 1, 2, 1)] };
     case 'constant':
@@ -302,6 +307,8 @@ export function builtinSpec(kind: Kind, p: Props): ComponentSpec {
     }
     case 'tunnel':
       return { w: 3, h: 2, pins: [inp('io', p.width, 0, 1)] };
+    case 'pull_up': case 'pull_down':
+      return { w: 2, h: 2, pins: [outp('out', p.width, 2, 1)] };
     case 'text': {
       // Big enough for the text (0.7 units tall, under 0.3 units per character) to be clicked
       const lines = p.text.split('\n');
@@ -355,10 +362,10 @@ export function builtinSpec(kind: Kind, p: Props): ComponentSpec {
     case 'ram':
       return {
         w: 5, h: 5,
-        pins: [inp('A', p.addressBits, 0, 1), inp('D', p.width, 0, 2, 0), inp('WE', 1, 0, 3, 0), inp('CLK', 1, 0, 4), outp('Q', p.width, 5, 1)],
+        pins: [inp('A', p.addressBits, 0, 1), inp('D', p.width, 0, 2, 0), inp('WE', 1, 0, 3, 0), inp('CLK', 1, 0, 4), outp('Q', p.width, 5, 1), inp('OE', 1, 3, 5, 1)],
       };
     case 'rom':
-      return { w: 4, h: 3, pins: [inp('A', p.addressBits, 0, 1), outp('Q', p.width, 4, 1)] };
+      return { w: 4, h: 3, pins: [inp('A', p.addressBits, 0, 1), outp('Q', p.width, 4, 1), inp('OE', 1, 2, 3, 1)] };
     case 'adder':
       return {
         w: 4, h: 4,

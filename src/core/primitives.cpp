@@ -59,6 +59,11 @@ Value gateFold(Kind kind, std::span<const Value> in) {
 }
 
 // ALU: inputs A, B, OP; outputs Y, C (carry, borrow or the bit shifted out), Z (Y is 0), N (top bit of Y)
+// An output with an output enable: the value while OE is 1, Z while it is 0, X while it is X
+Value enabled(Value oe, Value value) {
+	return oe.isOne() ? value : oe.isZero() ? Value::z(value.width) : Value::x(value.width);
+}
+
 void evaluateAlu(std::span<const Value> in, std::span<Value> out) {
 	Value a = in[0], b = in[1], op = in[2];
 	int w = out[0].width;
@@ -136,6 +141,10 @@ int Netlist::addPrim(Prim prim) {
 	return index;
 }
 
+bool canLetGo(Kind kind) {
+	return kind == TriState || kind == Ram || kind == Rom;
+}
+
 bool isSource(Kind kind) {
 	return kind == Switch || kind == Button || kind == Constant || kind == InputPin || kind == Clock;
 }
@@ -189,6 +198,10 @@ void evaluate(Prim& p, std::span<const Value> in, std::span<Value> out) {
 		break;
 	case Buffer:
 		out[0] = in[0];
+		break;
+	case TriState:
+		// Inputs: in, EN
+		out[0] = in[1].isOne() ? in[0] : in[1].isZero() ? Value::z(out[0].width) : Value::x(out[0].width);
 		break;
 
 	case Switch:
@@ -353,7 +366,7 @@ void evaluate(Prim& p, std::span<const Value> in, std::span<Value> out) {
 		break;
 	}
 	case Ram: {
-		// Inputs: A, D, WE, CLK
+		// Inputs: A, D, WE, CLK, OE
 		bool edge = risingEdge(p, in[3]);
 		Value address = in[0];
 		if (edge && in[2].isOne()) {
@@ -368,12 +381,13 @@ void evaluate(Prim& p, std::span<const Value> in, std::span<Value> out) {
 				}
 			}
 		}
-		out[0] = address.fullyKnown() ? p.memory[address.bits] : Value::x(out[0].width);
+		out[0] = enabled(in[4], address.fullyKnown() ? p.memory[address.bits] : Value::x(out[0].width));
 		break;
 	}
 	case Rom: {
+		// Inputs: A, OE
 		Value address = in[0];
-		out[0] = address.fullyKnown() ? p.memory[address.bits] : Value::x(out[0].width);
+		out[0] = enabled(in[1], address.fullyKnown() ? p.memory[address.bits] : Value::x(out[0].width));
 		break;
 	}
 

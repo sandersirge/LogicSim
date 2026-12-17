@@ -2,8 +2,8 @@
 // changed outputs take effect after its delay, a newer event at the same tick replaces the pending
 // one (no zero-width glitches), feedback loops work, and every call has an event budget.
 
-import { Netlist, Prim, evaluate, isSource, resetState } from './netlist';
-import { Value, logicNot } from './value';
+import { Netlist, Prim, evaluate, isBus, isSource, resetState } from './netlist';
+import { Value, logicNot, resolve } from './value';
 
 export const NEVER = Number.MAX_SAFE_INTEGER;
 
@@ -246,6 +246,30 @@ export class Simulator {
     });
     this.scheduled = [...this.values];
     for (let i = 0; i < this.netlist.prims.length; i++) this.evaluatePrim(i);
+    // Buses take the value their drivers carried over to
+    this.netlist.nets.forEach((net, i) => {
+      if (isBus(net)) this.schedule(i, this.resolveBus(i).value, this.time);
+    });
+  }
+
+  private resolveBus(net: number): { value: Value; conflict: number } {
+    const bus = this.netlist.nets[net];
+    return resolve(bus.drivers.map((d) => this.values[d]), bus.pull, bus.width);
+  }
+
+  /** The bits of a bus that two drivers drive to different values (0 for other nets) */
+  conflict(net: number): number {
+    if (net < 0 || !isBus(this.netlist.nets[net])) return 0;
+    return this.resolveBus(net).conflict;
+  }
+
+  /** Every bus with a conflict now */
+  conflicts(): number[] {
+    const nets: number[] = [];
+    this.netlist.nets.forEach((net, i) => {
+      if (isBus(net) && this.resolveBus(i).conflict !== 0) nets.push(i);
+    });
+    return nets;
   }
 
   /** Sets a switch, button or input pin (takes effect at now()) */
@@ -384,7 +408,7 @@ export class Simulator {
 
   private evaluatePrim(index: number): void {
     const p = this.netlist.prims[index];
-    const input = p.in.map((net) => this.values[net]);
+    const input = p.in.map((net) => this.values[net].read()); // Z reads as X
     const out = p.out.map((net) => Value.x(this.netlist.nets[net].width));
     evaluate(p, input, out);
     for (let i = 0; i < p.out.length; i++) {
@@ -414,6 +438,9 @@ export class Simulator {
     this.changed[n] = this.time;
     if (this.histories.size > 0) this.record(n);
     this.onChange?.(n, value, previous, this.time);
+    // A driver of a bus: the bus takes the new resolved value at once
+    const bus = this.netlist.nets[n].bus;
+    if (bus >= 0) this.schedule(bus, this.resolveBus(bus).value, this.time);
     for (const reader of this.netlist.nets[n].readers) this.evaluatePrim(reader);
   }
 }

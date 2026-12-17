@@ -352,6 +352,52 @@ void testCpu() {
 	check(b.get(acc) == (144 + 233) % 256, std::format("A holds the sum that did not fit ({})", b.get(acc)));
 }
 
+void testBus() {
+	Bench b;
+	if (!loadExample(b, "bus.json")) {
+		return;
+	}
+	const Circuit& c = b.doc.main;
+	int in = byLabel(c, "IN"), addr = byLabel(c, "ADDR"), clk = byLabel(c, "CLK"), bus = byLabel(c, "BUS");
+	int regA = byLabel(c, "A"), regB = byLabel(c, "B");
+	auto sw = [&](const char* label, std::uint32_t v) { b.set(byLabel(c, label), v); };
+	check(b.get(bus) == 0 && b.sim.conflicts().empty(), "bus: idle, the pull-down gives 0");
+
+	b.set(in, 5);
+	sw("EIN", 1);
+	b.settle();
+	check(b.get(bus) == 5, "bus: IN on the bus");
+	sw("LA", 1);
+	pulse(b, clk);
+	sw("LA", 0);
+	b.set(in, 3);
+	sw("LB", 1);
+	pulse(b, clk);
+	sw("LB", 0);
+	sw("EIN", 0);
+	b.settle();
+	check(b.at(regA, "Q") == Value::of(5, 4) && b.at(regB, "Q") == Value::of(3, 4),
+	      "bus: A and B loaded from it");
+
+	sw("ESUM", 1);
+	b.set(addr, 2);
+	sw("WE", 1);
+	pulse(b, clk);
+	sw("WE", 0);
+	sw("ESUM", 0);
+	sw("ERAM", 1);
+	b.settle();
+	check(b.get(bus) == 8, "bus: the sum went into RAM and comes back out");
+	b.set(addr, 1);
+	b.settle();
+	check(b.get(bus) == 0, "bus: another RAM word");
+
+	b.set(addr, 2);
+	sw("EA", 1);
+	b.settle();
+	check(!b.sim.conflicts().empty() && !b.read(bus).fullyKnown(), "bus: RAM and A at once is a conflict");
+}
+
 int main() {
 	testAllExamples();
 	testShiftRegister();
@@ -363,5 +409,6 @@ int main() {
 	testRegisterFile();
 	testRam();
 	testCpu();
+	testBus();
 	return report("examples_test");
 }

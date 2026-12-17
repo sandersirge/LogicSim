@@ -9,6 +9,31 @@ export interface Net {
   width: number;
   driver: number; // the primitive driving it (-1: undriven, stays X)
   readers: number[]; // primitives with an input on it (each listed once)
+  /**
+   * A shared wire (bus) with several tri-state drivers: each driver has a net of its own (listed
+   * here; their bus is this net), and this net has the value they resolve to (see resolve)
+   */
+  drivers: number[];
+  pull: number; // 1 pulled up, -1 pulled down
+  bus: number; // a driver's own net: the bus it drives (-1: none)
+}
+
+export function isBus(net: Net): boolean {
+  return net.drivers.length > 0;
+}
+
+export function isDriven(net: Net): boolean {
+  return net.driver >= 0 || net.drivers.length > 0;
+}
+
+/** Can its outputs let go of their wire (Z), so that several of them may share one? */
+export function canLetGo(kind: Kind): boolean {
+  return kind === 'tri_state' || kind === 'ram' || kind === 'rom';
+}
+
+/** An output with an output enable: the value while OE is 1, Z while it is 0, X while it is X */
+function enabled(oe: Value, value: Value): Value {
+  return oe.isOne ? value : oe.isZero ? Value.z(value.width) : Value.x(value.width);
 }
 
 export interface Prim {
@@ -43,7 +68,7 @@ export class Netlist {
   prims: Prim[] = [];
 
   addNet(width: number): number {
-    this.nets.push({ width, driver: -1, readers: [] });
+    this.nets.push({ width, driver: -1, readers: [], drivers: [], pull: 0, bus: -1 });
     return this.nets.length - 1;
   }
 
@@ -63,7 +88,7 @@ export class Netlist {
 
   clone(): Netlist {
     const copy = new Netlist();
-    copy.nets = this.nets.map((n) => ({ ...n, readers: [...n.readers] }));
+    copy.nets = this.nets.map((n) => ({ ...n, readers: [...n.readers], drivers: [...n.drivers] }));
     copy.prims = this.prims.map(clonePrim);
     return copy;
   }
@@ -204,6 +229,10 @@ export function evaluate(p: Prim, input: Value[], out: Value[]): void {
     case 'buffer':
       out[0] = input[0];
       break;
+    case 'tri_state':
+      // Inputs: in, EN
+      out[0] = input[1].isOne ? input[0] : input[1].isZero ? Value.z(out[0].width) : Value.x(out[0].width);
+      break;
     case 'switch': case 'button': case 'constant': case 'input_pin': case 'clock':
       out[0] = p.source;
       break;
@@ -338,7 +367,7 @@ export function evaluate(p: Prim, input: Value[], out: Value[]): void {
       break;
     }
     case 'ram': {
-      // Inputs: A, D, WE, CLK
+      // Inputs: A, D, WE, CLK, OE
       const edge = risingEdge(p, input[3]);
       const address = input[0];
       if (edge && input[2].isOne) {
@@ -350,12 +379,13 @@ export function evaluate(p: Prim, input: Value[], out: Value[]): void {
           }
         }
       }
-      out[0] = address.fullyKnown ? p.memory[address.bits] : Value.x(out[0].width);
+      out[0] = enabled(input[4], address.fullyKnown ? p.memory[address.bits] : Value.x(out[0].width));
       break;
     }
     case 'rom': {
+      // Inputs: A, OE
       const address = input[0];
-      out[0] = address.fullyKnown ? p.memory[address.bits] : Value.x(out[0].width);
+      out[0] = enabled(input[1], address.fullyKnown ? p.memory[address.bits] : Value.x(out[0].width));
       break;
     }
     case 'adder': {
