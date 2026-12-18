@@ -33,6 +33,12 @@ export interface EditorListener {
 
 type Restart = 'continue' | 'powerOn';
 
+/** An undo step */
+interface Snapshot {
+  doc: Document;
+  editPath: string[];
+}
+
 export class Editor {
   doc = new Document();
   name = 'Untitled';
@@ -75,8 +81,9 @@ export class Editor {
   overlaps: Segment[] = [];
   junctions: { at: Point; source: PinRef }[] = [];
 
-  private undoStack: Document[] = [];
-  private redoStack: Document[] = [];
+  /** Undo steps: the document and the chips open at the time (undoing a chip's renaming keeps it open) */
+  private undoStack: Snapshot[] = [];
+  private redoStack: Snapshot[] = [];
   private locked = new Set<number>();
   private parkedSims: Simulator[] = [];
   private ports: number[] = [];
@@ -159,7 +166,7 @@ export class Editor {
   }
 
   private pushUndo(before: Document): void {
-    this.undoStack.push(before);
+    this.undoStack.push({ doc: before, editPath: [...this.editPath] });
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
     this.redoStack = [];
     this.modified = true;
@@ -223,7 +230,7 @@ export class Editor {
     this.endGesture(false);
     const before = this.undoStack.pop();
     if (!before) return;
-    this.redoStack.push(this.doc);
+    this.redoStack.push({ doc: this.doc, editPath: [...this.editPath] });
     this.restore(before);
   }
 
@@ -231,12 +238,18 @@ export class Editor {
     this.endGesture(false);
     const after = this.redoStack.pop();
     if (!after) return;
-    this.undoStack.push(this.doc);
+    this.undoStack.push({ doc: this.doc, editPath: [...this.editPath] });
     this.restore(after);
   }
 
-  private restore(doc: Document): void {
-    this.doc = doc;
+  private restore(snapshot: Snapshot): void {
+    this.doc = snapshot.doc;
+    // A chip open now that the step renamed: it is open under the name it has there
+    if (snapshot.editPath.length === this.editPath.length) {
+      this.editPath = this.editPath.map((name, i) =>
+        !this.doc.library.find(name) && this.doc.library.find(snapshot.editPath[i]) ? snapshot.editPath[i] : name,
+      );
+    }
     this.checkEditPath();
     for (const id of [...this.selected]) if (!this.current().find(id)) this.selected.delete(id);
     this.selectedWire = -1;

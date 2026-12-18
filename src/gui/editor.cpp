@@ -128,7 +128,7 @@ void Editor::beginChange() {
 }
 
 void Editor::pushUndo(logic::Document before) {
-	undo_.push_back(std::move(before));
+	undo_.push_back(Snapshot{std::move(before), editPath_});
 	if (undo_.size() > MAX_UNDO) {
 		undo_.erase(undo_.begin());
 	}
@@ -351,14 +351,10 @@ void Editor::undo() {
 	if (undo_.empty()) {
 		return;
 	}
-	redo_.push_back(std::move(doc_));
-	doc_ = std::move(undo_.back());
+	redo_.push_back(Snapshot{std::move(doc_), editPath_});
+	Snapshot snapshot = std::move(undo_.back());
 	undo_.pop_back();
-	checkEditPath();
-	std::erase_if(selected_, [&](int id) { return current().find(id) == nullptr; });
-	selectedWire_ = -1;
-	modified_ = true;
-	rebuild(Restart::Continue);
+	restore(std::move(snapshot));
 }
 
 void Editor::redo() {
@@ -366,9 +362,23 @@ void Editor::redo() {
 	if (redo_.empty()) {
 		return;
 	}
-	undo_.push_back(std::move(doc_));
-	doc_ = std::move(redo_.back());
+	undo_.push_back(Snapshot{std::move(doc_), editPath_});
+	Snapshot snapshot = std::move(redo_.back());
 	redo_.pop_back();
+	restore(std::move(snapshot));
+}
+
+void Editor::restore(Snapshot snapshot) {
+	doc_ = std::move(snapshot.doc);
+	// A chip open now that the step renamed: it is open under the name it has there
+	if (snapshot.editPath.size() == editPath_.size()) {
+		for (size_t i = 0; i < editPath_.size(); i++) {
+			if (doc_.library.find(editPath_[i]) == nullptr &&
+			    doc_.library.find(snapshot.editPath[i]) != nullptr) {
+				editPath_[i] = snapshot.editPath[i];
+			}
+		}
+	}
 	checkEditPath();
 	std::erase_if(selected_, [&](int id) { return current().find(id) == nullptr; });
 	selectedWire_ = -1;
@@ -415,6 +425,20 @@ void Editor::checkEditPath() {
 	if (!editPath_.empty()) {
 		ports_ = logic::portIds(current());
 	}
+}
+
+bool Editor::renameCurrentChip(const std::string& name) {
+	if (editPath_.empty() || name == editPath_.back()) {
+		return false;
+	}
+	std::string here = editPath_.back();
+	logic::Document before = doc_;
+	if (!logic::renameChip(doc_, here, name)) {
+		return false;
+	}
+	pushUndo(std::move(before));
+	std::ranges::replace(editPath_, here, name);
+	return true;
 }
 
 void Editor::enterChip(const std::string& name) {
@@ -1819,11 +1843,7 @@ void Editor::chipPanel() {
 	ImGui::PushItemWidth(-90.f);
 
 	if (ImGui::InputText("Name", &chipName_, ImGuiInputTextFlags_EnterReturnsTrue) && chipName_ != here) {
-		logic::Document before = doc_;
-		if (logic::renameChip(doc_, here, chipName_)) {
-			pushUndo(std::move(before));
-			std::ranges::replace(editPath_, here, chipName_);
-		}
+		renameCurrentChip(chipName_);
 	}
 	if (!ImGui::IsItemActive()) {
 		chipName_ = editPath_.back();

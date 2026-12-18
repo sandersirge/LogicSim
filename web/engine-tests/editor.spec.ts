@@ -258,6 +258,15 @@ describe('editor', () => {
     expect(e.editPath).toEqual(['INV']);
     expect(e.canPlace('INV')).toBe(false);
     expect(e.renameCurrentChip('Inverter')).toBe(true);
+    expect(e.editPath).toEqual(['Inverter']);
+    expect(e.renameCurrentChip('Inverter')).toBe(false);
+    // Undo gives the old name back and the chip stays open; redo renames it again
+    e.undo();
+    expect(e.editPath).toEqual(['INV']);
+    expect(e.doc.library.find('INV')).toBeDefined();
+    expect(e.doc.library.find('Inverter')).toBeUndefined();
+    e.redo();
+    expect(e.editPath).toEqual(['Inverter']);
     e.leaveTo(0);
     expect(e.current().find(chip)!.props.chip).toBe('Inverter');
     expect(e.deleteChip('Inverter')).toBe(false); // in use

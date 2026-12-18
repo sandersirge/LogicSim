@@ -354,7 +354,20 @@ int main() {
 	      "the wire to input A follows it to the second pin");
 	check(c.pinValue(ledOut, 0) == Value::of(1, 1), "and the circuit still works");
 
+	// Renaming the open chip and undoing it keeps the chip open (under its old name), redo too
 	c.enterChip("Odd");
+	check(c.renameCurrentChip("Parity"), "the open chip is renamed");
+	check(c.editPath() == std::vector<std::string>{"Parity"} && c.document().library.find("Parity"),
+	      "and stays open under its new name");
+	check(!c.renameCurrentChip("Parity") && !c.renameCurrentChip(""), "the same or an empty name is refused");
+	c.undo();
+	check(c.editPath() == std::vector<std::string>{"Odd"} && c.document().library.find("Odd") &&
+	          !c.document().library.find("Parity"),
+	      "undo gives the old name back and the chip stays open");
+	c.redo();
+	check(c.editPath() == std::vector<std::string>{"Parity"}, "redo renames it again, still open");
+	c.undo();
+
 	while (c.canUndo() && c.document().library.find("Odd")) {
 		c.undo();
 	}

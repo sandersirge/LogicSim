@@ -29,8 +29,6 @@ what could come next under "Ideas for later".
 ## Open items
 
 - The macOS app has never been started on a real Mac (its contents and signature were checked).
-- Renaming a chip while editing its inside and then pressing Undo takes you back out to the main
-  circuit (nothing is lost).
 - The lesson panel's hints and "Lesson complete" screen, the whole tour, the arithmetic parts and
   the computer were checked by tests and screenshots, not yet clicked through by hand.
 

@@ -73,6 +73,8 @@ public:
 	const std::vector<std::string>& editPath() const { return editPath_; }
 	// Opens a chip to edit its inside (its input pins can be clicked to try it out)
 	void enterChip(const std::string& name);
+	// Renames the chip being edited (one undo step); false when the name is empty or taken
+	bool renameCurrentChip(const std::string& name);
 	// Goes back up to the given depth of editPath() (0: the main circuit)
 	void leaveTo(size_t depth);
 	// Whether an instance of the chip can be placed here (a chip cannot contain itself)
@@ -214,7 +216,14 @@ private:
 	logic::Document doc_;
 	std::filesystem::path path_;
 	bool modified_ = false;
-	std::vector<logic::Document> undo_, redo_;
+	// An undo step: the document and the chips open at the time, so that undoing a chip's renaming
+	// keeps it open under its old name
+	struct Snapshot {
+		logic::Document doc;
+		std::vector<std::string> editPath;
+	};
+	std::vector<Snapshot> undo_, redo_;
+	void restore(Snapshot snapshot);
 	std::set<int> locked_;
 	std::uint64_t revision_ = 0;
 	// Editing inside chips: the chip names, and for each level above the simulation and the view
