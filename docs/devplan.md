@@ -1,8 +1,8 @@
 # Development plan
 
-What is done and what is left. All eight milestones and milestone 9 are done: **v1.3.0 is
-released** with the assembler, the truth table and the timing diagram; wire auto-routing and
-tri-state buses are done for v1.4, and LogicSim also runs in the browser (milestone 10). What is still open is listed under "Open items";
+What is done and what is left. All ten milestones are done: **v1.4.0 is released** with the
+assembler, the truth table, the timing diagram, wire auto-routing and tri-state buses, and
+LogicSim also runs in the browser (milestone 10). What is still open is listed under "Open items";
 what could come next under "Ideas for later".
 
 ## Done
@@ -60,7 +60,7 @@ Done (see the table above).
 
 ### 9.5 Tri-state buffers and shared buses
 
-Done (see the table above). Release v1.4 here.
+Done (see the table above). Released as [v1.4.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.4.0).
 
 ## Milestone 10: LogicSim on the web (Angular + TypeScript)
 
