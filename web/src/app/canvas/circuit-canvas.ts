@@ -9,17 +9,19 @@ import {
 import { Component as Part, Point, Wire } from '../engine/circuit';
 import { ComponentSpec } from '../engine/components';
 import { EditorService } from '../editor/editor.service';
-import { approach, easeOut } from './animator';
+import { HoverFade, approach, easeOut } from './animator';
 import {
   Camera, GRID, MIN_ZOOM, Vec, circuitBounds, cutPath, localToWorld, pathLength, rotatedSize, wirePath, zoomedAt,
 } from './geometry';
-import { COLORS, FONT, NOTE_PIXELS, css, drawComponent, drawGrid, strokePath, valueColor } from './painter';
+import { COLORS, FONT, NOTE_PIXELS, css, drawComponent, drawGrid, mix, strokePath, valueColor } from './painter';
 
 const CAMERA_MS = 90; // time constant of zoom and fit easing
 const INERTIA_MS = 260; // how long a flung pan keeps going
 const SLIDE_MS = 45; // time constant of parts sliding into place
 const GROW_MS = 260; // a new wire grows from its source
 const DRAG_PIXELS = 4;
+const FOLLOW_MS = 70; // time constants of the light under the pointer: following it, and
+const LIGHT_MS = 120; // coming and going
 
 @Component({
   selector: 'app-circuit-canvas',
@@ -36,6 +38,7 @@ const DRAG_PIXELS = 4;
   styles: `
     :host { display: block; position: relative; overflow: hidden; touch-action: none; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    canvas.hot { cursor: pointer; }
     canvas.panning { cursor: grabbing; }
     canvas.placing, canvas.wiring { cursor: crosshair; }
     .context-menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -73,6 +76,11 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
   /** Where each part is drawn: it slides towards where it is */
   private drawnAt = new Map<number, Vec>();
+
+  /** The light that follows the pointer, and what it lights up */
+  private pointerAt: Vec = { x: 0, y: 0 };
+  private light = { at: { x: 0, y: 0 }, strength: 0 };
+  private readonly hovered = new HoverFade();
 
   // Gestures
   private pointers = new Map<number, Vec>();
@@ -221,6 +229,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.shownView = this.editor.view;
     const depth = this.editor.editPath.length;
     this.drawnAt.clear();
+    this.hovered.clear();
     if (depth > this.shownDepth) {
       this.parkedCameras.push(this.target.copy());
       this.fit(false);
@@ -284,13 +293,26 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     return at;
   }
 
+  private moveLight(dt: number): void {
+    const on = this.pointerOver ? 1 : 0;
+    if (this.light.strength === 0) this.light.at = { ...this.pointerAt }; // it appears where the pointer is
+    const k = this.reduceMotion ? 1 : approach(dt, FOLLOW_MS);
+    this.light.at.x += (this.pointerAt.x - this.light.at.x) * k;
+    this.light.at.y += (this.pointerAt.y - this.light.at.y) * k;
+    this.light.strength += (on - this.light.strength) * (this.reduceMotion ? 1 : approach(dt, LIGHT_MS));
+    if (on === 0 && this.light.strength < 0.01) this.light.strength = 0;
+    const target = this.pointerOver && this.panning === null && this.pointers.size <= 1 ? this.editor.hoverTarget() : null;
+    this.hovered.step(target && `${target.kind} ${target.id}`, dt, this.reduceMotion);
+  }
+
   private draw(now: number, dt: number): void {
     const ctx = this.ctx!;
     const camera = this.camera;
     const editor = this.editor;
     const circuit = editor.current();
     const animator = this.service.animator;
-    drawGrid(ctx, camera, this.width, this.height);
+    this.moveLight(dt);
+    drawGrid(ctx, camera, this.width, this.height, { ...this.light, now: this.reduceMotion ? null : now });
 
     // Where every part is drawn, and the offset of each from its place (wires follow)
     const drawn = new Map<number, { part: Part; spec: ComponentSpec; dx: number; dy: number }>();
@@ -316,6 +338,16 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       return wirePath(from, to, bends);
     };
 
+    const lookOf = (id: number) => ({
+      selected: editor.selected.has(id),
+      error: editor.errorComponents.has(id),
+      hover: this.hovered.level(`part ${id}`),
+    });
+    // Notes are cards under the circuit: they never cover a wire or part
+    for (const { part, spec } of drawn.values()) {
+      if (part.kind === 'text') drawComponent(ctx, camera, part, spec, lookOf(part.id), editor.doc.library);
+    }
+
     // Wires of different signals on top of each other: an orange halo under them
     if (editor.mode !== 'moving') {
       for (const s of editor.overlaps) {
@@ -328,7 +360,9 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       if (path.length < 2) return;
       const net = editor.compiled.net(w.from.component, w.from.pin);
       const value = editor.pinValue(w.from.component, w.from.pin);
-      const width = Math.max(1, (value.width > 1 ? 0.2 : 0.11) * camera.scale);
+      const hover = this.hovered.level(`wire ${i}`);
+      const selected = i === editor.selectedWire;
+      const width = Math.max(1, (value.width > 1 ? 0.2 : 0.11) * camera.scale) * (1 + 0.4 * hover);
       let screen = path.map((p) => camera.toScreen(p));
       // A new wire grows from its source
       const born = this.service.grown.get(w);
@@ -336,11 +370,16 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
         const t = (now - born) / GROW_MS;
         if (t < 1) screen = cutPath(path, easeOut(t) * pathLength(path)).done.map((p) => camera.toScreen(p));
       }
-      if (i === editor.selectedWire) strokePath(ctx, screen, css(COLORS.selected), width + 0.14 * camera.scale);
+      if (selected) {
+        strokePath(ctx, screen, css(COLORS.selected, 0.22), width + Math.max(9, 0.6 * camera.scale));
+        strokePath(ctx, screen, css(COLORS.selected), width + Math.max(3, 0.18 * camera.scale));
+      } else if (hover > 0) {
+        strokePath(ctx, screen, css(mix(valueColor(value), [255, 255, 255], 0.5), 0.35 * hover), width + Math.max(6, 0.4 * camera.scale));
+      }
       const running = net >= 0 ? animator.pulse(net, now) : null;
       if (!running) {
         const clash = net >= 0 && editor.sim.conflict(net) !== 0;
-        strokePath(ctx, screen, css(clash ? COLORS.error : valueColor(value)), width);
+        strokePath(ctx, screen, css(mix(clash ? COLORS.error : valueColor(value), [255, 255, 255], 0.35 * hover)), width);
         return;
       }
       // A pulse: the old colour, the new one running along from the source, a bright head
@@ -372,12 +411,12 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     // Parts, with their glow and fading levels
     for (const { part, spec } of drawn.values()) {
       const id = part.id;
+      if (part.kind === 'text') continue;
       let level: number | undefined;
       if (part.kind === 'led') level = animator.level(id, editor.pinValue(id, 0).isOne ? 1 : 0, dt);
       else if (part.kind === 'switch') level = animator.level(id, part.props.value & 1, dt);
       drawComponent(ctx, camera, part, spec, {
-        selected: editor.selected.has(id),
-        error: editor.errorComponents.has(id),
+        ...lookOf(id),
         pinValue: (pin) => editor.pinValue(id, pin),
         glow: animator.glow(id, now),
         level,
@@ -386,7 +425,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
     // What the gesture in progress shows
     const preview = editor.wirePreview();
-    if (preview) strokePath(ctx, preview.map((p) => camera.toScreen(p)), 'rgba(200,205,220,0.8)', Math.max(1, 0.09 * camera.scale));
+    if (preview) strokePath(ctx, preview.map((p) => camera.toScreen(p)), css(COLORS.selected, 0.75), Math.max(1, 0.09 * camera.scale));
     const ghost = editor.ghost();
     if (ghost) {
       ghost.pos = this.slide({ ...ghost, id: 0 }, dt) as Point;
@@ -397,9 +436,9 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     if (editor.mode === 'selecting' && this.editing !== null) {
       const a = camera.toScreen(editor.pressWorld);
       const b = camera.toScreen(editor.mouse);
-      ctx.fillStyle = 'rgba(120,165,255,0.12)';
+      ctx.fillStyle = css(COLORS.selected, 0.1);
       ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      ctx.strokeStyle = 'rgba(120,165,255,0.65)';
+      ctx.strokeStyle = css(COLORS.selected, 0.65);
       ctx.lineWidth = 1;
       ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     }
@@ -408,18 +447,21 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       const s = camera.toScreen(ring);
       ctx.beginPath();
       ctx.arc(s.x, s.y, camera.scale * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = css(COLORS.selected, 0.25);
+      ctx.fill();
       ctx.strokeStyle = css(COLORS.selected);
       ctx.lineWidth = 2;
       ctx.stroke();
     }
     if (editor.editPath.length > 0) {
       // Inside a chip: a frame around the canvas
-      ctx.strokeStyle = css(COLORS.selected, 0.7);
+      ctx.strokeStyle = css(COLORS.spotlight, 0.7);
       ctx.lineWidth = 3;
       ctx.strokeRect(1.5, 1.5, this.width - 3, this.height - 3);
     }
     const canvas = this.canvasRef().nativeElement;
     canvas.classList.toggle('placing', editor.mode === 'placing');
+    canvas.classList.toggle('hot', this.pointerOver && editor.hoverTarget() !== null);
     canvas.classList.toggle('wiring', editor.mode === 'wiring');
   }
 
@@ -474,6 +516,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   pointerMove(e: PointerEvent): void {
     const at = this.point(e);
     const previous = this.pointers.get(e.pointerId);
+    this.pointerAt = at;
+    this.pointerOver = true;
     if (previous) this.pointers.set(e.pointerId, at);
     if (Math.hypot(at.x - this.downAt.x, at.y - this.downAt.y) > DRAG_PIXELS) this.dragged = true;
 
@@ -512,7 +556,6 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     } else if (this.pointers.size === 0) {
       this.editor.pointerMove(world, false); // hovering: the ghost, wire preview and pin ring follow
     }
-    this.pointerOver = true;
     this.emitHover();
   }
 

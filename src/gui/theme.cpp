@@ -107,6 +107,10 @@ void setAnimated(bool on) {
 	animated = on;
 }
 
+bool isAnimated() {
+	return animated;
+}
+
 float approach(float value, float target) {
 	if (!animated) {
 		return target;
@@ -216,6 +220,10 @@ bool button(const char* label, ImVec2 size, Style style, Icon icon) {
 		ImGui::GetWindowDrawList()->AddText({x + ICON + GAP, std::floor(middle - text.y / 2)}, ink, label);
 	}
 	ImGui::PopStyleColor(3);
+	if (hover > 0.f) {
+		ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+		                                    mix(ACCENT & ~IM_COL32_A_MASK, ACCENT, 0.55f * hover), RADIUS);
+	}
 	if (known == eased.end()) {
 		eased[id] = 0.f;
 	}

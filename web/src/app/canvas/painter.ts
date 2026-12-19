@@ -3,30 +3,46 @@
 // come in through Look.
 
 import { Component, Library, Point } from '../engine/circuit';
-import { ComponentSpec, pinIndex } from '../engine/components';
+import { Category, ComponentSpec, info, pinIndex } from '../engine/components';
 import { Value } from '../engine/value';
 import { Camera, Vec, localToWorld } from './geometry';
 
 export type Rgb = readonly [number, number, number];
 
+/** The same in the desktop app (gui/draw.hpp; engine-tests/theme.spec.ts checks that they agree) */
 export const COLORS = {
-  canvas: [22, 24, 30] as Rgb,
-  gridDot: [52, 57, 70] as Rgb,
-  body: [40, 45, 58] as Rgb,
-  outline: [150, 160, 182] as Rgb,
-  text: [220, 224, 235] as Rgb,
-  muted: [140, 148, 168] as Rgb,
-  selected: [120, 165, 255] as Rgb,
-  error: [240, 80, 80] as Rgb,
-  zero: [36, 110, 52] as Rgb,
-  one: [90, 235, 115] as Rgb,
-  unknown: [85, 125, 235] as Rgb,
-  partly: [200, 170, 80] as Rgb,
-  floating: [118, 122, 136] as Rgb, // Z: nothing drives it
-  warning: [246, 150, 40] as Rgb,
-  display: [18, 20, 24] as Rgb,
+  canvas: [14, 17, 24] as Rgb,
+  gridDot: [46, 55, 80] as Rgb,
+  body: [30, 37, 56] as Rgb,
+  outline: [138, 152, 186] as Rgb,
+  text: [232, 236, 248] as Rgb,
+  muted: [152, 164, 194] as Rgb,
+  selected: [69, 224, 255] as Rgb,
+  error: [255, 92, 108] as Rgb,
+  zero: [32, 122, 78] as Rgb,
+  one: [92, 240, 138] as Rgb,
+  unknown: [98, 126, 255] as Rgb,
+  partly: [222, 184, 84] as Rgb,
+  floating: [112, 120, 146] as Rgb, // Z: nothing drives it
+  warning: [255, 160, 46] as Rgb,
+  display: [10, 12, 18] as Rgb,
+  label: [24, 31, 49] as Rgb, // the boxes of names and notes
+  spotlight: [110, 168, 255] as Rgb, // the light that follows the pointer
   ledDefault: [255, 70, 60] as Rgb,
 };
+
+/** A hue for each category of parts: the colours of styles.scss */
+export const HUES: Record<Category, Rgb> = {
+  Gates: [110, 168, 255],
+  'Input / output': [255, 180, 84],
+  Wiring: [163, 184, 220],
+  Plexers: [177, 140, 255],
+  'Flip-flops': [255, 126, 182],
+  Memory: [255, 143, 107],
+  Arithmetic: [155, 220, 92],
+  Chips: [127, 147, 255],
+};
+const WHITE: Rgb = [255, 255, 255];
 
 export function css(c: Rgb, alpha = 1): string {
   return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
@@ -61,6 +77,8 @@ export const FONT = 'system-ui, "Segoe UI", sans-serif';
 
 export interface Look {
   selected?: boolean;
+  /** How much it is lit by the pointer over it, 0..1 (fades) */
+  hover?: number;
   error?: boolean;
   ghost?: boolean;
   /** The value on each pin (undefined while there is no simulation) */
@@ -73,6 +91,8 @@ export interface Look {
 
 class Painter {
   readonly alpha: number;
+  readonly hue: Rgb;
+  readonly body: Rgb;
   constructor(
     readonly ctx: CanvasRenderingContext2D,
     readonly camera: Camera,
@@ -82,6 +102,9 @@ class Painter {
     readonly library: Library,
   ) {
     this.alpha = look.ghost ? 0.5 : 1;
+    const chip = c.kind === 'chip' ? library.find(c.props.chip) : undefined;
+    this.hue = chip ? mix(parseColor(chip.color, HUES.Chips), WHITE, 0.4) : HUES[info(c.kind).category];
+    this.body = mix(COLORS.body, this.hue, 0.1);
   }
 
   get w(): number {
@@ -100,10 +123,31 @@ class Painter {
     return css(c, alpha * this.alpha);
   }
   outline(): string {
-    return this.col(this.look.error ? COLORS.error : this.look.selected ? COLORS.selected : COLORS.outline);
+    return this.col(this.outlineColor());
+  }
+  outlineColor(): Rgb {
+    if (this.look.error) return COLORS.error;
+    if (this.look.selected) return COLORS.selected;
+    return mix(mix(COLORS.outline, this.hue, 0.6), mix(this.hue, WHITE, 0.3), this.hover);
+  }
+  get hover(): number {
+    return this.look.hover ?? 0;
   }
   lineWidth(): number {
-    return Math.max(1, this.px(this.look.selected ? 0.11 : 0.08));
+    return Math.max(1, this.px(this.look.selected ? 0.13 : 0.08 + 0.05 * this.hover));
+  }
+  /** Strokes the path made last: the part's edge, with a glow when it is selected or hovered */
+  edge(): void {
+    const ctx = this.ctx;
+    const strength = this.look.selected ? 1 : this.hover;
+    if (strength > 0.01) {
+      ctx.strokeStyle = this.col(this.look.selected ? COLORS.selected : this.hue, 0.28 * strength);
+      ctx.lineWidth = this.lineWidth() + Math.max(4, this.px(0.36));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = this.outline();
+    ctx.lineWidth = this.lineWidth();
+    ctx.stroke();
   }
   pin(which: number | string): Value {
     const index = typeof which === 'string' ? pinIndex(this.spec, which) : which;
@@ -122,10 +166,8 @@ class Painter {
     ctx.closePath();
     ctx.fillStyle = this.col(fill);
     ctx.fill();
-    ctx.strokeStyle = this.outline();
-    ctx.lineWidth = this.lineWidth();
     ctx.lineJoin = 'round';
-    ctx.stroke();
+    this.edge();
   }
 
   polyline(local: Vec[], color: string, width: number): void {
@@ -172,9 +214,7 @@ class Painter {
       ctx.fill();
     }
     if (border) {
-      ctx.strokeStyle = this.outline();
-      ctx.lineWidth = this.lineWidth();
-      ctx.stroke();
+      this.edge();
     }
   }
 
@@ -186,9 +226,7 @@ class Painter {
     ctx.fillStyle = this.col(fill, alpha);
     ctx.fill();
     if (border) {
-      ctx.strokeStyle = this.outline();
-      ctx.lineWidth = this.lineWidth();
-      ctx.stroke();
+      this.edge();
     }
   }
 
@@ -201,28 +239,87 @@ class Painter {
     this.textAt(this.at(x, y), s, size, color, 3, TITLE_PIXELS, this.px(width));
   }
 
-  textAt(center: Vec, s: string, size: number, color: Rgb, hideBelow = 6, atLeast = 0, maxWidth = Infinity): number {
+  textAt(center: Vec, s: string, size: number, color: Rgb, hideBelow = 6, atLeast = 0, maxWidth = Infinity): void {
+    const pixels = this.textPixels(s, size, hideBelow, atLeast, maxWidth);
+    if (pixels > 0) this.drawText(center, s, pixels, color);
+  }
+
+  /** The height the text is drawn at (0: left out) */
+  textPixels(s: string, size: number, hideBelow = 6, atLeast = 0, maxWidth = Infinity): number {
     const natural = this.px(size);
     if (natural < hideBelow || s === '') return 0;
-    const ctx = this.ctx;
-    const measure = (pixels: number) => {
-      ctx.font = `${pixels}px ${FONT}`;
-      return ctx.measureText(s).width;
-    };
     let pixels = natural;
     if (atLeast > natural) {
-      const large = measure(atLeast);
+      const large = this.textWidth(s, atLeast);
       const fit = large > maxWidth ? (atLeast * maxWidth) / large : atLeast;
       if (fit > natural) pixels = fit;
     }
-    if (pixels < 6) return 0;
+    return pixels < 6 ? 0 : pixels;
+  }
+
+  textWidth(s: string, pixels: number): number {
+    this.ctx.font = `${pixels}px ${FONT}`;
+    return Math.max(...s.split('\n').map((l) => this.ctx.measureText(l).width));
+  }
+
+  drawText(center: Vec, s: string, pixels: number, color: Rgb): void {
+    const ctx = this.ctx;
     ctx.font = `${pixels}px ${FONT}`;
     ctx.fillStyle = this.col(color);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const lines = s.split('\n');
     lines.forEach((l, i) => ctx.fillText(l, center.x, center.y + (i - (lines.length - 1) / 2) * pixels * 1.2));
-    return pixels;
+  }
+
+  /** Text in a box with a border, w by h pixels around its centre */
+  boxedText(center: Vec, s: string, pixels: number, w: number, h: number, fill: number, border: number): void {
+    const ctx = this.ctx;
+    const lit = this.look.selected || this.look.error ? 1 : this.hover;
+    ctx.beginPath();
+    ctx.roundRect(center.x - w / 2, center.y - h / 2, w, h, Math.min(pixels * 0.4, h / 2));
+    ctx.fillStyle = this.col(COLORS.label, fill);
+    ctx.fill();
+    ctx.strokeStyle = this.col(this.outlineColor(), border + (1 - border) * lit);
+    ctx.lineWidth = 1 + 0.5 * lit;
+    ctx.stroke();
+    this.drawText(center, s, pixels, COLORS.text);
+  }
+
+  /** The part's name in a box above it */
+  label(): void {
+    const s = this.c.label;
+    const pixels = this.textPixels(s, 0.55, 3, TITLE_PIXELS);
+    if (pixels === 0) return;
+    const a = this.at(0, 0);
+    const b = this.at(this.w, this.h);
+    const h = pixels * 1.4;
+    const at = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - Math.max(2, this.px(0.1)) - h / 2 };
+    this.boxedText(at, s, pixels, this.textWidth(s, pixels) + pixels * 0.9, h, 0.9, 0.7);
+  }
+
+  /** A text note: a card as large as its text */
+  note(center: Vec): void {
+    const s = this.c.props.text;
+    const pixels = this.textPixels(s, 0.7, 3, NOTE_PIXELS);
+    if (pixels === 0) return;
+    const lines = s.split('\n').length;
+    this.boxedText(center, s, pixels, this.textWidth(s, pixels) + pixels * 1.2, pixels * (1.2 * lines + 0.6), 0.8, 0.55);
+  }
+
+  /** The frame and tint around a selected part */
+  selection(): void {
+    const a = this.at(0, 0);
+    const b = this.at(this.w, this.h);
+    const m = Math.max(4, this.px(0.35));
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.roundRect(Math.min(a.x, b.x) - m, Math.min(a.y, b.y) - m, Math.abs(b.x - a.x) + 2 * m, Math.abs(b.y - a.y) + 2 * m, m);
+    ctx.fillStyle = css(COLORS.selected, 0.12);
+    ctx.fill();
+    ctx.strokeStyle = css(COLORS.selected, 0.6);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   pinLabels(size = 0.5): void {
@@ -308,20 +405,20 @@ function drawGate(p: Painter): void {
     const x = curvedBack ? back + 1.6 * t * (1 - t) : back;
     p.line(0, pin.y, x, pin.y, valueColor(p.pin(pin.name)), 0.08);
   }
-  p.polygon(shape, COLORS.body);
+  p.polygon(shape, p.body);
   if (kind === 'xor' || kind === 'xnor') {
     const local: Vec[] = [{ x: 0.3, y: top }];
     quadratic(local, { x: 0.3, y: top }, { x: 1.1, y: mid }, { x: 0.3, y: bottom });
     p.polyline(local, p.outline(), p.lineWidth());
   }
-  if (inverted) p.circle(p.w - 0.25, mid, 0.22, COLORS.body);
+  if (inverted) p.circle(p.w - 0.25, mid, 0.22, p.body);
 }
 
 function drawTriangle(p: Painter): void {
   const inverted = p.c.kind === 'not';
   const tip = inverted ? 1.5 : 1.95;
-  p.polygon([{ x: 0.15, y: 0.3 }, { x: tip, y: 1 }, { x: 0.15, y: 1.7 }], COLORS.body);
-  if (inverted) p.circle(1.75, 1, 0.22, COLORS.body);
+  p.polygon([{ x: 0.15, y: 0.3 }, { x: tip, y: 1 }, { x: 0.15, y: 1.7 }], p.body);
+  if (inverted) p.circle(1.75, 1, 0.22, p.body);
 }
 
 function drawSevenSegment(p: Painter): void {
@@ -358,7 +455,7 @@ function drawBody(p: Painter): void {
       break;
     case 'pull_up': case 'pull_down': {
       // A resistor to 1 or 0
-      p.box(0.15, 0.35, w - 0.1, h - 0.35, COLORS.body);
+      p.box(0.15, 0.35, w - 0.1, h - 0.35, p.body);
       const zigzag = [{ x: 0.85, y: 1 }];
       for (let i = 0; i < 5; i++) zigzag.push({ x: 0.95 + 0.18 * i, y: i % 2 === 0 ? 0.8 : 1.2 });
       zigzag.push({ x: w, y: 1 });
@@ -369,23 +466,23 @@ function drawBody(p: Painter): void {
     case 'switch': {
       const on = p.pin('out').isOne;
       const knob = p.look.level ?? (on ? 1 : 0);
-      p.box(0.1, 0.1, w - 0.1, h - 0.1, COLORS.body);
+      p.box(0.1, 0.1, w - 0.1, h - 0.1, p.body);
       p.box(0.4, 0.65, 1.6, 1.35, mix([30, 33, 40], dim(COLORS.one, 0.6), knob), 0.35, false);
       p.circle(0.75 + 0.5 * knob, 1, 0.28, mix(COLORS.muted, COLORS.one, knob), false);
       break;
     }
     case 'button': {
       const on = p.pin('out').isOne;
-      p.box(0.1, 0.1, w - 0.1, h - 0.1, COLORS.body);
+      p.box(0.1, 0.1, w - 0.1, h - 0.1, p.body);
       p.circle(1, 1, on ? 0.5 : 0.55, on ? COLORS.one : [150, 60, 60]);
       break;
     }
     case 'constant':
-      p.box(0.2, 0.3, w, h - 0.3, COLORS.body);
+      p.box(0.2, 0.3, w, h - 0.3, p.body);
       p.title(1.1, 1, bitsText(Value.of(c.props.value, c.props.width)), c.props.width > 4 ? 0.45 : 0.7, COLORS.text, w - 0.3);
       break;
     case 'clock': {
-      p.box(0.1, 0.1, w - 0.1, h - 0.1, COLORS.body);
+      p.box(0.1, 0.1, w - 0.1, h - 0.1, p.body);
       const wave = [[0.4, 1.3], [0.7, 1.3], [0.7, 0.7], [1.1, 0.7], [1.1, 1.3], [1.4, 1.3], [1.4, 0.7], [1.6, 0.7]];
       p.polyline(wave.map(([x, y]) => ({ x, y })), p.col(valueColor(p.pin('out'))), Math.max(1, p.px(0.1)));
       break;
@@ -403,7 +500,7 @@ function drawBody(p: Painter): void {
     case 'output_pin': {
       const input = c.kind === 'input_pin';
       const v = p.pin(input ? 'out' : 'in');
-      p.box(0, 0.1, w, h - 0.1, COLORS.body, input ? 0.1 : 0.6);
+      p.box(0, 0.1, w, h - 0.1, p.body, input ? 0.1 : 0.6);
       const width = c.props.width;
       const cell = w / Math.max(width, 1);
       if (width === 1) {
@@ -438,7 +535,7 @@ function drawBody(p: Painter): void {
     case 'splitter':
     case 'merger': {
       const split = c.kind === 'splitter';
-      p.line(1, 0.5, 1, h - 0.5, COLORS.outline, 0.22);
+      p.line(1, 0.5, 1, h - 0.5, p.outlineColor(), 0.22 + 0.06 * p.hover);
       for (const pin of p.spec.pins) {
         p.line(pin.x, pin.y, 1, pin.y, valueColor(p.pin(pin.name)), 0.08);
         if (pin.width < c.props.width) p.text(split ? 1.55 : 0.45, pin.y - 0.35, pin.name, 0.4, COLORS.muted);
@@ -446,33 +543,32 @@ function drawBody(p: Painter): void {
       break;
     }
     case 'tunnel':
-      p.polygon([{ x: 0, y: 1 }, { x: 0.7, y: 0.35 }, { x: w, y: 0.35 }, { x: w, y: 1.65 }, { x: 0.7, y: 1.65 }], COLORS.body);
+      p.polygon([{ x: 0, y: 1 }, { x: 0.7, y: 0.35 }, { x: w, y: 0.35 }, { x: w, y: 1.65 }, { x: 0.7, y: 1.65 }], p.body);
       p.title(1.8, 1, c.props.text, 0.55, valueColor(p.pin('io')), w - 0.7);
       break;
     case 'text':
-      if (p.look.selected || p.look.ghost) p.box(0, 0, w, h, null);
-      p.textAt(p.at(w / 2, h / 2), c.props.text, 0.7, COLORS.text, 3, NOTE_PIXELS);
+      p.note(p.at(w / 2, h / 2));
       break;
     case 'mux':
-      p.polygon([{ x: 0, y: 0 }, { x: w, y: 1 }, { x: w, y: h - 1 }, { x: 0, y: h }], COLORS.body);
+      p.polygon([{ x: 0, y: 0 }, { x: w, y: 1 }, { x: w, y: h - 1 }, { x: 0, y: h }], p.body);
       p.title(w / 2, h / 2, 'MUX', 0.6, COLORS.text, w - 0.6);
       p.pinLabels(0.48);
       break;
     case 'demux':
-      p.polygon([{ x: 0, y: 1 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h - 1 }], COLORS.body);
+      p.polygon([{ x: 0, y: 1 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h - 1 }], p.body);
       p.title(w / 2, h / 2, 'DMX', 0.6, COLORS.text, w - 0.6);
       p.pinLabels(0.48);
       break;
     case 'decoder':
     case 'priority_encoder':
-      p.box(0, 0, w, h, COLORS.body, 0.15);
+      p.box(0, 0, w, h, p.body, 0.15);
       p.title(w / 2, 0.6, c.kind === 'decoder' ? 'DEC' : 'PRI', 0.6, COLORS.text, w - 0.4);
       p.pinLabels(0.48);
       break;
     case 'alu':
       p.polygon(
         [{ x: 0, y: 0 }, { x: w, y: 1.5 }, { x: w, y: h - 1.5 }, { x: 0, y: h }, { x: 0, y: h * 0.58 }, { x: 0.9, y: h / 2 }, { x: 0, y: h * 0.42 }],
-        COLORS.body,
+        p.body,
       );
       p.line(2, h, 2, h - 0.6, valueColor(p.pin('OP')), 0.08);
       p.text(w * 0.58, h / 2, 'ALU', 0.6, COLORS.text);
@@ -487,7 +583,7 @@ function drawBody(p: Painter): void {
       break;
     }
     default: {
-      p.box(0, 0, w, h, COLORS.body, 0.15);
+      p.box(0, 0, w, h, p.body, 0.15);
       const titles: Partial<Record<string, string>> = {
         sr_latch: 'SR', d_latch: 'D latch', d_flip_flop: 'D FF', jk_flip_flop: 'JK FF', t_flip_flop: 'T FF',
         register: 'REG', counter: 'CNT', ram: 'RAM', rom: 'ROM', adder: 'ADD', comparator: 'CMP',
@@ -505,22 +601,58 @@ function drawBody(p: Painter): void {
   }
 }
 
-export function drawGrid(ctx: CanvasRenderingContext2D, camera: Camera, width: number, height: number): void {
+/** The light that follows the pointer: where it is on the screen, how bright (0..1), and the time that
+    its rings run on (null: no rings) */
+export interface Spotlight {
+  at: Vec;
+  strength: number;
+  now: number | null;
+}
+const SPOT_RADIUS = 180; // pixels
+const RING_MS = 2800; // a ring runs from the pointer to the edge of the light
+const DOT_SHADES = 12;
+
+/** The background: the light under the pointer, its rings and the grid's dots (brighter in the light) */
+export function drawGrid(ctx: CanvasRenderingContext2D, camera: Camera, width: number, height: number, spot?: Spotlight): void {
   ctx.fillStyle = css(COLORS.canvas);
   ctx.fillRect(0, 0, width, height);
+  const lit = spot && spot.strength > 0.01 ? spot : null;
+  if (lit) drawSpotlight(ctx, lit);
   const step = camera.scale;
   const every = step < 8 ? 4 : 1;
   const first = camera.toWorld({ x: 0, y: 0 });
   const last = camera.toWorld({ x: width, y: height });
   const r = Math.max(1, step * 0.05);
-  ctx.fillStyle = css(COLORS.gridDot);
+  const shades = Array.from({ length: DOT_SHADES + 1 }, (_, i) => css(mix(COLORS.gridDot, COLORS.spotlight, (0.8 * i) / DOT_SHADES)));
+  ctx.fillStyle = shades[0];
+  let shade = 0;
   for (let y = Math.floor(first.y); y <= Math.ceil(last.y); y++) {
     if (y % every !== 0) continue;
     for (let x = Math.floor(first.x); x <= Math.ceil(last.x); x++) {
       if (x % every !== 0) continue;
       const s = camera.toScreen({ x, y });
+      const near = lit ? Math.max(0, 1 - Math.hypot(s.x - lit.at.x, s.y - lit.at.y) / SPOT_RADIUS) * lit.strength : 0;
+      const wanted = Math.round(near * DOT_SHADES);
+      if (wanted !== shade) ctx.fillStyle = shades[(shade = wanted)];
       ctx.fillRect(s.x - r / 2, s.y - r / 2, r, r);
     }
+  }
+}
+
+function drawSpotlight(ctx: CanvasRenderingContext2D, spot: Spotlight): void {
+  const { at, strength, now } = spot;
+  const light = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, SPOT_RADIUS);
+  for (let i = 0; i <= 6; i++) light.addColorStop(i / 6, css(COLORS.spotlight, 0.28 * strength * (1 - i / 6) ** 2));
+  ctx.fillStyle = light;
+  ctx.fillRect(at.x - SPOT_RADIUS, at.y - SPOT_RADIUS, 2 * SPOT_RADIUS, 2 * SPOT_RADIUS);
+  if (now === null) return;
+  for (const offset of [0, 0.5]) {
+    const t = (now / RING_MS + offset) % 1;
+    ctx.beginPath();
+    ctx.arc(at.x, at.y, 10 + (SPOT_RADIUS - 10) * t, 0, Math.PI * 2);
+    ctx.strokeStyle = css(COLORS.spotlight, 0.5 * strength * Math.min(1, 8 * t) * (1 - t) ** 2);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 }
 
@@ -529,15 +661,10 @@ export function drawComponent(
 ): void {
   const p = new Painter(ctx, camera, c, spec, look, library);
   if (look.glow) p.halo(look.glow.strength, look.glow.color);
+  if (look.selected && c.kind !== 'text') p.selection();
   drawBody(p);
   p.pins();
-  if (c.label !== '' && c.kind !== 'text') {
-    const a = p.at(0, 0);
-    const b = p.at(p.w, p.h);
-    const height = Math.max(p.px(0.55), TITLE_PIXELS);
-    const top = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - Math.max(p.px(0.45), height * 0.6) };
-    p.textAt(top, c.label, 0.55, COLORS.text, 3, TITLE_PIXELS);
-  }
+  if (c.kind !== 'text') p.label();
 }
 
 /** A wire as a polyline with round corners; `screen` points are already on the screen */

@@ -70,7 +70,7 @@ export interface Menu {
       display: flex; justify-content: space-between; gap: 24px; width: 100%; background: none; padding: 6px 10px;
       border-radius: 5px; text-align: left; cursor: pointer; box-sizing: border-box; transition: background-color var(--fast) ease;
     }
-    li > button:hover:not(:disabled), li.sub:hover { background: var(--accent-dim); }
+    li > button:hover:not(:disabled), li.sub:hover { background: var(--accent-dim); box-shadow: none; }
     li > button:disabled { opacity: 0.4; cursor: default; }
     .shortcut { color: var(--muted); }
     .separator { height: 1px; background: var(--line); margin: 4px 6px; }

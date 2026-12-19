@@ -90,6 +90,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --truth-table           show Tools > Truth table (of the selected parts, if any)
   --timing                show View > Timing diagram
   --collapse              collapse both side panels
+  --mouse X,Y             the mouse is at this pixel (what is under it lights up)
 )";
 
 } // namespace
@@ -119,7 +120,7 @@ int main(int argc, char* argv[]) {
 		} else if (arg == "--collapse") {
 			options.collapse = true;
 		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour" ||
-		           arg == "--select") {
+		           arg == "--select" || arg == "--mouse") {
 			if (i + 1 >= argc) {
 				useParentConsole();
 				std::cerr << "logicsim: " << arg << " needs a value\n\n" << USAGE;
@@ -131,6 +132,14 @@ int main(int argc, char* argv[]) {
 				options.lesson = argv[++i];
 			} else if (arg == "--select") {
 				options.select = argv[++i];
+			} else if (arg == "--mouse") {
+				float x = 0.f, y = 0.f;
+				if (std::sscanf(argv[++i], "%f,%f", &x, &y) != 2) {
+					useParentConsole();
+					std::cerr << "logicsim: --mouse needs X,Y\n\n" << USAGE;
+					return 2;
+				}
+				options.mouse = ImVec2{x, y};
 			} else if (arg == "--tour") {
 				options.tour = std::atoi(argv[++i]);
 			} else {

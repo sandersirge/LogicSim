@@ -92,7 +92,7 @@ p {
   text-align: left;
   border-radius: 8px;
   &:hover:not(:disabled) {
-    background: rgb(255 255 255 / 5%);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
   &:disabled {
     opacity: 1;

@@ -3,7 +3,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { Animator, approach, easeOut } from '../src/app/canvas/animator';
+import { Animator, HoverFade, approach, easeOut } from '../src/app/canvas/animator';
 import {
   Camera, cutPath, gridPoints, junctions, localToWorld, pathLength, pinPosition, rotatedSize, wirePath, worldToLocal,
   zoomedAt,
@@ -158,5 +158,24 @@ describe('examples', () => {
   it('lists every example file', () => {
     const files = readdirSync(EXAMPLES_DIR).filter((f) => f.endsWith('.json')).sort();
     expect(EXAMPLES.map((e) => e.file).sort()).toEqual(files);
+  });
+});
+
+describe('hover', () => {
+  it('fades in what is under the pointer and out what was', () => {
+    const fade = new HoverFade();
+    fade.step('part 1', 30);
+    expect(fade.level('part 1')).toBeGreaterThan(0.2);
+    expect(fade.level('part 1')).toBeLessThan(0.8);
+    for (let i = 0; i < 20; i++) fade.step('part 1', 30);
+    expect(fade.level('part 1')).toBe(1);
+    fade.step('wire 0', 30);
+    expect(fade.level('part 1')).toBeLessThan(1);
+    expect(fade.level('wire 0')).toBeGreaterThan(0);
+    for (let i = 0; i < 20; i++) fade.step(null, 30);
+    expect(fade.level('part 1')).toBe(0);
+    expect(fade.level('wire 0')).toBe(0);
+    fade.step('wire 2', 1, true); // reduced motion: at once
+    expect(fade.level('wire 2')).toBe(1);
   });
 });

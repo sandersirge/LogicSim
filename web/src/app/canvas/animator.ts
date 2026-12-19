@@ -98,3 +98,29 @@ export function easeOut(t: number): number {
 export function approach(dt: number, tau: number): number {
   return tau <= 0 ? 1 : 1 - Math.exp(-dt / tau);
 }
+
+const HOVER_MS = 60; // time constant of the light on what is under the pointer
+
+/** How much each part and wire is lit: the one under the pointer brightens, the others fade out */
+export class HoverFade {
+  private readonly levels = new Map<string, number>();
+
+  step(target: string | null, dt: number, instant = false): void {
+    if (target !== null && !this.levels.has(target)) this.levels.set(target, 0);
+    const k = instant ? 1 : approach(dt, HOVER_MS);
+    for (const [key, level] of this.levels) {
+      const goal = key === target ? 1 : 0;
+      const next = level + (goal - level) * k;
+      if (goal === 0 && next < 0.01) this.levels.delete(key);
+      else this.levels.set(key, next > 0.99 ? 1 : next);
+    }
+  }
+
+  level(key: string): number {
+    return this.levels.get(key) ?? 0;
+  }
+
+  clear(): void {
+    this.levels.clear();
+  }
+}

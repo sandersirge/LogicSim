@@ -971,6 +971,15 @@ export class Editor {
     return pinPosition(c, this.specOf(c), pin.pin);
   }
 
+  /** The part (its id) or wire (its index) that a press would act on; a pin has its ring instead */
+  hoverTarget(): { kind: 'part' | 'wire'; id: number } | null {
+    if (this.mode !== 'idle' || this.pinAt(this.mouse)) return null;
+    const part = this.componentAt(this.mouse);
+    if (part >= 0) return { kind: 'part', id: part };
+    const wire = this.wireAt(this.mouse);
+    return wire >= 0 ? { kind: 'wire', id: wire } : null;
+  }
+
   /** Text for the status bar about the thing under the pointer */
   hoverText(): string {
     const world = this.mouse;

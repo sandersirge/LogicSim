@@ -1354,10 +1354,67 @@ void Editor::runTicks(logic::Tick ticks) {
 
 // ------------------------------------------------------------------------------------ Drawing
 
+std::optional<Editor::HoverTarget> Editor::hoverTarget() const {
+	ImVec2 world = mouseWorld();
+	if (!mouseOver_ || mode_ != Mode::Idle || pinAt(world)) {
+		return std::nullopt;
+	}
+	if (int id = componentAt(world); id >= 0) {
+		return HoverTarget{false, id};
+	}
+	if (int wire = wireAt(world); wire >= 0) {
+		return HoverTarget{true, wire};
+	}
+	return std::nullopt;
+}
+
+void Editor::updateHover() {
+	if (hoverPath_ != editPath_) {
+		hovered_.clear(); // the same ids are other parts there
+		hoverPath_ = editPath_;
+	}
+	if (light_.strength == 0.f) {
+		light_.at = mouse_; // it appears where the mouse is
+	}
+	light_.at = {theme::approach(light_.at.x, mouse_.x), theme::approach(light_.at.y, mouse_.y)};
+	light_.strength = theme::approach(light_.strength, mouseOver_ ? 1.f : 0.f);
+	light_.time = theme::isAnimated() ? ImGui::GetTime() : -1.0;
+	std::optional<HoverTarget> target = hoverTarget();
+	if (target) {
+		hovered_.try_emplace(*target, 0.f);
+	}
+	for (auto it = hovered_.begin(); it != hovered_.end();) {
+		float goal = target == it->first ? 1.f : 0.f;
+		it->second = theme::approach(it->second, goal);
+		it = it->second == 0.f ? hovered_.erase(it) : std::next(it);
+	}
+}
+
+float Editor::hoverOf(bool wire, int id) const {
+	auto it = hovered_.find(HoverTarget{wire, id});
+	return it == hovered_.end() ? 0.f : it->second;
+}
+
 void Editor::draw(ImDrawList* list) {
+	updateHover();
 	list->PushClipRect(canvasMin_, canvasMax_, true);
-	drawGrid(list, camera_, canvasMin_, canvasMax_);
+	drawGrid(list, camera_, canvasMin_, canvasMax_, light_);
 	const Circuit& circuit = current();
+	auto drawPart = [&](const Component& c) {
+		Look look;
+		look.selected = selected_.contains(c.id);
+		look.error = errorComponents_.contains(c.id);
+		look.hover = hoverOf(false, c.id);
+		look.pinValue = [this, id = c.id](int pin) { return pinValue(id, pin); };
+		drawComponent(list, camera_, c, specOf(c), look, doc_.library);
+	};
+
+	// Notes are cards under the circuit: they never cover a wire or part
+	for (const Component& c : circuit.components) {
+		if (c.kind == Kind::Text) {
+			drawPart(c);
+		}
+	}
 
 	// Wires of different signals on top of each other: an orange halo under them
 	if (mode_ != Mode::Moving) {
@@ -1371,23 +1428,30 @@ void Editor::draw(ImDrawList* list) {
 		std::vector<Point> path = wirePath(circuit, doc_.library, w);
 		Value v = pinValue(w.from.component, w.from.pin);
 		float thickness = v.width > 1 ? 0.2f : 0.11f;
-		if (static_cast<int>(i) == selectedWire_) {
-			drawWire(list, camera_, path, colors::SELECTED, thickness + 0.14f);
-		}
 		int net = compiled_.net(w.from.component, w.from.pin);
-		bool clash = net >= 0 && sim_.conflict(net) != 0;
-		drawWire(list, camera_, path, clash ? colors::ERROR : valueColor(v), thickness);
+		ImU32 color = net >= 0 && sim_.conflict(net) != 0 ? colors::ERROR : valueColor(v);
+		float hover = hoverOf(true, static_cast<int>(i));
+		constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
+		thickness = std::max(1.f / camera_.scale(), thickness) * (1.f + 0.4f * hover);
+		auto under = [&](float units, float pixels) {
+			return thickness + std::max(units, pixels / camera_.scale());
+		};
+		if (static_cast<int>(i) == selectedWire_) {
+			drawHalo(list, camera_, path, withAlpha(colors::SELECTED, 0.22f), under(0.6f, 9.f));
+			drawWire(list, camera_, path, colors::SELECTED, under(0.18f, 3.f));
+		} else if (hover > 0.f) {
+			drawHalo(list, camera_, path, withAlpha(theme::mix(color, WHITE, 0.5f), 0.35f * hover),
+			         under(0.4f, 6.f));
+		}
+		drawWire(list, camera_, path, theme::mix(color, WHITE, 0.35f * hover), thickness);
 	}
 
 	drawJunctions(list);
 
 	for (const Component& c : circuit.components) {
-		Look look;
-		look.selected = selected_.contains(c.id);
-		look.error = errorComponents_.contains(c.id);
-		int id = c.id;
-		look.pinValue = [this, id](int pin) { return pinValue(id, pin); };
-		drawComponent(list, camera_, c, specOf(c), look, doc_.library);
+		if (c.kind != Kind::Text) {
+			drawPart(c);
+		}
 	}
 
 	ImVec2 world = mouseWorld();
@@ -1400,7 +1464,8 @@ void Editor::draw(ImDrawList* list) {
 				const Component* end = circuit.find(pin->component);
 				to = pinPosition(*end, specOf(*end), pin->pin);
 			}
-			drawWire(list, camera_, wirePath(from, to, wireBends_), IM_COL32(200, 205, 220, 200), 0.09f);
+			drawWire(list, camera_, wirePath(from, to, wireBends_), withAlpha(colors::SELECTED, 0.75f),
+			         0.09f);
 		}
 	}
 	if (mode_ == Mode::Placing) {
@@ -1414,20 +1479,22 @@ void Editor::draw(ImDrawList* list) {
 	}
 	if (mode_ == Mode::Selecting) {
 		ImVec2 a = camera_.toScreen(pressWorld_), b = mouse_;
-		list->AddRectFilled(a, b, IM_COL32(120, 165, 255, 30));
-		list->AddRect(a, b, IM_COL32(120, 165, 255, 160));
+		list->AddRectFilled(a, b, withAlpha(colors::SELECTED, 0.1f));
+		list->AddRect(a, b, withAlpha(colors::SELECTED, 0.65f));
 	}
 	if (mode_ == Mode::Idle || mode_ == Mode::Wiring) {
 		if (std::optional<PinRef> pin = pinAt(world)) {
 			const Component* c = circuit.find(pin->component);
 			Point p = pinPosition(*c, specOf(*c), pin->pin);
+			list->AddCircleFilled(camera_.toScreen(p), camera_.scale() * 0.3f,
+			                      withAlpha(colors::SELECTED, 0.25f));
 			list->AddCircle(camera_.toScreen(p), camera_.scale() * 0.3f, colors::SELECTED, 0, 2.f);
 		}
 	}
 	if (!editPath_.empty()) {
 		// Inside a chip: a frame around the canvas (the breadcrumbs say which chip)
 		list->AddRect({canvasMin_.x + 1.5f, canvasMin_.y + 1.5f}, {canvasMax_.x - 1.5f, canvasMax_.y - 1.5f},
-		              withAlpha(colors::SELECTED, 0.7f), 0.f, 0, 3.f);
+		              withAlpha(colors::SPOTLIGHT, 0.7f), 0.f, 0, 3.f);
 	}
 	list->PopClipRect();
 }

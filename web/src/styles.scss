@@ -1,24 +1,34 @@
 /* The look of the window, the same in the desktop app: gui/theme.hpp has these colours under the
    same names (engine-tests/theme.spec.ts checks that they agree) */
 :root {
-  --bg: #16181e;
-  --panel: #1b1e27;
-  --raised: #242936;
-  --field: #12141a;
-  --line: #2d3241;
-  --text: #e6e8f0;
-  --muted: #99a0b4;
-  --button: #2a2f3d;
-  --button-hover: #3a435c;
-  --accent: #78a5ff;
-  --accent-dim: #3b5594;
-  --accent-hover: #4a69b4;
-  --go: #2f6b40;
-  --go-hover: #3a8a50;
-  --good: #59d980;
-  --progress: #38b05c;
-  --warning: #f6b860;
-  --danger: #f06464;
+  --bg: #0e1118;
+  --panel: #151a27;
+  --raised: #1e2538;
+  --field: #0a0d14;
+  --line: #2c3652;
+  --text: #e8ecf8;
+  --muted: #98a4c2;
+  --button: #263049;
+  --button-hover: #36466f;
+  --accent: #6ea8ff;
+  --accent-dim: #3054a6;
+  --accent-hover: #416bcb;
+  --go: #1f7448;
+  --go-hover: #27935b;
+  --good: #4fe08a;
+  --progress: #2fb86b;
+  --warning: #ffb84d;
+  --danger: #ff6b7a;
+  /* What is selected on the canvas, and a hue for each category of parts */
+  --select: #45e0ff;
+  --gates: #6ea8ff;
+  --io: #ffb454;
+  --wiring: #a3b8dc;
+  --plexers: #b18cff;
+  --flip-flops: #ff7eb6;
+  --memory: #ff8f6b;
+  --arithmetic: #9bdc5c;
+  --chips: #7f93ff;
 
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow: 0 10px 34px rgb(0 0 0 / 45%);
@@ -65,6 +75,7 @@ button {
 
   &:hover:not(:disabled) {
     background: var(--button-hover);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
   }
   &:active:not(:disabled) {
     transform: scale(0.97);

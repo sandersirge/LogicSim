@@ -118,8 +118,9 @@ Every option, CLion, formatting, the icon, CI and releases: [docs/building.md](d
 | Exit (toolbar), Ctrl+Q | quit (asks first when there are unsaved changes) |
 
 Wire colours: bright green 1, dark green 0, blue unknown (X), grey not driven (Z), yellow partly
-known, red a conflict on a shared bus. Hover a pin
-to see its value in the status bar.
+known, red a conflict on a shared bus. Parts are tinted by their category in the toolbox. What is
+under the mouse lights up (a press would act on it); what is selected is cyan, parts with a frame
+around them. Hover a pin to see its value in the status bar.
 
 Example circuits are in `examples/` (File > Examples): basics, a gallery of every part, a shift
 register, a 4-bit ALU built from nested adder chips, a D latch and a master-slave flip-flop made

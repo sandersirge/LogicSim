@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 
 import { countInstances } from '../engine/circuit';
 import { CATEGORIES, Category, KindInfo, allKinds } from '../engine/components';
-import { parseColor, dim, css } from '../canvas/painter';
+import { HUES, parseColor, dim, css } from '../canvas/painter';
 import { ICON_HEIGHT, ICON_WIDTH, partIcon } from '../canvas/part-icon';
 import { EditorService } from '../editor/editor.service';
 import { Icon } from './icon';
@@ -22,9 +22,9 @@ import { Icon } from './icon';
       }
     </label>
     @for (group of shown(); track group.category) {
-      <section [class.closed]="!isOpen(group.category)">
+      <section [class.closed]="!isOpen(group.category)" [style.--hue]="group.hue">
         <button type="button" class="header" [attr.aria-expanded]="isOpen(group.category)" (click)="toggle(group.category)">
-          <app-icon name="chevron" />{{ group.category }}
+          <app-icon name="chevron" /><span class="dot"></span>{{ group.category }}
         </button>
         <div class="fold" [inert]="!isOpen(group.category)">
           <div class="parts">
@@ -43,9 +43,9 @@ import { Icon } from './icon';
     } @empty {
       <p class="muted">No part is called that</p>
     }
-    <section [class.closed]="!isOpen('Chips')">
+    <section [class.closed]="!isOpen('Chips')" style="--hue: var(--chips)">
       <button type="button" class="header" [attr.aria-expanded]="isOpen('Chips')" (click)="toggle('Chips')">
-        <app-icon name="chevron" />Chips
+        <app-icon name="chevron" /><span class="dot"></span>Chips
       </button>
       <div class="fold" [inert]="!isOpen('Chips')">
         <div class="chips">
@@ -89,10 +89,11 @@ import { Icon } from './icon';
     .header {
       display: flex; align-items: center; gap: 5px; width: 100%; background: none; padding: 7px 0; font-weight: 600;
       color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em;
-      &:hover:not(:disabled) { background: none; color: var(--text); }
+      &:hover:not(:disabled) { background: none; box-shadow: none; color: var(--text); .dot { transform: scale(1.5); } }
       &:active:not(:disabled) { transform: none; }
       app-icon { transition: transform var(--slow) var(--ease); }
     }
+    .dot { width: 7px; height: 7px; margin-right: 3px; border-radius: 50%; background: var(--hue); transition: transform var(--fast) var(--ease); }
     .closed .header app-icon { transform: rotate(-90deg); }
     .fold {
       display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--slow) var(--ease), opacity var(--slow) ease;
@@ -103,14 +104,20 @@ import { Icon } from './icon';
     .parts button {
       display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 2px 6px;
       background: var(--raised); box-shadow: inset 0 0 0 1px transparent;
-      img { transition: transform var(--fast) var(--ease); pointer-events: none; filter: brightness(1.35); }
+      img { transition: transform var(--fast) var(--ease); pointer-events: none; filter: brightness(1.2); }
       span { font-size: 11.5px; line-height: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--muted);
         transition: color var(--fast) ease; }
-      &:hover { background: var(--button-hover); span { color: var(--text); } img { transform: scale(1.1); } }
+      &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--hue) 22%, var(--raised));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 75%, transparent), 0 2px 12px color-mix(in srgb, var(--hue) 22%, transparent);
+        span { color: var(--text); }
+        img { transform: scale(1.1); }
+      }
     }
     .chips { display: grid; gap: 5px; }
     .chips button { padding: 6px 4px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .parts button.active, .chips button.active { background: var(--accent-dim); box-shadow: inset 0 0 0 1px var(--accent); span { color: var(--text); } }
+    .chips .place:hover:not(:disabled) { filter: brightness(1.35); }
+    .parts button.active, .parts button.active:hover, .chips button.active { background: var(--accent-dim); box-shadow: inset 0 0 0 1.5px var(--select); span { color: var(--text); } }
     .chip { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px; }
     .more { padding: 6px 8px; }
     .menu {
@@ -130,6 +137,7 @@ export class Toolbox {
   private readonly service = inject(EditorService);
   protected readonly groups = CATEGORIES.filter((c) => c !== 'Chips').map((category) => ({
     category,
+    hue: css(HUES[category]),
     kinds: allKinds()
       .filter((k) => k.category === category)
       .map((k) => ({ ...k, icon: partIcon(k.kind) })),

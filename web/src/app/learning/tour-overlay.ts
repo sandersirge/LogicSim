@@ -72,8 +72,8 @@ interface Rect {
     .spacer { flex: 1; }
     .link { background: none; color: var(--muted); padding: 4px 2px; }
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgb(120 165 255 / 55%), 0 0 18px rgb(120 165 255 / 35%); }
-      50% { box-shadow: 0 0 0 6px rgb(120 165 255 / 0%), 0 0 26px rgb(120 165 255 / 55%); }
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+      50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent), 0 0 26px color-mix(in srgb, var(--accent) 55%, transparent); }
     }
     @keyframes appear { from { opacity: 0; transform: translateY(6px); } }
     @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,5 @@
 #include "gui/tour.hpp"
+#include "gui/draw.hpp"
 #include "gui/theme.hpp"
 
 #include <algorithm>
@@ -147,8 +148,8 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 		float pulse = 0.55f + 0.45f * std::sin(time_ * 4.f);
 		ImDrawList* list = ImGui::GetForegroundDrawList();
 		ImVec2 a{box.min.x - 4.f, box.min.y - 4.f}, b{box.max.x + 4.f, box.max.y + 4.f};
-		list->AddRect(a, b, IM_COL32(120, 165, 255, static_cast<int>(90 * pulse)), 8.f, 0, 9.f);
-		list->AddRect(a, b, IM_COL32(150, 190, 255, static_cast<int>(255 * pulse)), 8.f, 0, 2.5f);
+		list->AddRect(a, b, withAlpha(theme::ACCENT, 0.35f * pulse), 8.f, 0, 9.f);
+		list->AddRect(a, b, withAlpha(theme::mix(theme::ACCENT, theme::TEXT, 0.3f), pulse), 8.f, 0, 2.5f);
 	}
 
 	// The callout next to it

@@ -103,10 +103,13 @@ void App::loadFonts() {
 	                                     "/System/Library/Fonts/Helvetica.ttc",
 	                                     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 	                                     "/usr/share/fonts/TTF/DejaVuSans.ttf"});
-	ImFont* canvas = nullptr;
+	std::vector<ImFont*> canvas;
 	if (regular != nullptr && io.Fonts->AddFontFromFileTTF(regular, 17.f) != nullptr) {
-		// A large copy for the canvas, so labels stay sharp when zoomed in
-		canvas = io.Fonts->AddFontFromFileTTF(regular, 34.f);
+		// Copies for the canvas, so that its text is sharp at every zoom: never drawn larger, nor at
+		// less than half their size (up to the largest)
+		for (float size : {12.f, 22.f, 42.f, 80.f}) {
+			canvas.push_back(io.Fonts->AddFontFromFileTTF(regular, size));
+		}
 		smallFont_ = io.Fonts->AddFontFromFileTTF(regular, 14.f);
 	} else {
 		io.Fonts->AddFontDefault();
@@ -114,10 +117,14 @@ void App::loadFonts() {
 	if (!ImGui::SFML::UpdateFontTexture()) {
 		io.Fonts->Clear();
 		io.Fonts->AddFontDefault();
-		canvas = smallFont_ = nullptr;
+		canvas.clear();
+		smallFont_ = nullptr;
 		(void)ImGui::SFML::UpdateFontTexture();
 	}
-	setCanvasFont(canvas);
+	if (auto& texture = ImGui::SFML::GetFontTexture()) {
+		texture->setSmooth(true); // the canvas draws text at any size
+	}
+	setCanvasFonts(std::move(canvas));
 }
 
 std::filesystem::path App::examplesDir() const {
@@ -871,7 +878,7 @@ void App::toolbar(float y) {
 	ImGui::End();
 }
 
-bool App::toolboxSection(const std::string& title) {
+bool App::toolboxSection(const std::string& title, ImU32 hue) {
 	ImGuiID id = ImGui::GetID(title.c_str());
 	bool* open = ImGui::GetStateStorage()->GetBoolRef(id, true);
 	float height = ImGui::GetFrameHeight();
@@ -896,7 +903,8 @@ bool App::toolboxSection(const std::string& title) {
 	                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
 	ImFont* font = smallFont_ != nullptr ? smallFont_ : ImGui::GetFont();
 	float size = font->FontSize;
-	list->AddText(font, size, {a.x + 20.f, std::floor(a.y + (height - size) / 2)}, ink, upper.c_str());
+	list->AddCircleFilled({a.x + 21.f, a.y + height / 2}, 3.5f + 1.5f * hot, hue);
+	list->AddText(font, size, {a.x + 32.f, std::floor(a.y + (height - size) / 2)}, ink, upper.c_str());
 	return *open;
 }
 
@@ -947,11 +955,13 @@ void App::partTiles(const std::vector<const logic::KindInfo*>& kinds) {
 			continue;
 		}
 		bool active = editor_.placingKind() == kind->kind;
-		list->AddRectFilled(a, b,
-		                    active ? theme::ACCENT_DIM : theme::mix(theme::RAISED, theme::BUTTON_HOVER, hot),
+		ImU32 hue = categoryColor(kind->category);
+		list->AddRectFilled(a, b, active ? theme::ACCENT_DIM : theme::mix(theme::RAISED, hue, 0.22f * hot),
 		                    theme::RADIUS);
 		if (active) {
-			list->AddRect(a, b, theme::ACCENT, theme::RADIUS);
+			list->AddRect(a, b, theme::SELECT, theme::RADIUS, 0, 1.5f);
+		} else if (hot > 0.f) {
+			list->AddRect(a, b, withAlpha(hue, 0.75f * hot), theme::RADIUS);
 		}
 		Component part{0, kind->kind, {}, 0, {}, logic::defaultProps(kind->kind)};
 		if (kind->kind == logic::Kind::Text) {
@@ -1002,9 +1012,9 @@ void App::toolbox(float y, float height) {
 	                theme::MUTED);
 
 	// What the section holds is drawn down to a height that eases as it opens and closes
-	auto section = [&](const std::string& title, bool forced, const auto& contents) {
+	auto section = [&](const std::string& title, ImU32 hue, bool forced, const auto& contents) {
 		ImGui::PushID(title.c_str());
-		bool open = toolboxSection(title) || forced;
+		bool open = toolboxSection(title, hue) || forced;
 		float shown = theme::ease(ImGui::GetID("fold"), open ? 1.f : 0.f);
 		if (shown > 0.f) {
 			float* full = ImGui::GetStateStorage()->GetFloatRef(ImGui::GetID("height"), 0.f);
@@ -1047,14 +1057,14 @@ void App::toolbox(float y, float height) {
 			editor_.startPlacing(kinds[0]->kind);
 		}
 		found = true;
-		section(title, !search_.empty(), [&] { partTiles(kinds); });
+		section(title, categoryColor(category), !search_.empty(), [&] { partTiles(kinds); });
 	}
 	if (!found) {
 		ImGui::TextDisabled("No part is called that");
 	}
 
 	// Custom chips: made from a selection, placed like any part, opened to edit their inside
-	section("Chips", false, [&] {
+	section("Chips", theme::CHIPS, false, [&] {
 		ImGui::BeginDisabled(editor_.selection().empty());
 		if (theme::button("New chip from selection...", {-1.f, 0.f})) {
 			newChipName_.clear();
@@ -1347,7 +1357,10 @@ int App::run(const Options& options) {
 			} else if (const auto* release = event->getIf<sf::Event::MouseButtonReleased>()) {
 				editor_.mouseReleased(release->button, {static_cast<float>(release->position.x),
 				                                        static_cast<float>(release->position.y)});
+			} else if (event->is<sf::Event::MouseLeft>()) {
+				mouseInWindow_ = false;
 			} else if (const auto* move = event->getIf<sf::Event::MouseMoved>()) {
+				mouseInWindow_ = true;
 				editor_.mouseMoved(
 				    {static_cast<float>(move->position.x), static_cast<float>(move->position.y)});
 			} else if (const auto* wheel = event->getIf<sf::Event::MouseWheelScrolled>()) {
@@ -1418,10 +1431,16 @@ int App::run(const Options& options) {
 		if (options.screenshot.empty()) {
 			editor_.update(elapsed.asSeconds());
 		}
+		if (options.mouse) {
+			editor_.mouseMoved(*options.mouse);
+			editor_.setMouseOver(true);
+		} else {
+			editor_.setMouseOver(mouseInWindow_ && !ImGui::GetIO().WantCaptureMouse);
+		}
 		editor_.draw(ImGui::GetBackgroundDrawList());
 		updateTitle();
 
-		window_.clear(sf::Color(22, 24, 30)); // theme::BG
+		window_.clear(sf::Color(14, 17, 24)); // theme::BG
 		ImGui::SFML::Render(window_);
 		if (!options.screenshot.empty() && ++frames == 4) {
 			sf::Texture capture(window_.getSize());

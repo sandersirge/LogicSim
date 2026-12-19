@@ -41,6 +41,7 @@ public:
 		std::string select;               // select the parts with this label (for screenshots)
 		bool truthTable = false;          // show Tools > Truth table (for screenshots)
 		bool timing = false;              // show View > Timing diagram
+		std::optional<ImVec2> mouse;      // the mouse is here in the window (for screenshots)
 		bool collapse = false;            // both side panels collapsed (for screenshots)
 	};
 	int run(const Options& options);
@@ -51,7 +52,7 @@ private:
 	void openTruthTable();
 	void toolbar(float y);
 	void toolbox(float y, float height);
-	bool toolboxSection(const std::string& title);
+	bool toolboxSection(const std::string& title, ImU32 hue);
 	void partTiles(const std::vector<const logic::KindInfo*>& kinds);
 	void properties(float y, float height);
 	void focusSearch();
@@ -135,6 +136,7 @@ private:
 	TourState tourState() const;
 	// Double clicks on the canvas
 	sf::Clock lastClick_;
+	bool mouseInWindow_ = false;
 	sf::Vector2i lastClickAt_{-100, -100};
 };
 

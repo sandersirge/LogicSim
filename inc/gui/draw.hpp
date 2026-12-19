@@ -6,26 +6,34 @@
 #include "gui/geometry.hpp"
 
 #include <functional>
+#include <vector>
 
 namespace gui {
 
+// The same in the web version: web/src/app/canvas/painter.ts (theme.spec.ts checks that they agree)
 namespace colors {
-inline constexpr ImU32 CANVAS = IM_COL32(22, 24, 30, 255);
-inline constexpr ImU32 GRID_DOT = IM_COL32(52, 57, 70, 255);
-inline constexpr ImU32 BODY = IM_COL32(40, 45, 58, 255);
-inline constexpr ImU32 OUTLINE = IM_COL32(150, 160, 182, 255);
-inline constexpr ImU32 TEXT = IM_COL32(220, 224, 235, 255);
-inline constexpr ImU32 MUTED = IM_COL32(140, 148, 168, 255);
-inline constexpr ImU32 SELECTED = IM_COL32(120, 165, 255, 255);
-inline constexpr ImU32 ERROR = IM_COL32(240, 80, 80, 255);
-inline constexpr ImU32 ZERO = IM_COL32(36, 110, 52, 255);
-inline constexpr ImU32 ONE = IM_COL32(90, 235, 115, 255);
-inline constexpr ImU32 UNKNOWN = IM_COL32(85, 125, 235, 255);
-inline constexpr ImU32 PARTLY = IM_COL32(200, 170, 80, 255);
-inline constexpr ImU32 FLOATING = IM_COL32(118, 122, 136, 255); // Z: nothing drives it
-inline constexpr ImU32 WARNING = IM_COL32(245, 150, 40, 255);
+inline constexpr ImU32 CANVAS = IM_COL32(14, 17, 24, 255);
+inline constexpr ImU32 GRID_DOT = IM_COL32(46, 55, 80, 255);
+inline constexpr ImU32 BODY = IM_COL32(30, 37, 56, 255);
+inline constexpr ImU32 OUTLINE = IM_COL32(138, 152, 186, 255);
+inline constexpr ImU32 TEXT = IM_COL32(232, 236, 248, 255);
+inline constexpr ImU32 MUTED = IM_COL32(152, 164, 194, 255);
+inline constexpr ImU32 SELECTED = IM_COL32(69, 224, 255, 255);
+inline constexpr ImU32 ERROR = IM_COL32(255, 92, 108, 255);
+inline constexpr ImU32 ZERO = IM_COL32(32, 122, 78, 255);
+inline constexpr ImU32 ONE = IM_COL32(92, 240, 138, 255);
+inline constexpr ImU32 UNKNOWN = IM_COL32(98, 126, 255, 255);
+inline constexpr ImU32 PARTLY = IM_COL32(222, 184, 84, 255);
+inline constexpr ImU32 FLOATING = IM_COL32(112, 120, 146, 255); // Z: nothing drives it
+inline constexpr ImU32 WARNING = IM_COL32(255, 160, 46, 255);
+inline constexpr ImU32 DISPLAY = IM_COL32(10, 12, 18, 255);
+inline constexpr ImU32 LABEL = IM_COL32(24, 31, 49, 255);        // the boxes of names and notes
+inline constexpr ImU32 SPOTLIGHT = IM_COL32(110, 168, 255, 255); // the light that follows the mouse
+inline constexpr ImU32 LED_DEFAULT = IM_COL32(255, 70, 60, 255);
 } // namespace colors
 
+// The hue of a category of parts (theme.hpp)
+ImU32 categoryColor(logic::Category category);
 // Colour of a wire or pin carrying this value
 ImU32 valueColor(logic::Value value);
 // A colour from "#RRGGBB" (or the fallback)
@@ -35,19 +43,33 @@ ImU32 withAlpha(ImU32 color, float alpha);
 
 struct Look {
 	bool selected = false;
+	float hover = 0.f; // how much it is lit by the mouse over it, 0..1 (fades)
 	bool error = false;
 	bool ghost = false; // the component being placed, half transparent
 	// The value on each pin (nullptr while there is no simulation)
 	std::function<logic::Value(int pin)> pinValue;
 };
 
-// Font for text on the canvas (nullptr: ImGui's current font)
-void setCanvasFont(ImFont* font);
+// Fonts for text on the canvas, small to large: each text takes the first that is at least its size
+// (none: ImGui's current font)
+void setCanvasFonts(std::vector<ImFont*> fonts);
 
-void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max);
+// The light that follows the mouse: where it is, how bright (0..1), and the seconds that its rings
+// run on (negative: no rings)
+struct Spotlight {
+	ImVec2 at{0.f, 0.f};
+	float strength = 0.f;
+	double time = -1.0;
+};
+
+// The background: the light under the mouse, its rings and the grid's dots (brighter in the light)
+void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max, const Spotlight& spot = {});
 void drawComponent(ImDrawList* list, const Camera& camera, const Component& c, const ComponentSpec& spec,
                    const Look& look, const Library& library);
 void drawWire(ImDrawList* list, const Camera& camera, const std::vector<Point>& path, ImU32 color,
+              float thickness);
+// The same half transparent, under a wire (without the round joints, which would show in it)
+void drawHalo(ImDrawList* list, const Camera& camera, const std::vector<Point>& path, ImU32 color,
               float thickness);
 
 } // namespace gui

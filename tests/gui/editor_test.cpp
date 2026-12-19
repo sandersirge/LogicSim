@@ -68,6 +68,17 @@ int main() {
 	check(e.document().main.components.size() == 3, "three parts placed");
 	check(!e.placing(), "placing ends after one click");
 	const Component* sw = find(e, Kind::Switch);
+
+	// What the mouse over the canvas lights up: the part, but not while it is over a panel or placing
+	e.mouseMoved(screen(3.2f, 2.6f));
+	check(!e.hoverTarget(), "nothing lights up while the mouse is over a panel");
+	e.setMouseOver(true);
+	check(e.hoverTarget() == gui::Editor::HoverTarget{false, sw->id}, "the part under the mouse lights up");
+	e.startPlacing(Kind::And);
+	check(!e.hoverTarget(), "nothing lights up while placing");
+	e.cancel();
+	e.mouseMoved(screen(30, 30));
+	check(!e.hoverTarget(), "nothing lights up on empty grid");
 	const Component* inv = find(e, Kind::Not);
 	const Component* led = find(e, Kind::Led);
 	check(sw && sw->pos == Point{2, 2} && inv && inv->pos == Point{8, 2} && led && led->pos == Point{13, 2},
@@ -82,6 +93,10 @@ int main() {
 	check(wires.size() == 2 && wires[1].from.component == notId && wires[1].to.component == ledId,
 	      "a wire drawn from an input to an output is stored output -> input");
 	check(e.pinValue(ledId, 0) == Value::of(1, 1), "NOT 0 lights the LED");
+	e.mouseMoved(screen(6, 3.1f));
+	check(e.hoverTarget() == gui::Editor::HoverTarget{true, 0}, "the wire under the mouse lights up");
+	e.mouseMoved(screen(4, 3));
+	check(!e.hoverTarget(), "a pin has its ring instead");
 
 	// Flip the switch by clicking its body, then run a few ticks
 	click(e, 2.6f, 2.5f);

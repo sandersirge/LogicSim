@@ -1,15 +1,40 @@
 #include "gui/draw.hpp"
 
+#include "gui/theme.hpp"
+
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <numbers>
 #include <string>
+#include <utility>
 
 namespace gui {
 
 using logic::Kind;
 using logic::Value;
+
+ImU32 categoryColor(logic::Category category) {
+	switch (category) {
+	case logic::Category::Gates:
+		return theme::GATES;
+	case logic::Category::InputOutput:
+		return theme::IO;
+	case logic::Category::Wiring:
+		return theme::WIRING;
+	case logic::Category::Plexers:
+		return theme::PLEXERS;
+	case logic::Category::FlipFlops:
+		return theme::FLIP_FLOPS;
+	case logic::Category::Memory:
+		return theme::MEMORY;
+	case logic::Category::Arithmetic:
+		return theme::ARITHMETIC;
+	case logic::Category::Chips:
+		break;
+	}
+	return theme::CHIPS;
+}
 
 ImU32 valueColor(Value v) {
 	if (v.isZ()) {
@@ -43,7 +68,8 @@ ImU32 withAlpha(ImU32 color, float alpha) {
 
 namespace {
 
-ImFont* canvasFont = nullptr;
+std::vector<ImFont*> canvasFonts;
+constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
 
 // Text sizes in pixels that keep the canvas readable when zoomed out: pin names smaller than
 // PIN_LABEL_PIXELS are left out; names, values, labels and notes are drawn at least this tall
@@ -67,16 +93,31 @@ struct Painter {
 	const ComponentSpec& spec;
 	const Look& look;
 	float alpha;
+	ImU32 hue, body;
 
 	float w() const { return static_cast<float>(spec.w); }
 	float h() const { return static_cast<float>(spec.h); }
 	float px(float units) const { return units * camera.scale(); }
 	ImVec2 at(float x, float y) const { return camera.toScreen(localToWorld(c, spec, x, y)); }
 	ImU32 col(ImU32 color) const { return withAlpha(color, alpha); }
-	ImU32 outline() const {
-		return col(look.error ? colors::ERROR : look.selected ? colors::SELECTED : colors::OUTLINE);
+	ImU32 outline() const { return col(outlineColor()); }
+	ImU32 outlineColor() const {
+		if (look.error) {
+			return colors::ERROR;
+		}
+		if (look.selected) {
+			return colors::SELECTED;
+		}
+		return theme::mix(theme::mix(colors::OUTLINE, hue, 0.6f), theme::mix(hue, WHITE, 0.3f), look.hover);
 	}
-	float lineWidth() const { return std::max(1.f, px(look.selected ? 0.11f : 0.08f)); }
+	float lineWidth() const { return std::max(1.f, px(look.selected ? 0.13f : 0.08f + 0.05f * look.hover)); }
+	// The glow under the part's edge while it is selected or hovered: its colour (0: none) and width
+	ImU32 glow() const {
+		float strength = look.selected ? 1.f : look.hover;
+		return strength > 0.01f ? col(withAlpha(look.selected ? colors::SELECTED : hue, 0.28f * strength))
+		                        : 0;
+	}
+	float glowWidth() const { return lineWidth() + std::max(4.f, px(0.36f)); }
 
 	Value pin(int index) const {
 		return look.pinValue && index >= 0 ? look.pinValue(index)
@@ -91,6 +132,10 @@ struct Painter {
 			points.push_back(at(p.x, p.y));
 		}
 		list->AddConcavePolyFilled(points.data(), static_cast<int>(points.size()), col(fill));
+		if (ImU32 light = glow()) {
+			list->AddPolyline(points.data(), static_cast<int>(points.size()), light, ImDrawFlags_Closed,
+			                  glowWidth());
+		}
 		list->AddPolyline(points.data(), static_cast<int>(points.size()), outline(), ImDrawFlags_Closed,
 		                  lineWidth());
 	}
@@ -106,6 +151,9 @@ struct Painter {
 		ImVec2 lo{std::min(a.x, b.x), std::min(a.y, b.y)}, hi{std::max(a.x, b.x), std::max(a.y, b.y)};
 		list->AddRectFilled(lo, hi, col(fill), px(rounding));
 		if (border) {
+			if (ImU32 light = glow()) {
+				list->AddRect(lo, hi, light, px(rounding), 0, glowWidth());
+			}
 			list->AddRect(lo, hi, outline(), px(rounding), 0, lineWidth());
 		}
 	}
@@ -113,6 +161,9 @@ struct Painter {
 	void circle(float x, float y, float r, ImU32 fill, bool border = true) const {
 		list->AddCircleFilled(at(x, y), px(r), col(fill));
 		if (border) {
+			if (ImU32 light = glow()) {
+				list->AddCircle(at(x, y), px(r), light, 0, glowWidth());
+			}
 			list->AddCircle(at(x, y), px(r), outline(), 0, lineWidth());
 		}
 	}
@@ -126,34 +177,94 @@ struct Painter {
 	void title(float x, float y, std::string_view s, float size, ImU32 color, float width) const {
 		textAt(at(x, y), s, size, color, 3.f, TITLE_PIXELS, px(width));
 	}
-	// Returns the height drawn in pixels (0 when left out). Text smaller than hideBelow pixels is
-	// left out; smaller than atLeast pixels it is drawn larger, but no wider than maxWidth pixels.
-	float textAt(ImVec2 center, std::string_view s, float size, ImU32 color, float hideBelow = 6.f,
-	             float atLeast = 0.f, float maxWidth = FLT_MAX) const {
+	// Text smaller than hideBelow pixels is left out; smaller than atLeast pixels it is drawn larger,
+	// but no wider than maxWidth pixels
+	void textAt(ImVec2 center, std::string_view s, float size, ImU32 color, float hideBelow = 6.f,
+	            float atLeast = 0.f, float maxWidth = FLT_MAX) const {
+		float pixels = textPixels(s, size, hideBelow, atLeast, maxWidth);
+		if (pixels > 0.f) {
+			drawText(center, s, pixels, color);
+		}
+	}
+
+	// The height the text is drawn at (0: left out)
+	float textPixels(std::string_view s, float size, float hideBelow = 6.f, float atLeast = 0.f,
+	                 float maxWidth = FLT_MAX) const {
 		float natural = px(size);
 		if (natural < hideBelow || s.empty()) {
 			return 0.f;
 		}
-		ImFont* font = canvasFont != nullptr ? canvasFont : ImGui::GetFont();
-		auto measure = [&](float pixels) {
-			return font->CalcTextSizeA(pixels, FLT_MAX, 0.f, s.data(), s.data() + s.size());
-		};
 		float pixels = natural;
-		ImVec2 extent = measure(pixels);
 		if (atLeast > natural) {
-			ImVec2 large = measure(atLeast);
-			float fit = large.x > maxWidth ? atLeast * maxWidth / large.x : atLeast;
-			if (fit > natural) {
-				pixels = fit;
-				extent = measure(pixels);
+			float large = measure(s, atLeast).x;
+			float fit = large > maxWidth ? atLeast * maxWidth / large : atLeast;
+			pixels = std::max(pixels, fit);
+		}
+		return pixels < 6.f ? 0.f : pixels;
+	}
+
+	ImVec2 measure(std::string_view s, float pixels) const {
+		return font(pixels)->CalcTextSizeA(pixels, FLT_MAX, 0.f, s.data(), s.data() + s.size());
+	}
+	static ImFont* font(float pixels) {
+		for (ImFont* font : canvasFonts) {
+			if (font->FontSize >= pixels) {
+				return font;
 			}
 		}
-		if (pixels < 6.f) {
-			return 0.f;
+		return canvasFonts.empty() ? ImGui::GetFont() : canvasFonts.back();
+	}
+
+	void drawText(ImVec2 center, std::string_view s, float pixels, ImU32 color) const {
+		ImVec2 extent = measure(s, pixels);
+		list->AddText(font(pixels), pixels, ImVec2{center.x - extent.x / 2, center.y - extent.y / 2},
+		              col(color), s.data(), s.data() + s.size());
+	}
+
+	// Text in a box with a border, as large as `size` around its centre
+	void boxedText(ImVec2 center, std::string_view s, float pixels, ImVec2 size, float fill,
+	               float border) const {
+		float lit = look.selected || look.error ? 1.f : look.hover;
+		ImVec2 a{center.x - size.x / 2, center.y - size.y / 2}, b{a.x + size.x, a.y + size.y};
+		float rounding = std::min(pixels * 0.4f, size.y / 2);
+		list->AddRectFilled(a, b, col(withAlpha(colors::LABEL, fill)), rounding);
+		list->AddRect(a, b, col(withAlpha(outlineColor(), border + (1.f - border) * lit)), rounding, 0,
+		              1.f + 0.5f * lit);
+		drawText(center, s, pixels, colors::TEXT);
+	}
+
+	// The part's name in a box above it; zoomed out it is drawn larger, away from the part
+	void label() const {
+		float pixels = textPixels(c.label, 0.55f, 3.f, TITLE_PIXELS);
+		if (pixels == 0.f) {
+			return;
 		}
-		list->AddText(font, pixels, ImVec2{center.x - extent.x / 2, center.y - extent.y / 2}, col(color),
-		              s.data(), s.data() + s.size());
-		return pixels;
+		ImVec2 a = at(0.f, 0.f), b = at(w(), h());
+		ImVec2 size{measure(c.label, pixels).x + pixels * 0.9f, pixels * 1.4f};
+		ImVec2 center{(a.x + b.x) / 2, std::min(a.y, b.y) - std::max(2.f, px(0.1f)) - size.y / 2};
+		boxedText(center, c.label, pixels, size, 0.9f, 0.7f);
+	}
+
+	// A text note: a card as large as its text
+	void note() const {
+		const std::string& s = c.props.text;
+		float pixels = textPixels(s, 0.7f, 3.f, NOTE_PIXELS);
+		if (pixels == 0.f) {
+			return;
+		}
+		ImVec2 text = measure(s, pixels);
+		boxedText(at(w() / 2, h() / 2), s, pixels, {text.x + pixels * 1.2f, text.y + pixels * 0.8f}, 0.8f,
+		          0.55f);
+	}
+
+	// The frame and tint around a selected part
+	void selection() const {
+		ImVec2 a = at(0.f, 0.f), b = at(w(), h());
+		float m = std::max(4.f, px(0.35f));
+		ImVec2 lo{std::min(a.x, b.x) - m, std::min(a.y, b.y) - m};
+		ImVec2 hi{std::max(a.x, b.x) + m, std::max(a.y, b.y) + m};
+		list->AddRectFilled(lo, hi, withAlpha(colors::SELECTED, 0.12f), m);
+		list->AddRect(lo, hi, withAlpha(colors::SELECTED, 0.6f), m, 0, 1.5f);
 	}
 
 	// Pin names just inside the edge they sit on (left out when too small to read)
@@ -232,7 +343,7 @@ void drawGate(const Painter& p) {
 		float x = curvedBack ? back + 1.6f * t * (1 - t) : back;
 		p.line(0.f, y, x, y, valueColor(p.pin(pin.name)), 0.08f);
 	}
-	p.polygon(shape, colors::BODY);
+	p.polygon(shape, p.body);
 	if (kind == Kind::Xor || kind == Kind::Xnor) {
 		std::vector<ImVec2> extra{p.at(0.3f, top)};
 		std::vector<ImVec2> local;
@@ -243,22 +354,22 @@ void drawGate(const Painter& p) {
 		p.list->AddPolyline(extra.data(), static_cast<int>(extra.size()), p.outline(), 0, p.lineWidth());
 	}
 	if (inverted) {
-		p.circle(p.w() - 0.25f, mid, 0.22f, colors::BODY);
+		p.circle(p.w() - 0.25f, mid, 0.22f, p.body);
 	}
 }
 
 void drawTriangle(const Painter& p) {
 	bool inverted = p.c.kind == Kind::Not;
 	float tip = inverted ? 1.5f : 1.95f;
-	p.polygon({{0.15f, 0.3f}, {tip, 1.f}, {0.15f, 1.7f}}, colors::BODY);
+	p.polygon({{0.15f, 0.3f}, {tip, 1.f}, {0.15f, 1.7f}}, p.body);
 	if (inverted) {
-		p.circle(1.75f, 1.f, 0.22f, colors::BODY);
+		p.circle(1.75f, 1.f, 0.22f, p.body);
 	}
 }
 
 void drawSevenSegment(const Painter& p) {
-	p.box(0.f, 0.f, p.w(), p.h(), IM_COL32(18, 20, 24, 255));
-	ImU32 on = parseColor(p.c.props.color, IM_COL32(255, 70, 60, 255));
+	p.box(0.f, 0.f, p.w(), p.h(), colors::DISPLAY);
+	ImU32 on = parseColor(p.c.props.color, colors::LED_DEFAULT);
 	ImU32 off = IM_COL32(48, 40, 44, 255);
 	float l = 1.4f, r = 4.1f, t = 1.f, m = 4.5f, b = 8.f;
 	struct Segment {
@@ -304,7 +415,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::PullUp:
 	case Kind::PullDown: {
 		// A resistor to 1 or 0
-		p.box(0.15f, 0.35f, w - 0.1f, h - 0.35f, colors::BODY);
+		p.box(0.15f, 0.35f, w - 0.1f, h - 0.35f, p.body);
 		std::vector<ImVec2> zigzag{p.at(0.85f, 1.f)};
 		for (int i = 0; i < 5; i++) {
 			zigzag.push_back(p.at(0.95f + 0.18f * static_cast<float>(i), i % 2 == 0 ? 0.8f : 1.2f));
@@ -318,7 +429,7 @@ void drawBody(const Painter& p, const Library& library) {
 
 	case Kind::Switch: {
 		bool on = p.pin("out").isOne();
-		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, colors::BODY);
+		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, p.body);
 		p.box(0.4f, 0.65f, 1.6f, 1.35f, on ? dim(colors::ONE, 0.6f) : IM_COL32(30, 33, 40, 255), 0.35f,
 		      false);
 		p.circle(on ? 1.25f : 0.75f, 1.f, 0.28f, on ? colors::ONE : colors::MUTED, false);
@@ -326,18 +437,18 @@ void drawBody(const Painter& p, const Library& library) {
 	}
 	case Kind::Button: {
 		bool on = p.pin("out").isOne();
-		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, colors::BODY);
+		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, p.body);
 		p.circle(1.f, 1.f, 0.55f, on ? colors::ONE : IM_COL32(150, 60, 60, 255));
 		break;
 	}
 	case Kind::Constant:
-		p.box(0.2f, 0.3f, w, h - 0.3f, colors::BODY);
+		p.box(0.2f, 0.3f, w, h - 0.3f, p.body);
 		p.title(1.1f, 1.f, bitsText(Value::of(c.props.value, c.props.width)),
 		        c.props.width > 4 ? 0.45f : 0.7f, colors::TEXT, w - 0.3f);
 		break;
 	case Kind::Clock: {
 		Value v = p.pin("out");
-		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, colors::BODY);
+		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, p.body);
 		std::vector<ImVec2> wave{p.at(0.4f, 1.3f), p.at(0.7f, 1.3f), p.at(0.7f, 0.7f), p.at(1.1f, 0.7f),
 		                         p.at(1.1f, 1.3f), p.at(1.4f, 1.3f), p.at(1.4f, 0.7f), p.at(1.6f, 0.7f)};
 		p.list->AddPolyline(wave.data(), static_cast<int>(wave.size()), p.col(valueColor(v)), 0,
@@ -345,7 +456,7 @@ void drawBody(const Painter& p, const Library& library) {
 		break;
 	}
 	case Kind::Led: {
-		ImU32 on = parseColor(c.props.color, IM_COL32(255, 70, 60, 255));
+		ImU32 on = parseColor(c.props.color, colors::LED_DEFAULT);
 		Value v = p.pin("in");
 		ImU32 fill = v.isOne() ? on : v.isX() ? IM_COL32(40, 46, 70, 255) : dim(on, 0.25f);
 		if (v.isOne()) {
@@ -358,7 +469,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::OutputPin: {
 		bool input = c.kind == Kind::InputPin;
 		Value v = p.pin(input ? "out" : "in");
-		p.box(0.f, 0.1f, w, h - 0.1f, colors::BODY, input ? 0.1f : 0.6f);
+		p.box(0.f, 0.1f, w, h - 0.1f, p.body, input ? 0.1f : 0.6f);
 		int width = c.props.width;
 		float cell = w / static_cast<float>(std::max(width, 1));
 		if (width == 1) {
@@ -385,8 +496,8 @@ void drawBody(const Painter& p, const Library& library) {
 		break;
 	case Kind::HexDisplay: {
 		Value v = p.pin("in");
-		p.box(0.f, 0.f, w, h, IM_COL32(18, 20, 24, 255));
-		ImU32 on = parseColor(c.props.color, IM_COL32(255, 70, 60, 255));
+		p.box(0.f, 0.f, w, h, colors::DISPLAY);
+		ImU32 on = parseColor(c.props.color, colors::LED_DEFAULT);
 		const char* digits = "0123456789ABCDEF";
 		std::string s = v.fullyKnown() ? std::string(1, digits[v.bits & 15]) : "?";
 		p.text(w / 2, h / 2, s, 3.6f, v.fullyKnown() ? on : colors::UNKNOWN);
@@ -396,7 +507,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::Splitter:
 	case Kind::Merger: {
 		bool split = c.kind == Kind::Splitter;
-		p.line(1.f, 0.5f, 1.f, h - 0.5f, colors::OUTLINE, 0.22f);
+		p.line(1.f, 0.5f, 1.f, h - 0.5f, p.outlineColor(), 0.22f + 0.06f * p.look.hover);
 		for (const logic::PinSpec& pin : p.spec.pins) {
 			float y = static_cast<float>(pin.y);
 			p.line(static_cast<float>(pin.x), y, 1.f, y, valueColor(p.pin(pin.name)), 0.08f);
@@ -408,30 +519,27 @@ void drawBody(const Painter& p, const Library& library) {
 	}
 	case Kind::Tunnel: {
 		Value v = p.pin("io");
-		p.polygon({{0.f, 1.f}, {0.7f, 0.35f}, {w, 0.35f}, {w, 1.65f}, {0.7f, 1.65f}}, colors::BODY);
+		p.polygon({{0.f, 1.f}, {0.7f, 0.35f}, {w, 0.35f}, {w, 1.65f}, {0.7f, 1.65f}}, p.body);
 		p.title(1.8f, 1.f, c.props.text, 0.55f, valueColor(v), w - 0.7f);
 		break;
 	}
 	case Kind::Text:
-		if (p.look.selected || p.look.ghost) {
-			p.box(0.f, 0.f, w, h, IM_COL32(0, 0, 0, 0));
-		}
-		p.textAt(p.at(w / 2, h / 2), c.props.text, 0.7f, colors::TEXT, 3.f, NOTE_PIXELS);
+		p.note();
 		break;
 
 	case Kind::Mux:
-		p.polygon({{0.f, 0.f}, {w, 1.f}, {w, h - 1.f}, {0.f, h}}, colors::BODY);
+		p.polygon({{0.f, 0.f}, {w, 1.f}, {w, h - 1.f}, {0.f, h}}, p.body);
 		p.title(w / 2, h / 2, "MUX", 0.6f, colors::TEXT, w - 0.6f);
 		p.pinLabels(0.48f);
 		break;
 	case Kind::Demux:
-		p.polygon({{0.f, 1.f}, {w, 0.f}, {w, h}, {0.f, h - 1.f}}, colors::BODY);
+		p.polygon({{0.f, 1.f}, {w, 0.f}, {w, h}, {0.f, h - 1.f}}, p.body);
 		p.title(w / 2, h / 2, "DMX", 0.6f, colors::TEXT, w - 0.6f);
 		p.pinLabels(0.48f);
 		break;
 	case Kind::Decoder:
 	case Kind::PriorityEncoder:
-		p.box(0.f, 0.f, w, h, colors::BODY, 0.15f);
+		p.box(0.f, 0.f, w, h, p.body, 0.15f);
 		p.title(w / 2, 0.6f, c.kind == Kind::Decoder ? "DEC" : "PRI", 0.6f, colors::TEXT, w - 0.4f);
 		p.pinLabels(0.48f);
 		break;
@@ -445,7 +553,7 @@ void drawBody(const Painter& p, const Library& library) {
 		           {0.f, h * 0.58f},
 		           {0.9f, h / 2},
 		           {0.f, h * 0.42f}},
-		          colors::BODY);
+		          p.body);
 		p.line(2.f, h, 2.f, h - 0.6f, valueColor(p.pin("OP")), 0.08f);
 		p.text(w * 0.58f, h / 2, "ALU", 0.6f, colors::TEXT);
 		p.pinLabels(0.42f);
@@ -463,7 +571,7 @@ void drawBody(const Painter& p, const Library& library) {
 
 	default: {
 		// Flip-flops and memories: a box with a title, pin names and the clock triangle
-		p.box(0.f, 0.f, w, h, colors::BODY, 0.15f);
+		p.box(0.f, 0.f, w, h, p.body, 0.15f);
 		const char* title = "";
 		switch (c.kind) {
 		case Kind::SrLatch:
@@ -517,12 +625,67 @@ void drawBody(const Painter& p, const Library& library) {
 
 } // namespace
 
-void setCanvasFont(ImFont* font) {
-	canvasFont = font;
+void setCanvasFonts(std::vector<ImFont*> fonts) {
+	canvasFonts = std::move(fonts);
 }
 
-void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max) {
+namespace {
+
+constexpr float SPOT_RADIUS = 180.f; // pixels
+constexpr double RING_SECONDS = 2.8; // a ring runs from the mouse to the edge of the light
+
+// A light that fades out towards its edge: rings of triangles whose corners have their own colours
+void drawSpotlight(ImDrawList* list, const Spotlight& spot) {
+	constexpr int SIDES = 48, RINGS = 6;
+	const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
+	list->PrimReserve(SIDES * (3 + (RINGS - 1) * 6), 1 + SIDES * RINGS);
+	const unsigned first = list->_VtxCurrentIdx;
+	auto light = [&](int ring) {
+		float out = 1.f - static_cast<float>(ring) / RINGS;
+		return withAlpha(colors::SPOTLIGHT, 0.28f * spot.strength * out * out);
+	};
+	list->PrimWriteVtx(spot.at, uv, light(0));
+	for (int ring = 1; ring <= RINGS; ring++) {
+		float r = SPOT_RADIUS * static_cast<float>(ring) / RINGS;
+		for (int i = 0; i < SIDES; i++) {
+			float angle = 2.f * std::numbers::pi_v<float> * static_cast<float>(i) / SIDES;
+			list->PrimWriteVtx({spot.at.x + r * std::cos(angle), spot.at.y + r * std::sin(angle)}, uv,
+			                   light(ring));
+		}
+	}
+	auto index = [&](int ring, int i) {
+		return static_cast<ImDrawIdx>(first + 1 + static_cast<unsigned>((ring - 1) * SIDES + i % SIDES));
+	};
+	for (int i = 0; i < SIDES; i++) {
+		list->PrimWriteIdx(static_cast<ImDrawIdx>(first));
+		list->PrimWriteIdx(index(1, i));
+		list->PrimWriteIdx(index(1, i + 1));
+		for (int ring = 1; ring < RINGS; ring++) {
+			for (ImDrawIdx corner : {index(ring, i), index(ring + 1, i), index(ring + 1, i + 1),
+			                         index(ring, i), index(ring + 1, i + 1), index(ring, i + 1)}) {
+				list->PrimWriteIdx(corner);
+			}
+		}
+	}
+	if (spot.time < 0.0) {
+		return;
+	}
+	for (double offset : {0.0, 0.5}) {
+		float t = static_cast<float>(std::fmod(spot.time / RING_SECONDS + offset, 1.0));
+		float alpha = 0.5f * spot.strength * std::min(1.f, 8.f * t) * (1.f - t) * (1.f - t);
+		list->AddCircle(spot.at, 10.f + (SPOT_RADIUS - 10.f) * t, withAlpha(colors::SPOTLIGHT, alpha), 64,
+		                1.5f);
+	}
+}
+
+} // namespace
+
+void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max, const Spotlight& spot) {
 	list->AddRectFilled(min, max, colors::CANVAS);
+	const bool lit = spot.strength > 0.01f;
+	if (lit) {
+		drawSpotlight(list, spot);
+	}
 	float step = camera.scale();
 	int every = step < 8.f ? 4 : 1;
 	ImVec2 first = camera.toWorld(min), last = camera.toWorld(max);
@@ -538,22 +701,36 @@ void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max) {
 				continue;
 			}
 			ImVec2 s = camera.toScreen(Point{x, y});
-			list->AddRectFilled({s.x - r / 2, s.y - r / 2}, {s.x + r / 2, s.y + r / 2}, colors::GRID_DOT);
+			float nearness = 0.f;
+			if (lit) {
+				float distance = std::hypot(s.x - spot.at.x, s.y - spot.at.y);
+				nearness = std::max(0.f, 1.f - distance / SPOT_RADIUS) * spot.strength;
+			}
+			list->AddRectFilled({s.x - r / 2, s.y - r / 2}, {s.x + r / 2, s.y + r / 2},
+			                    nearness > 0.f
+			                        ? theme::mix(colors::GRID_DOT, colors::SPOTLIGHT, 0.8f * nearness)
+			                        : colors::GRID_DOT);
 		}
 	}
 }
 
 void drawComponent(ImDrawList* list, const Camera& camera, const Component& c, const ComponentSpec& spec,
                    const Look& look, const Library& library) {
-	Painter painter{list, camera, c, spec, look, look.ghost ? 0.5f : 1.f};
+	ImU32 hue = categoryColor(logic::info(c.kind).category);
+	if (c.kind == Kind::Chip) {
+		if (const logic::ChipDef* def = library.find(c.props.chip)) {
+			hue = theme::mix(parseColor(def->color, theme::CHIPS), WHITE, 0.4f);
+		}
+	}
+	Painter painter{
+	    list, camera, c, spec, look, look.ghost ? 0.5f : 1.f, hue, theme::mix(colors::BODY, hue, 0.1f)};
+	if (look.selected && c.kind != Kind::Text) {
+		painter.selection();
+	}
 	drawBody(painter, library);
 	painter.pins();
-	if (!c.label.empty() && c.kind != Kind::Text) {
-		// Above the part; zoomed out it is drawn larger and moved up so it does not cover the part
-		ImVec2 a = painter.at(0.f, 0.f), b = painter.at(painter.w(), painter.h());
-		float height = std::max(painter.px(0.55f), TITLE_PIXELS);
-		ImVec2 top{(a.x + b.x) / 2, std::min(a.y, b.y) - std::max(painter.px(0.45f), height * 0.6f)};
-		painter.textAt(top, c.label, 0.55f, colors::TEXT, 3.f, TITLE_PIXELS);
+	if (c.kind != Kind::Text) {
+		painter.label();
 	}
 }
 
@@ -571,6 +748,18 @@ void drawWire(ImDrawList* list, const Camera& camera, const std::vector<Point>& 
 	// Round joints at the corners
 	for (size_t i = 1; i + 1 < points.size(); i++) {
 		list->AddCircleFilled(points[i], std::max(0.5f, thickness * camera.scale() / 2), color);
+	}
+}
+
+void drawHalo(ImDrawList* list, const Camera& camera, const std::vector<Point>& path, ImU32 color,
+              float thickness) {
+	std::vector<ImVec2> points;
+	for (Point p : path) {
+		points.push_back(camera.toScreen(p));
+	}
+	if (points.size() >= 2) {
+		list->AddPolyline(points.data(), static_cast<int>(points.size()), color, 0,
+		                  thickness * camera.scale());
 	}
 }
 

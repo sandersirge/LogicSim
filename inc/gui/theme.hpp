@@ -13,24 +13,34 @@ constexpr ImU32 rgb(std::uint32_t hex) {
 	return IM_COL32((hex >> 16) & 255, (hex >> 8) & 255, hex & 255, 255);
 }
 
-inline constexpr ImU32 BG = rgb(0x16181e);
-inline constexpr ImU32 PANEL = rgb(0x1b1e27);
-inline constexpr ImU32 RAISED = rgb(0x242936);
-inline constexpr ImU32 FIELD = rgb(0x12141a);
-inline constexpr ImU32 LINE = rgb(0x2d3241);
-inline constexpr ImU32 TEXT = rgb(0xe6e8f0);
-inline constexpr ImU32 MUTED = rgb(0x99a0b4);
-inline constexpr ImU32 BUTTON = rgb(0x2a2f3d);
-inline constexpr ImU32 BUTTON_HOVER = rgb(0x3a435c);
-inline constexpr ImU32 ACCENT = rgb(0x78a5ff);
-inline constexpr ImU32 ACCENT_DIM = rgb(0x3b5594);
-inline constexpr ImU32 ACCENT_HOVER = rgb(0x4a69b4);
-inline constexpr ImU32 GO = rgb(0x2f6b40);
-inline constexpr ImU32 GO_HOVER = rgb(0x3a8a50);
-inline constexpr ImU32 GOOD = rgb(0x59d980);
-inline constexpr ImU32 PROGRESS = rgb(0x38b05c);
-inline constexpr ImU32 WARNING = rgb(0xf6b860);
-inline constexpr ImU32 DANGER = rgb(0xf06464);
+inline constexpr ImU32 BG = rgb(0x0e1118);
+inline constexpr ImU32 PANEL = rgb(0x151a27);
+inline constexpr ImU32 RAISED = rgb(0x1e2538);
+inline constexpr ImU32 FIELD = rgb(0x0a0d14);
+inline constexpr ImU32 LINE = rgb(0x2c3652);
+inline constexpr ImU32 TEXT = rgb(0xe8ecf8);
+inline constexpr ImU32 MUTED = rgb(0x98a4c2);
+inline constexpr ImU32 BUTTON = rgb(0x263049);
+inline constexpr ImU32 BUTTON_HOVER = rgb(0x36466f);
+inline constexpr ImU32 ACCENT = rgb(0x6ea8ff);
+inline constexpr ImU32 ACCENT_DIM = rgb(0x3054a6);
+inline constexpr ImU32 ACCENT_HOVER = rgb(0x416bcb);
+inline constexpr ImU32 GO = rgb(0x1f7448);
+inline constexpr ImU32 GO_HOVER = rgb(0x27935b);
+inline constexpr ImU32 GOOD = rgb(0x4fe08a);
+inline constexpr ImU32 PROGRESS = rgb(0x2fb86b);
+inline constexpr ImU32 WARNING = rgb(0xffb84d);
+inline constexpr ImU32 DANGER = rgb(0xff6b7a);
+// What is selected on the canvas, and a hue for each category of parts
+inline constexpr ImU32 SELECT = rgb(0x45e0ff);
+inline constexpr ImU32 GATES = rgb(0x6ea8ff);
+inline constexpr ImU32 IO = rgb(0xffb454);
+inline constexpr ImU32 WIRING = rgb(0xa3b8dc);
+inline constexpr ImU32 PLEXERS = rgb(0xb18cff);
+inline constexpr ImU32 FLIP_FLOPS = rgb(0xff7eb6);
+inline constexpr ImU32 MEMORY = rgb(0xff8f6b);
+inline constexpr ImU32 ARITHMETIC = rgb(0x9bdc5c);
+inline constexpr ImU32 CHIPS = rgb(0x7f93ff);
 
 inline constexpr float RADIUS = 7.f;
 
@@ -43,6 +53,7 @@ void apply();
 
 // Off: every value is at its target at once (for screenshots)
 void setAnimated(bool animated);
+bool isAnimated();
 // `value` moved towards `target` by one frame
 float approach(float value, float target);
 // The same with the value kept per id; it starts at the target

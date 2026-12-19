@@ -5,11 +5,14 @@
 // of the parts that are still there).
 #include "core/compiler.hpp"
 #include "core/simulator.hpp"
+#include "gui/draw.hpp"
 #include "gui/geometry.hpp"
 
 #include <SFML/Window/Event.hpp>
 
+#include <compare>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -153,6 +156,15 @@ public:
 	// --- Drawing and panels
 	void draw(ImDrawList* list);
 	void propertiesPanel();
+	// The part (its id) or wire (its index) that a press would act on; a pin has its ring instead
+	struct HoverTarget {
+		bool wire = false;
+		int id = -1;
+		auto operator<=>(const HoverTarget&) const = default;
+	};
+	std::optional<HoverTarget> hoverTarget() const;
+	// The mouse is over the canvas, not over a panel or menu: what is under it lights up
+	void setMouseOver(bool over) { mouseOver_ = over; }
 	// Text for the status bar about the thing under the mouse
 	std::string hoverText() const;
 
@@ -208,6 +220,9 @@ private:
 	void startBranch(int index, ImVec2 world);
 	void pasteCircuit(const Circuit& source, Point offset);
 	void drawJunctions(ImDrawList* list) const;
+	// Moves the light towards the mouse and fades what is hovered, by one frame
+	void updateHover();
+	float hoverOf(bool wire, int id) const;
 	// The wire layout caches: overlaps (after the netlist or positions change) and junction dots
 	// (also while dragging)
 	void findOverlaps();
@@ -242,6 +257,10 @@ private:
 	Camera camera_;
 	ImVec2 canvasMin_{0, 0}, canvasMax_{800, 600};
 	ImVec2 mouse_{0, 0};
+	bool mouseOver_ = false;
+	Spotlight light_;
+	std::map<HoverTarget, float> hovered_; // how much each is lit, 0..1
+	std::vector<std::string> hoverPath_;   // the chips open when they were
 	Mode mode_ = Mode::Idle;
 	Mode beforePan_ = Mode::Idle;
 	bool editSnapshot_ = false; // an undo step was saved for the property edit in progress

@@ -120,7 +120,7 @@ table {
   padding: 8px 10px;
   border-radius: 6px;
   background: var(--accent-soft);
-  border: 1px solid rgb(120 165 255 / 25%);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   line-height: 1.4;
   animation: step-in 200ms ease-out;
 }

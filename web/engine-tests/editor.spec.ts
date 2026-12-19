@@ -51,6 +51,21 @@ function switchAndLed(): { e: Editor; sw: number; led: number } {
 }
 
 describe('editor', () => {
+  it('knows what the pointer lights up: a part or a wire, not a pin or while placing', () => {
+    const { e, sw } = switchAndLed();
+    e.pointerMove({ x: 0.7, y: 0.6 }, false);
+    expect(e.hoverTarget()).toEqual({ kind: 'part', id: sw });
+    e.pointerMove({ x: 4, y: 1.1 }, false);
+    expect(e.hoverTarget()).toEqual({ kind: 'wire', id: 0 });
+    e.pointerMove(pin(e, sw, 'out'), false);
+    expect(e.hoverTarget()).toBeNull();
+    e.pointerMove({ x: 20, y: 20 }, false);
+    expect(e.hoverTarget()).toBeNull();
+    e.startPlacing('and');
+    e.pointerMove({ x: 0.7, y: 0.6 }, false);
+    expect(e.hoverTarget()).toBeNull();
+  });
+
   it('places parts where the pointer is and selects them', () => {
     const e = new Editor();
     const id = place(e, 'and', 4, 6);
