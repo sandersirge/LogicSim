@@ -54,24 +54,22 @@ interface Rect {
   styles: `
     :host { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
     .glow {
-      position: fixed; border-radius: 10px; border: 2px solid #78a5ff;
+      position: fixed; border-radius: 10px; border: 2px solid var(--accent);
       animation: pulse 1.4s ease-in-out infinite; transition: all 250ms ease;
     }
     .callout {
       position: fixed; width: min(${WIDTH}px, calc(100vw - 20px)); padding: 12px 14px; pointer-events: auto;
-      color: var(--text); background: var(--panel); border: 1px solid #78a5ff; border-radius: 12px;
+      color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
       box-shadow: 0 16px 50px rgb(0 0 0 / 55%); transition: left 250ms ease, top 250ms ease;
       animation: appear 220ms ease-out;
     }
     .count { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
     .body { animation: appear 200ms ease-out; }
-    h2 { margin: 4px 0 6px; font-size: 16px; color: #9ebeff; }
+    h2 { margin: 4px 0 6px; font-size: 16px; color: var(--accent); }
     p { margin: 0 0 8px; line-height: 1.45; white-space: pre-line; }
     .muted { color: var(--muted); font-size: 13px; }
     .buttons { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
     .spacer { flex: 1; }
-    .primary { background: var(--accent-dim); }
-    .go { background: #2f6b40; }
     .link { background: none; color: var(--muted); padding: 4px 2px; }
     @keyframes pulse {
       0%, 100% { box-shadow: 0 0 0 0 rgb(120 165 255 / 55%), 0 0 18px rgb(120 165 255 / 35%); }

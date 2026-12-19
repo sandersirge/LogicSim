@@ -23,7 +23,7 @@ h3 {
 }
 h4 {
   margin: 10px 0 6px;
-  color: #78a5ff;
+  color: var(--accent);
   font-size: 14px;
 }
 p {
@@ -35,7 +35,7 @@ p {
   color: var(--muted);
 }
 .good {
-  color: #59d980;
+  color: var(--good);
 }
 button.small {
   padding: 3px 8px;
@@ -46,19 +46,12 @@ button.wide {
   margin-top: 6px;
 }
 button.go {
-  background: #2f6b40;
-  &:hover:not(:disabled) {
-    background: #3a8a50;
-  }
   &:disabled {
     background: var(--field);
   }
   &.ready {
     animation: ready 600ms ease-out;
   }
-}
-button.primary {
-  background: var(--accent-dim);
 }
 
 .steps {
@@ -71,7 +64,7 @@ button.primary {
   > span {
     position: absolute;
     inset: 0 auto 0 0;
-    background: linear-gradient(90deg, #2d8f4a, #38b05c);
+    background: linear-gradient(90deg, var(--go-hover), var(--progress));
     transition: width 450ms ease-out;
   }
   em {
@@ -108,11 +101,11 @@ table {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #59d980;
+  color: var(--good);
   font-weight: 600;
 }
 .not-yet {
-  color: #f6b860;
+  color: var(--warning);
   animation: shake 300ms ease-out;
 }
 
@@ -126,7 +119,7 @@ table {
   margin-top: 6px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: rgb(120 165 255 / 12%);
+  background: var(--accent-soft);
   border: 1px solid rgb(120 165 255 / 25%);
   line-height: 1.4;
   animation: step-in 200ms ease-out;
@@ -141,7 +134,7 @@ table {
   text-align: center;
   strong {
     font-size: 18px;
-    color: #59d980;
+    color: var(--good);
   }
 }
 

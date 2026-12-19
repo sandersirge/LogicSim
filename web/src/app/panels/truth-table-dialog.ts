@@ -82,22 +82,18 @@ interface ShownRow {
   `,
   styles: `
     dialog {
-      width: min(640px, 94vw); max-height: 92vh; padding: 18px 20px; color: var(--text); background: var(--panel);
-      border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
-    }
-    dialog[open] { animation: appear 180ms ease-out; }
-    dialog::backdrop { background: rgb(0 0 0 / 45%); animation: fade 180ms ease-out; }
+      width: min(640px, 94vw); max-height: 92vh; padding: 18px 20px; }
     h2 { margin: 0 0 6px; font-size: 17px; }
     p { margin: 0 0 8px; }
     .muted { color: var(--muted); }
-    .warning { color: #f6963c; line-height: 1.45; }
-    .error { color: #f06464; line-height: 1.45; }
+    .warning { color: var(--warning); line-height: 1.45; }
+    .error { color: var(--danger); line-height: 1.45; }
     .options { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0; }
     .choice { margin-right: 10px; color: var(--text); cursor: pointer; }
     .choice input { accent-color: var(--accent); }
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 12px; }
     .buttons.left { justify-content: flex-start; margin: 6px 0 10px; }
-    .primary { background: var(--accent-dim); min-width: 90px; }
+    .primary { min-width: 90px; }
     .small { font-size: 12px; padding: 1px 8px; margin-left: 6px; }
     .grid {
       position: relative; height: ${ROW_HEIGHT * (VIEW_ROWS + 1)}px; overflow: auto; background: var(--field);
@@ -113,15 +109,12 @@ interface ShownRow {
     .rows .row:nth-child(even) { background: rgb(255 255 255 / 3%); }
     .row.lit { background: rgb(60 140 90 / 28%) !important; }
     .input { color: var(--muted); }
-    .one { color: #5ad980; }
-    .unsettled { color: #f6963c; }
+    .one { color: var(--good); }
+    .unsettled { color: var(--warning); }
     .expressions {
       margin: 0; padding: 8px 10px; max-height: 140px; overflow: auto; background: var(--field);
       border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
     }
-    @keyframes appear { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
-    @keyframes fade { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { dialog[open], dialog::backdrop { animation: none; } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -4,6 +4,7 @@
 #include "core/json_io.hpp"
 #include "core/routing.hpp"
 #include "gui/draw.hpp"
+#include "gui/theme.hpp"
 
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -1529,11 +1530,11 @@ void Editor::propertiesPanel() {
 	if (selected_.size() != 1) {
 		if (selected_.size() > 1) {
 			ImGui::Text("%zu components selected", selected_.size());
-			if (ImGui::Button("Rotate  (R)")) {
+			if (theme::button("Rotate  (R)")) {
 				rotateSelection();
 			}
 			ImGui::SameLine();
-			if (ImGui::Button("Delete  (Del)")) {
+			if (theme::button("Delete  (Del)")) {
 				deleteSelection();
 			}
 		} else if (selectedWire_ >= 0 && selectedWire_ < static_cast<int>(current().wires.size())) {
@@ -1544,7 +1545,7 @@ void Editor::propertiesPanel() {
 			if (v.width > 1) {
 				ImGui::TextDisabled("= %s = %s", v.hex().c_str(), v.decimal().c_str());
 			}
-			if (ImGui::Button("Delete  (Del)")) {
+			if (theme::button("Delete  (Del)")) {
 				deleteSelection();
 			}
 		} else if (!editPath_.empty()) {
@@ -1581,7 +1582,7 @@ void Editor::propertiesPanel() {
 			ImGui::TextWrapped("%s", def->description.c_str());
 		}
 		ImGui::BeginDisabled(def == nullptr);
-		if (ImGui::Button("Open chip")) {
+		if (theme::button("Open chip")) {
 			std::string name = c->props.chip;
 			enterChip(name);
 			ImGui::EndDisabled();
@@ -1725,7 +1726,7 @@ void Editor::propertiesPanel() {
 				ImGui::InputTextMultiline("##asm", &asmText_, ImVec2{-1.f, 180.f},
 				                          ImGuiInputTextFlags_AllowTabInput);
 				ImGui::BeginDisabled(!program);
-				if (ImGui::Button("Assemble")) {
+				if (theme::button("Assemble")) {
 					logic::Assembly assembled = logic::assemble(asmText_, std::size_t{1} << p.addressBits);
 					asmErrors_.clear();
 					for (const logic::AssemblyError& e : assembled.errors) {
@@ -1760,10 +1761,10 @@ void Editor::propertiesPanel() {
 					ImGui::EndPopup();
 				}
 				for (const std::string& e : asmErrors_) {
-					ImGui::TextColored(ImVec4{0.95f, 0.4f, 0.4f, 1.f}, "%s", e.c_str());
+					ImGui::TextColored(theme::vec(theme::DANGER), "%s", e.c_str());
 				}
 				if (asmErrors_.empty() && !p.source.empty() && asmText_ == p.source) {
-					ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "The ROM holds this program");
+					ImGui::TextColored(theme::vec(theme::GOOD), "The ROM holds this program");
 				}
 				ImGui::EndTabItem();
 			}
@@ -1773,17 +1774,17 @@ void Editor::propertiesPanel() {
 
 	ImGui::Spacing();
 	if (editPath_.empty() && c->kind != Kind::Text && c->kind != Kind::Tunnel) {
-		if (ImGui::Button("Show in timing diagram")) {
+		if (theme::button("Show in timing diagram")) {
 			addSignalOf(c->id);
 		}
 		ImGui::SetItemTooltip("Its signal over time, under the canvas (View > Timing diagram)");
 	}
-	if (ImGui::Button("Rotate  (R)")) {
+	if (theme::button("Rotate  (R)")) {
 		rotateSelection();
 		return;
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Delete  (Del)")) {
+	if (theme::button("Delete  (Del)")) {
 		deleteSelection();
 		return;
 	}
@@ -1806,7 +1807,7 @@ void Editor::propertiesPanel() {
 	}
 	for (const logic::Diagnostic& d : compiled_.diagnostics) {
 		if (d.component == c->id) {
-			ImGui::TextColored(ImVec4{0.95f, 0.4f, 0.4f, 1.f}, "%s", d.message.c_str());
+			ImGui::TextColored(theme::vec(theme::DANGER), "%s", d.message.c_str());
 		}
 	}
 
@@ -1876,7 +1877,7 @@ void Editor::chipPanel() {
 	ImGui::Spacing();
 	std::string back =
 	    std::format("Back to {}", editPath_.size() > 1 ? editPath_[editPath_.size() - 2] : "the circuit");
-	if (ImGui::Button(back.c_str())) {
+	if (theme::button(back.c_str())) {
 		leaveTo(editPath_.size() - 1);
 	}
 }

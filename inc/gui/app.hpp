@@ -5,6 +5,7 @@
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
 #include "gui/lesson_panel.hpp"
+#include "gui/side_panels.hpp"
 #include "gui/timing_panel.hpp"
 #include "gui/tour.hpp"
 #include "gui/truth_table_window.hpp"
@@ -18,6 +19,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace gui {
 
@@ -39,6 +41,7 @@ public:
 		std::string select;               // select the parts with this label (for screenshots)
 		bool truthTable = false;          // show Tools > Truth table (for screenshots)
 		bool timing = false;              // show View > Timing diagram
+		bool collapse = false;            // both side panels collapsed (for screenshots)
 	};
 	int run(const Options& options);
 
@@ -48,7 +51,10 @@ private:
 	void openTruthTable();
 	void toolbar(float y);
 	void toolbox(float y, float height);
+	bool toolboxSection(const std::string& title);
+	void partTiles(const std::vector<const logic::KindInfo*>& kinds);
 	void properties(float y, float height);
+	void focusSearch();
 	void statusBar();
 	void fileDialog();
 	void confirmDialog();
@@ -76,8 +82,6 @@ private:
 	// from one lesson to the next, the lesson's circuit is let go)
 	void startLesson(const std::string& id, bool ask = true);
 	void lessonAction(LessonPanel::Action action);
-	// The right-hand panel is wider while a lesson is open
-	float rightWidth() const;
 	void showMessage(std::string text);
 
 	sf::RenderWindow window_;
@@ -85,6 +89,13 @@ private:
 	std::filesystem::path programDir_;
 	bool imguiReady_ = false;
 	float menuHeight_ = 0.f;
+
+	SidePanels panels_;
+	float timingShown_ = 0.f;
+	// The toolbox's search field
+	std::string search_;
+	bool searchFocus_ = false;
+	ImFont* smallFont_ = nullptr; // names in the toolbox (nullptr: the usual font)
 
 	// File dialog
 	bool fileDialogOpen_ = false;

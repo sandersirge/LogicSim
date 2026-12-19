@@ -1,0 +1,238 @@
+#include "gui/theme.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <initializer_list>
+#include <numbers>
+#include <string>
+#include <unordered_map>
+
+namespace gui::theme {
+
+namespace {
+
+constexpr float TIME_CONSTANT = 0.07f; // seconds; a change looks finished after about 0.25 s
+
+bool animated = true;
+std::unordered_map<ImGuiID, float> eased;
+
+struct Palette {
+	ImU32 base, hover;
+};
+
+Palette palette(Style style) {
+	switch (style) {
+	case Style::Primary:
+		return {ACCENT_DIM, ACCENT_HOVER};
+	case Style::Go:
+		return {GO, GO_HOVER};
+	case Style::Danger:
+		return {BUTTON, mix(DANGER, BG, 0.35f)};
+	case Style::Plain:
+		break;
+	}
+	return {BUTTON, BUTTON_HOVER};
+}
+
+} // namespace
+
+ImVec4 vec(ImU32 color) {
+	return ImGui::ColorConvertU32ToFloat4(color);
+}
+
+ImU32 mix(ImU32 a, ImU32 b, float t) {
+	ImU32 result = 0;
+	for (int shift : {IM_COL32_R_SHIFT, IM_COL32_G_SHIFT, IM_COL32_B_SHIFT, IM_COL32_A_SHIFT}) {
+		float from = static_cast<float>((a >> shift) & 255), to = static_cast<float>((b >> shift) & 255);
+		result |= static_cast<ImU32>(std::lround(from + (to - from) * std::clamp(t, 0.f, 1.f))) << shift;
+	}
+	return result;
+}
+
+void apply() {
+	ImGuiStyle& style = ImGui::GetStyle();
+	ImGui::StyleColorsDark(&style);
+	style.WindowPadding = {12.f, 10.f};
+	style.FramePadding = {9.f, 5.f};
+	style.ItemSpacing = {8.f, 7.f};
+	style.ScrollbarSize = 11.f;
+	style.ScrollbarRounding = 6.f;
+	style.WindowRounding = 0.f;
+	style.ChildRounding = RADIUS;
+	style.FrameRounding = RADIUS;
+	style.PopupRounding = 10.f;
+	style.GrabRounding = RADIUS;
+	style.TabRounding = 5.f;
+	style.WindowBorderSize = 0.f;
+	style.SeparatorTextBorderSize = 1.f;
+	auto set = [&](ImGuiCol index, ImU32 color) { style.Colors[index] = vec(color); };
+	set(ImGuiCol_Text, TEXT);
+	set(ImGuiCol_TextDisabled, MUTED);
+	set(ImGuiCol_WindowBg, PANEL);
+	set(ImGuiCol_PopupBg, RAISED);
+	set(ImGuiCol_Border, LINE);
+	set(ImGuiCol_Separator, LINE);
+	set(ImGuiCol_MenuBarBg, PANEL);
+	set(ImGuiCol_TitleBg, RAISED);
+	set(ImGuiCol_TitleBgActive, RAISED);
+	set(ImGuiCol_FrameBg, FIELD);
+	set(ImGuiCol_FrameBgHovered, BUTTON);
+	set(ImGuiCol_FrameBgActive, BUTTON);
+	set(ImGuiCol_Button, BUTTON);
+	set(ImGuiCol_ButtonHovered, BUTTON_HOVER);
+	set(ImGuiCol_ButtonActive, ACCENT_DIM);
+	set(ImGuiCol_Header, ACCENT_DIM);
+	set(ImGuiCol_HeaderHovered, ACCENT_DIM);
+	set(ImGuiCol_HeaderActive, ACCENT_HOVER);
+	set(ImGuiCol_CheckMark, ACCENT);
+	set(ImGuiCol_SliderGrab, ACCENT);
+	set(ImGuiCol_SliderGrabActive, TEXT);
+	set(ImGuiCol_Tab, PANEL);
+	set(ImGuiCol_TabHovered, BUTTON_HOVER);
+	set(ImGuiCol_TabSelected, ACCENT_DIM);
+	set(ImGuiCol_TabSelectedOverline, ACCENT);
+	set(ImGuiCol_TableHeaderBg, RAISED);
+	set(ImGuiCol_TableBorderStrong, LINE);
+	set(ImGuiCol_TableBorderLight, LINE);
+	set(ImGuiCol_PlotHistogram, PROGRESS);
+	set(ImGuiCol_ScrollbarGrab, BUTTON_HOVER);
+	set(ImGuiCol_ScrollbarGrabHovered, ACCENT_DIM);
+	set(ImGuiCol_ScrollbarGrabActive, ACCENT_HOVER);
+	style.Colors[ImGuiCol_ScrollbarBg] = {0.f, 0.f, 0.f, 0.f};
+	style.Colors[ImGuiCol_ModalWindowDimBg] = {0.f, 0.f, 0.f, 0.5f};
+}
+
+void setAnimated(bool on) {
+	animated = on;
+}
+
+float approach(float value, float target) {
+	if (!animated) {
+		return target;
+	}
+	float dt = std::min(ImGui::GetIO().DeltaTime, 0.05f); // a long frame does not jump
+	float next = value + (target - value) * (1.f - std::exp(-dt / TIME_CONSTANT));
+	return std::abs(target - next) < 0.002f ? target : next;
+}
+
+float ease(ImGuiID id, float target) {
+	auto [it, added] = eased.try_emplace(id, target);
+	if (!added) {
+		it->second = approach(it->second, target);
+	}
+	return it->second;
+}
+
+void drawIcon(ImDrawList* list, Icon icon, ImVec2 at, ImU32 color) {
+	auto p = [&](float x, float y) { return ImVec2{at.x + x, at.y + y}; };
+	auto line = [&](std::initializer_list<ImVec2> points) {
+		for (const ImVec2& point : points) {
+			list->PathLineTo(p(point.x, point.y));
+		}
+		list->PathStroke(color, 0, 1.6f);
+	};
+	constexpr float PI = std::numbers::pi_v<float>;
+	switch (icon) {
+	case Icon::None:
+		break;
+	case Icon::Play:
+		list->AddTriangleFilled(p(4.5f, 2.8f), p(13.2f, 8.f), p(4.5f, 13.2f), color);
+		break;
+	case Icon::Pause:
+		list->AddRectFilled(p(4.f, 3.f), p(6.6f, 13.f), color, 1.f);
+		list->AddRectFilled(p(9.4f, 3.f), p(12.f, 13.f), color, 1.f);
+		break;
+	case Icon::StepTick:
+		list->AddTriangleFilled(p(3.f, 3.f), p(10.3f, 8.f), p(3.f, 13.f), color);
+		list->AddRectFilled(p(11.2f, 3.f), p(13.f, 13.f), color, 1.f);
+		break;
+	case Icon::StepEvent:
+		// A bolt, as two triangles that overlap in the middle
+		list->AddTriangleFilled(p(9.6f, 1.6f), p(3.4f, 9.2f), p(8.6f, 9.2f), color);
+		list->AddTriangleFilled(p(6.4f, 14.4f), p(12.6f, 6.8f), p(7.4f, 6.8f), color);
+		break;
+	case Icon::Reset:
+		list->PathArcTo(p(8.f, 8.3f), 4.9f, -0.75f * PI, 0.95f * PI, 24);
+		list->PathStroke(color, 0, 1.6f);
+		line({{3.6f, 1.9f}, {4.3f, 5.1f}, {7.5f, 4.6f}});
+		break;
+	case Icon::Fit:
+		line({{2.5f, 6.f}, {2.5f, 2.5f}, {6.f, 2.5f}});
+		line({{10.f, 2.5f}, {13.5f, 2.5f}, {13.5f, 6.f}});
+		line({{13.5f, 10.f}, {13.5f, 13.5f}, {10.f, 13.5f}});
+		line({{6.f, 13.5f}, {2.5f, 13.5f}, {2.5f, 10.f}});
+		break;
+	case Icon::Learn:
+		line({{1.5f, 6.f}, {8.f, 3.f}, {14.5f, 6.f}, {8.f, 9.f}, {1.5f, 6.f}});
+		line({{4.f, 7.4f}, {4.f, 10.9f}, {6.5f, 12.2f}, {9.5f, 12.2f}, {12.f, 10.9f}, {12.f, 7.4f}});
+		break;
+	case Icon::Search:
+		list->AddCircle(p(7.f, 7.f), 4.3f, color, 0, 1.6f);
+		line({{10.2f, 10.2f}, {13.5f, 13.5f}});
+		break;
+	}
+}
+
+void drawChevrons(ImDrawList* list, ImVec2 center, float turn, ImU32 color) {
+	float angle = turn * std::numbers::pi_v<float>;
+	float c = std::cos(angle), s = std::sin(angle);
+	for (float x : {-4.2f, 0.6f}) {
+		std::array<ImVec2, 3> points;
+		size_t i = 0;
+		for (ImVec2 q : {ImVec2{x, -4.f}, ImVec2{x + 4.f, 0.f}, ImVec2{x, 4.f}}) {
+			points[i++] = {center.x + q.x * c - q.y * s, center.y + q.x * s + q.y * c};
+		}
+		list->AddPolyline(points.data(), 3, color, 0, 1.7f);
+	}
+}
+
+bool button(const char* label, ImVec2 size, Style style, Icon icon) {
+	// The hover colour fades with what the last frame saw; the label with an icon is drawn here, as
+	// ImGui centres text only
+	ImGuiID id = ImGui::GetID(label) ^ 0x5bd1e995u;
+	auto known = eased.find(id);
+	float hover = known != eased.end() ? known->second : 0.f;
+	Palette colors = palette(style);
+	ImU32 color = mix(colors.base, colors.hover, hover);
+	ImGui::PushStyleColor(ImGuiCol_Button, color);
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color);
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, mix(colors.hover, TEXT, 0.15f));
+	bool clicked;
+	if (icon == Icon::None) {
+		clicked = ImGui::Button(label, size);
+	} else {
+		constexpr float ICON = 16.f, GAP = 7.f;
+		ImVec2 text = ImGui::CalcTextSize(label, nullptr, true);
+		if (size.x == 0.f) {
+			size.x = ICON + GAP + text.x + 2 * ImGui::GetStyle().FramePadding.x;
+		}
+		std::string hidden = std::string("##") + label;
+		clicked = ImGui::Button(hidden.c_str(), size);
+		ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+		float x = std::floor((a.x + b.x - ICON - GAP - text.x) / 2), middle = (a.y + b.y) / 2;
+		ImU32 ink = ImGui::GetColorU32(ImGuiCol_Text);
+		drawIcon(ImGui::GetWindowDrawList(), icon, {x, std::floor(middle - ICON / 2)}, ink);
+		ImGui::GetWindowDrawList()->AddText({x + ICON + GAP, std::floor(middle - text.y / 2)}, ink, label);
+	}
+	ImGui::PopStyleColor(3);
+	if (known == eased.end()) {
+		eased[id] = 0.f;
+	}
+	ease(id, ImGui::IsItemHovered() ? 1.f : 0.f);
+	return clicked;
+}
+
+FadeIn::FadeIn(const char* popup) {
+	ImGuiID id = ImGui::GetID(popup) ^ 0x1b873593u;
+	if (!ImGui::IsPopupOpen(popup)) {
+		eased[id] = 0.f;
+	}
+	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, std::max(0.02f, ease(id, 1.f)));
+}
+
+FadeIn::~FadeIn() {
+	ImGui::PopStyleVar();
+}
+
+} // namespace gui::theme

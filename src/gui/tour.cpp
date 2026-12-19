@@ -1,4 +1,5 @@
 #include "gui/tour.hpp"
+#include "gui/theme.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -193,8 +194,8 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 	}
 	ImGui::SetNextWindowPos(pos, ImGuiCond_Always, pivot);
 	ImGui::SetNextWindowSize({CALLOUT_WIDTH, 0.f});
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{0.14f, 0.16f, 0.22f, 0.98f});
-	ImGui::PushStyleColor(ImGuiCol_Border, ImVec4{0.47f, 0.64f, 1.f, 1.f});
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, theme::RAISED);
+	ImGui::PushStyleColor(ImGuiCol_Border, theme::ACCENT);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {16.f, 12.f});
@@ -205,7 +206,7 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 	ImGui::Begin("##tour", nullptr, flags);
 	ImGui::TextDisabled("TOUR  %d / %d", step_ + 1, STEP_COUNT);
 	ImGui::SetWindowFontScale(1.15f);
-	ImGui::TextColored(ImVec4{0.62f, 0.75f, 1.f, 1.f}, "%s", step.title);
+	ImGui::TextColored(theme::vec(theme::ACCENT), "%s", step.title);
 	ImGui::SetWindowFontScale(1.f);
 	ImGui::TextWrapped("%s", step.text);
 	if (step.wait != Wait::None) {
@@ -214,7 +215,7 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 	ImGui::Spacing();
 
 	bool first = step_ == 0, last = step_ == STEP_COUNT - 1;
-	if (!first && ImGui::Button("Back")) {
+	if (!first && theme::button("Back")) {
 		back();
 	}
 	if (!first) {
@@ -224,8 +225,7 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 	                        : last                    ? "Done"
 	                        : step.wait != Wait::None ? "Skip this step"
 	                                                  : "Next";
-	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.27f, 0.36f, 0.58f, 1.f});
-	if (ImGui::Button(nextLabel)) {
+	if (theme::button(nextLabel, {0.f, 0.f}, theme::Style::Primary)) {
 		if (last) {
 			active_ = false;
 			result = Result::Finished;
@@ -233,22 +233,19 @@ Tour::Result Tour::draw(const std::map<std::string, Box>& anchors) {
 			next();
 		}
 	}
-	ImGui::PopStyleColor();
 	if (last) {
 		ImGui::SameLine();
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.20f, 0.45f, 0.28f, 1.f});
-		if (ImGui::Button("Open the course")) {
+		if (theme::button("Open the course", {0.f, 0.f}, theme::Style::Go)) {
 			active_ = false;
 			result = Result::OpenCourse;
 		}
-		ImGui::PopStyleColor();
 	} else {
 		ImGui::SameLine();
 		const char* skip = first ? "No, thanks" : "End the tour";
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
 		                     std::max(0.f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(skip).x -
 		                                       2 * ImGui::GetStyle().FramePadding.x));
-		if (ImGui::Button(skip)) {
+		if (theme::button(skip)) {
 			active_ = false;
 			result = Result::Finished;
 		}

@@ -89,6 +89,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --select LABEL          select the parts with this label (their properties show)
   --truth-table           show Tools > Truth table (of the selected parts, if any)
   --timing                show View > Timing diagram
+  --collapse              collapse both side panels
 )";
 
 } // namespace
@@ -115,6 +116,8 @@ int main(int argc, char* argv[]) {
 			options.truthTable = true;
 		} else if (arg == "--timing") {
 			options.timing = true;
+		} else if (arg == "--collapse") {
+			options.collapse = true;
 		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour" ||
 		           arg == "--select") {
 			if (i + 1 >= argc) {

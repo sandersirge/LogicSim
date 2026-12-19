@@ -10,8 +10,11 @@ import { LearningService } from './learning/learning.service';
 import { LessonPanel } from './learning/lesson-panel';
 import { TourOverlay } from './learning/tour-overlay';
 import { ChipDialog } from './panels/chip-dialog';
+import { Icon } from './panels/icon';
+import { LayoutService } from './panels/layout.service';
 import { Menu, MenuBar } from './panels/menu-bar';
 import { Properties } from './panels/properties';
+import { Splitter } from './panels/splitter';
 import { Toolbox } from './panels/toolbox';
 import { TimingPanel } from './panels/timing-panel';
 import { TruthTableDialog } from './panels/truth-table-dialog';
@@ -22,7 +25,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [ChipDialog, CircuitCanvas, LearnDialog, LessonPanel, MenuBar, Properties, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
+  imports: [ChipDialog, CircuitCanvas, Icon, LearnDialog, LessonPanel, MenuBar, Properties, Splitter, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +34,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 export class App implements OnInit {
   protected readonly service = inject(EditorService);
   protected readonly learning = inject(LearningService);
+  protected readonly layout = inject(LayoutService);
   /** The lesson being done, for the status bar */
   protected readonly lessonStatus = computed(() => {
     this.learning.changes();
@@ -42,6 +46,7 @@ export class App implements OnInit {
   /** On narrow screens the side panels open over the canvas */
   protected readonly panel = signal<'toolbox' | 'properties' | null>(null);
   private readonly canvas = viewChild.required(CircuitCanvas);
+  private readonly toolbox = viewChild.required(Toolbox);
   private readonly fileInput = viewChild.required<{ nativeElement: HTMLInputElement }>('file');
   private readonly chipsInput = viewChild.required<{ nativeElement: HTMLInputElement }>('chips');
 
@@ -131,6 +136,8 @@ export class App implements OnInit {
             label: this.service.timingOpen() ? 'Hide timing diagram' : 'Timing diagram',
             action: () => this.service.timingOpen.update((open) => !open),
           },
+          { label: this.layout.open().left ? 'Hide toolbox' : 'Toolbox', shortcut: 'T', action: () => this.layout.toggle('left') },
+          { label: this.layout.open().right ? 'Hide properties' : 'Properties', shortcut: 'P', action: () => this.layout.toggle('right') },
         ],
       },
       {
@@ -164,6 +171,20 @@ export class App implements OnInit {
     // A part picked from the toolbox drawer (narrow screens): the drawer makes way for placing it
     effect(() => {
       if (this.state().placing && untracked(this.panel) === 'toolbox') this.panel.set(null);
+    });
+    // The tour points at parts in both panels, and a lesson is read in the right one
+    const touring = computed(() => (this.learning.changes(), this.learning.tour.active));
+    const lesson = computed(() => (this.learning.changes(), this.learning.session()?.lesson.id));
+    effect(() => {
+      if (!touring()) return;
+      untracked(() => {
+        this.layout.setOpen('left', true);
+        this.layout.setOpen('right', true);
+        this.toolbox().search.set('');
+      });
+    });
+    effect(() => {
+      if (lesson()) untracked(() => this.layout.setOpen('right', true));
     });
   }
 
@@ -233,6 +254,8 @@ export class App implements OnInit {
     // Typing into a field is not a shortcut
     const target = e.target;
     if (target instanceof HTMLElement && (target.closest('input, textarea, select') || target.isContentEditable)) return;
+    // Nor is a key pressed in a dialog: the circuit is behind it
+    if (document.querySelector('dialog[open]')) return;
     const act = (command: Parameters<EditorService['act']>[0]) => {
       this.service.act(command);
       e.preventDefault();
@@ -276,6 +299,18 @@ export class App implements OnInit {
       case '.': return act((x) => x.stepTick());
       case 'f':
         this.fit();
+        return;
+      case 't':
+        this.layout.toggle('left');
+        return;
+      case 'p':
+        this.layout.toggle('right');
+        return;
+      case 's':
+        e.preventDefault();
+        if (this.layout.narrow()) this.panel.set('toolbox');
+        else this.layout.setOpen('left', true);
+        this.toolbox().focusSearch();
         return;
       case '+':
       case '=':

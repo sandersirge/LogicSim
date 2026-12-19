@@ -1,4 +1,5 @@
 #include "gui/lesson_panel.hpp"
+#include "gui/theme.hpp"
 
 #include <imgui.h>
 
@@ -11,10 +12,10 @@ namespace gui {
 
 namespace {
 
-constexpr ImVec4 MUTED{0.60f, 0.64f, 0.73f, 1.f};
-constexpr ImVec4 ACCENT{0.47f, 0.64f, 1.f, 1.f};
-constexpr ImVec4 GOOD{0.35f, 0.85f, 0.50f, 1.f};
-constexpr ImVec4 WARNING{0.96f, 0.72f, 0.38f, 1.f};
+const ImVec4 MUTED = theme::vec(theme::MUTED);
+const ImVec4 ACCENT = theme::vec(theme::ACCENT);
+const ImVec4 GOOD = theme::vec(theme::GOOD);
+const ImVec4 WARNING = theme::vec(theme::WARNING);
 
 std::string trim(std::string s) {
 	auto space = [](unsigned char ch) { return std::isspace(ch) != 0; };
@@ -108,18 +109,6 @@ void card(const std::string& text, ImVec4 tint) {
 	ImGui::PopStyleVar(2);
 	ImGui::PopStyleColor();
 }
-
-bool coloredButton(const char* label, ImVec4 color, ImVec2 size = {0.f, 0.f}) {
-	ImGui::PushStyleColor(ImGuiCol_Button, color);
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
-	                      ImVec4{color.x * 1.2f, color.y * 1.2f, color.z * 1.2f, 1.f});
-	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{color.x * 1.4f, color.y * 1.4f, color.z * 1.4f, 1.f});
-	bool clicked = ImGui::Button(label, size);
-	ImGui::PopStyleColor(3);
-	return clicked;
-}
-
-constexpr ImVec4 GREEN_BUTTON{0.20f, 0.45f, 0.28f, 1.f};
 
 } // namespace
 
@@ -250,17 +239,17 @@ LessonPanel::Action LessonPanel::drawFinished(Learn& learn) {
 	const logic::Lesson* next = learn.progress().next(learn.course());
 	if (next != nullptr) {
 		std::string label = "Next lesson: " + next->title;
-		if (coloredButton(label.c_str(), GREEN_BUTTON, {-1.f, 0.f})) {
+		if (theme::button(label.c_str(), {-1.f, 0.f}, theme::Style::Go)) {
 			nextLesson_ = next->id;
 			action = Action::NextLesson;
 		}
 	} else {
 		centered("You have finished every lesson there is so far.", GOOD);
 	}
-	if (ImGui::Button("Back to the course", {-1.f, 0.f})) {
+	if (theme::button("Back to the course", {-1.f, 0.f})) {
 		action = Action::OpenCourse;
 	}
-	if (ImGui::Button("Look at the steps again", {-1.f, 0.f})) {
+	if (theme::button("Look at the steps again", {-1.f, 0.f})) {
 		finished_ = false;
 		step_ = 0;
 	}
@@ -286,10 +275,8 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 	ImGui::SetWindowFontScale(1.f);
 	int doneCount = static_cast<int>(std::ranges::count(done_, true));
 	std::string overlay = std::format("{} of {} steps done", doneCount, count);
-	ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4{0.22f, 0.69f, 0.36f, 1.f});
 	ImGui::ProgressBar(static_cast<float>(doneCount) / static_cast<float>(count), {-1.f, 0.f},
 	                   overlay.c_str());
-	ImGui::PopStyleColor();
 	ImGui::Separator();
 
 	if (finished_) {
@@ -324,14 +311,14 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 	// Back, Check, Next
 	float width = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
 	ImGui::BeginDisabled(step_ == 0);
-	if (ImGui::Button("Back", {width, 0.f})) {
+	if (theme::button("Back", {width, 0.f})) {
 		step_--;
 		message_.clear();
 	}
 	ImGui::EndDisabled();
 	ImGui::SameLine();
 	if (hasCheck() && !done) {
-		if (coloredButton("Check", ImVec4{0.27f, 0.36f, 0.58f, 1.f}, {width, 0.f})) {
+		if (theme::button("Check", {width, 0.f}, theme::Style::Primary)) {
 			runCheck(document, learn);
 		}
 		ImGui::SetItemTooltip("Test the circuit against this step");
@@ -342,8 +329,8 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 	bool last = step_ == count - 1;
 	bool canGoOn = done || !hasCheck();
 	ImGui::BeginDisabled(!canGoOn);
-	if (coloredButton(last ? "Finish" : "Next", canGoOn ? GREEN_BUTTON : ImVec4{0.20f, 0.23f, 0.30f, 1.f},
-	                  {width, 0.f})) {
+	if (theme::button(last ? "Finish" : "Next", {width, 0.f},
+	                  canGoOn ? theme::Style::Go : theme::Style::Plain)) {
 		if (!hasCheck() && !done) {
 			passed(learn); // a step that is only read is done once read
 		}
@@ -370,13 +357,13 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 		}
 		if (shown < total) {
 			std::string label = std::format("Show a hint ({} of {})", shown + 1, total);
-			if (ImGui::Button(label.c_str(), {-1.f, 0.f})) {
+			if (theme::button(label.c_str(), {-1.f, 0.f})) {
 				hintsShown_[static_cast<size_t>(step_)]++;
 				learn.progress().hintShown(lesson_);
 				learn.saveProgress();
 			}
 		} else if (solution() != nullptr) {
-			if (ImGui::Button("Show me", {-1.f, 0.f})) {
+			if (theme::button("Show me", {-1.f, 0.f})) {
 				learn.progress().hintShown(lesson_);
 				learn.saveProgress();
 				action = Action::ShowSolution;

@@ -1,4 +1,5 @@
 #include "gui/timing_panel.hpp"
+#include "gui/theme.hpp"
 
 #include "core/timing.hpp"
 
@@ -46,6 +47,7 @@ void TimingPanel::draw(Editor& editor, ImVec2 pos, ImVec2 size, ImGuiWindowFlags
 	ImGui::SetNextWindowPos(pos);
 	ImGui::SetNextWindowSize(size);
 	ImGui::Begin("Timing diagram", nullptr, flags);
+	ImGui::GetWindowDrawList()->AddLine(pos, {pos.x + size.x, pos.y}, theme::LINE);
 	toolbar(editor);
 	if (!editor.editPath().empty()) {
 		ImGui::TextDisabled(
@@ -78,27 +80,28 @@ void TimingPanel::draw(Editor& editor, ImVec2 pos, ImVec2 size, ImGuiWindowFlags
 }
 
 void TimingPanel::toolbar(Editor& editor) {
+	ImGui::AlignTextToFramePadding();
 	ImGui::TextUnformatted("Timing diagram");
 	ImGui::SameLine(0.f, 16.f);
 	ImGui::Checkbox("Follow", &follow_);
 	ImGui::SetItemTooltip("Keep the newest ticks in view while the simulation runs");
 	ImGui::SameLine();
-	if (ImGui::Button("Zoom in")) {
+	if (theme::button("Zoom in")) {
 		ticksPerPixel_ = std::max(MIN_TICKS_PER_PIXEL, ticksPerPixel_ / 1.5);
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Zoom out")) {
+	if (theme::button("Zoom out")) {
 		ticksPerPixel_ = std::min(MAX_TICKS_PER_PIXEL, ticksPerPixel_ * 1.5);
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Clear")) {
+	if (theme::button("Clear")) {
 		editor.clearHistories();
 		markA_.reset();
 		markB_.reset();
 	}
 	ImGui::SetItemTooltip("Forget what was recorded so far (Reset does too)");
 	ImGui::SameLine();
-	if (ImGui::Button("Copy as CSV")) {
+	if (theme::button("Copy as CSV")) {
 		std::vector<logic::TimingTrack> tracks;
 		for (size_t i = 0; i < editor.timingSignals().size(); i++) {
 			tracks.push_back({editor.signalName(i), editor.signalWidth(i), editor.signalHistory(i)});

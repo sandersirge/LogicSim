@@ -111,6 +111,9 @@ Every option, CLion, formatting, the icon, CI and releases: [docs/building.md](d
 | Right click or Esc | cancel wiring or placing (Esc during a drag puts the parts back); right click on a wire or pin: show it in the timing diagram |
 | R, Del, Ctrl+C / X / V / D, Ctrl+Z / Y | rotate, delete, copy / cut / paste / duplicate, undo / redo |
 | Space, `.` | run or pause, step one tick |
+| S | search the toolbox (Enter places the first part found) |
+| T, P, or the « » tabs | collapse or show the toolbox, the properties |
+| Drag the edge of a side panel | resize it (far in: collapse it); double-click: the usual width |
 | F | fit the circuit in view |
 | Exit (toolbar), Ctrl+Q | quit (asks first when there are unsaved changes) |
 

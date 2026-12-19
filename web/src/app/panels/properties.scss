@@ -120,7 +120,7 @@ hr {
 }
 
 .error {
-  color: #f06464;
+  color: var(--danger);
 }
 
 ul.error {
@@ -129,16 +129,12 @@ ul.error {
 }
 
 .warning {
-  color: #f6963c;
+  color: var(--warning);
   line-height: 1.45;
 }
 
 .ok {
-  color: #5ad980;
-}
-
-button.primary:not(:disabled) {
-  background: var(--accent-dim);
+  color: var(--good);
 }
 
 .tabs {

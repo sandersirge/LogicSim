@@ -44,6 +44,10 @@ public:
 
 	// --- Editing
 	void startPlacing(logic::Kind kind);
+	// The kind of part being placed, if any
+	std::optional<logic::Kind> placingKind() const {
+		return mode_ == Mode::Placing ? std::optional(placeKind_) : std::nullopt;
+	}
 	bool placing() const { return mode_ == Mode::Placing; }
 	void cancel(); // stop placing / wiring, clear the selection
 	void undo();

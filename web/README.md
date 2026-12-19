@@ -32,7 +32,10 @@ serves assets only from inside `web/`); the copies are not committed.
 - `src/app/learning/`: the learning mode: the lesson being done and the tour (framework-free,
   tested in Node), the service that keeps the progress, the Learn window, the lesson panel and the
   tour's callout.
-- `src/app/panels/`: the menu bar, the toolbox, the properties panel and the New chip dialog.
+- `src/app/panels/`: the menu bar, the toolbox, the properties panel, the side panels' edges
+  (`splitter.ts`) and layout (`layout.ts`), the icons and the New chip dialog.
+- `src/styles.scss`: the theme. Its colours are also in the desktop app's `inc/gui/theme.hpp`:
+  change both (a test compares them).
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written
 by the desktop engine (`LOGICSIM_WRITE_TRACES=1 build/bin/trace_test`), and the web engine's tests

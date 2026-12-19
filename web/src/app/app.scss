@@ -43,10 +43,16 @@ header {
   padding: 6px 12px 8px;
   flex-wrap: wrap;
 
-  button.primary {
-    min-width: 72px;
+  button:not(.narrow) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
-  button.active {
+  button.primary {
+    min-width: 88px;
+    justify-content: center;
+  }
+  button.narrow.active {
     background: var(--accent-dim);
   }
 }
@@ -71,7 +77,7 @@ header {
 }
 
 .warning {
-  color: #f6b860;
+  color: var(--warning);
 }
 
 .muted {
@@ -89,50 +95,60 @@ header {
 
 main {
   display: grid;
-  grid-template-columns: 200px 1fr 290px;
+  grid-template-columns: var(--left-shown) minmax(0, 1fr) var(--right-shown);
   min-height: 0;
   position: relative;
-  transition: grid-template-columns 220ms ease;
+  overflow: hidden;
+  transition: grid-template-columns var(--slow) var(--ease);
 
-  &.lesson {
-    grid-template-columns: 200px 1fr 360px;
-  }
-}
-
-.right {
-  display: flex;
-  flex-direction: column;
-  overflow-x: hidden;
-  overflow-y: auto;
-
-  app-properties {
-    flex: none;
-    overflow: visible;
-  }
-}
-
-.learn {
-  background: #2f6b40;
-  &:hover {
-    background: #3a8a50;
+  /* The edge follows the pointer while it is dragged */
+  &.resizing {
+    transition: none;
+    cursor: col-resize;
+    user-select: none;
   }
 }
 
 .lesson-status {
-  color: #59d980;
+  color: var(--good);
 }
 
+/* A panel keeps its width while it slides out of sight, so its contents do not reflow */
 .side {
   background: var(--panel);
   min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+
+  /* Hidden once it has slid out, shown at once when it opens (so that it can take the focus) */
+  &.collapsed {
+    visibility: hidden;
+    transition: visibility 0s var(--slow);
+  }
 }
 
 .left {
-  border-right: 1px solid var(--line);
+  justify-content: flex-end;
+
+  app-toolbox {
+    flex: none;
+    width: var(--left);
+    box-sizing: border-box;
+    border-right: 1px solid var(--line);
+  }
 }
 
-.right {
+.right .inside {
+  flex: none;
+  width: var(--right);
+  box-sizing: border-box;
   border-left: 1px solid var(--line);
+  overflow: hidden auto;
+
+  app-properties {
+    overflow: visible;
+  }
 }
 
 .stage {
@@ -143,6 +159,7 @@ main {
   app-circuit-canvas {
     position: absolute;
     inset: 0;
+    transition: bottom var(--slow) var(--ease);
   }
 
   app-timing-panel {
@@ -151,6 +168,7 @@ main {
     right: 0;
     bottom: 0;
     height: var(--timing-height);
+    animation: rise var(--slow) var(--ease);
   }
 
   &.timing {
@@ -176,8 +194,8 @@ main {
   display: flex;
   gap: 12px;
   align-items: center;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
-  animation: slide-in 220ms ease-out;
+  box-shadow: var(--shadow);
+  animation: slide-in var(--slow) var(--ease);
 }
 
 .breadcrumbs {
@@ -193,9 +211,9 @@ main {
   max-width: calc(100% - 20px);
   padding: 5px 10px;
   border-radius: 8px;
-  background: rgb(27 29 37 / 92%);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
   border: 1px solid var(--line);
-  animation: fade-in 200ms ease-out;
+  animation: fade-in var(--slow) var(--ease);
 
   button {
     padding: 2px 8px;
@@ -218,18 +236,24 @@ main {
   transform: translateX(-50%);
   padding: 6px 12px;
   border-radius: 14px;
-  background: rgb(27 29 37 / 85%);
+  background: color-mix(in srgb, var(--raised) 90%, transparent);
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
   pointer-events: none;
-  animation: fade-in 200ms ease-out;
+  animation: fade-in var(--slow) var(--ease);
 }
 
 @keyframes slide-in {
   from {
     opacity: 0;
     transform: translate(-50%, -8px);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
   }
 }
 
@@ -249,8 +273,22 @@ main {
   white-space: nowrap;
   overflow: hidden;
 
+  .running::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background-color var(--slow) ease, box-shadow var(--slow) ease;
+  }
+  .running.on::before {
+    background: var(--good);
+    box-shadow: 0 0 8px var(--good);
+  }
   .error {
-    color: #f06464;
+    color: var(--danger);
   }
   .hover {
     color: var(--text);
@@ -281,10 +319,6 @@ main {
   }
   main {
     grid-template-columns: 1fr;
-
-    &.lesson {
-      grid-template-columns: 1fr;
-    }
   }
   .stage {
     grid-column: 1;
@@ -296,8 +330,13 @@ main {
     z-index: 10;
     width: min(340px, 88vw);
     box-shadow: 0 0 30px rgb(0 0 0 / 50%);
-    transition: transform 220ms ease, visibility 220ms;
+    transition: transform var(--slow) var(--ease), visibility var(--slow);
     visibility: hidden;
+
+    app-toolbox,
+    .inside {
+      width: 100%;
+    }
   }
   .left {
     justify-self: start;
@@ -311,17 +350,5 @@ main {
   main.properties-open .right {
     transform: none;
     visibility: visible;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .message,
-  .breadcrumbs,
-  .placing {
-    animation: none;
-  }
-  .side,
-  main {
-    transition: none;
   }
 }

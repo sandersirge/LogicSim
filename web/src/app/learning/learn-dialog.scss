@@ -2,21 +2,11 @@ dialog {
   width: min(860px, 94vw);
   max-height: min(720px, 92vh);
   padding: 18px 20px 14px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 24px 70px rgb(0 0 0 / 60%);
   flex-direction: column;
   gap: 10px;
 }
 dialog[open] {
   display: flex;
-  animation: appear 200ms ease-out;
-}
-dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-  animation: fade 200ms ease-out;
 }
 
 header {
@@ -40,10 +30,10 @@ p {
   line-height: 1.4;
 }
 .warning {
-  color: #f6b860;
+  color: var(--warning);
 }
 .good {
-  color: #59d980;
+  color: var(--good);
 }
 .overall {
   display: flex;
@@ -66,7 +56,7 @@ p {
   > span {
     position: absolute;
     inset: 0 auto 0 0;
-    background: linear-gradient(90deg, #2d8f4a, #38b05c);
+    background: linear-gradient(90deg, var(--go-hover), var(--progress));
     transition: width 500ms ease-out;
   }
   em {
@@ -80,13 +70,6 @@ p {
   &.small {
     width: 110px;
     flex: none;
-  }
-}
-
-button.go {
-  background: #2f6b40;
-  &:hover:not(:disabled) {
-    background: #3a8a50;
   }
 }
 
@@ -166,10 +149,10 @@ button.go {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    border: 1.5px solid #586074;
+    border: 1.5px solid var(--button-hover);
     &.on {
-      background: #78a5ff;
-      border-color: #78a5ff;
+      background: var(--accent);
+      border-color: var(--accent);
     }
   }
 }
@@ -198,17 +181,6 @@ footer {
   }
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes open {
   from {
     opacity: 0;
@@ -216,8 +188,6 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog[open],
-  dialog::backdrop,
   .topic-body {
     animation: none;
   }

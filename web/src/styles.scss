@@ -1,16 +1,40 @@
-/* The app's colours, the same dark theme as the desktop app */
+/* The look of the window, the same in the desktop app: gui/theme.hpp has these colours under the
+   same names (engine-tests/theme.spec.ts checks that they agree) */
 :root {
   --bg: #16181e;
-  --panel: #1b1d25;
-  --field: #14161c;
-  --line: #2b2f3a;
+  --panel: #1b1e27;
+  --raised: #242936;
+  --field: #12141a;
+  --line: #2d3241;
   --text: #e6e8f0;
   --muted: #99a0b4;
-  --button: #333a4d;
-  --button-hover: #4d6bb3;
-  --accent: #78a3ff;
-  --accent-dim: #45608f;
+  --button: #2a2f3d;
+  --button-hover: #3a435c;
+  --accent: #78a5ff;
+  --accent-dim: #3b5594;
+  --accent-hover: #4a69b4;
+  --go: #2f6b40;
+  --go-hover: #3a8a50;
+  --good: #59d980;
+  --progress: #38b05c;
+  --warning: #f6b860;
+  --danger: #f06464;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --shadow: 0 10px 34px rgb(0 0 0 / 45%);
+  --radius: 8px;
+  --fast: 130ms;
+  --slow: 240ms;
+  --ease: cubic-bezier(0.25, 0.8, 0.3, 1);
   color-scheme: dark;
+}
+
+/* Everything that moves uses these two durations */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0.01ms;
+    --slow: 0.01ms;
+  }
 }
 
 html,
@@ -23,15 +47,21 @@ body {
   color: var(--text);
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--button-hover) transparent;
+}
+
 button {
   font: inherit;
   color: var(--text);
   background: var(--button);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 6px 12px;
   cursor: pointer;
-  transition: background-color 120ms ease, transform 80ms ease;
+  transition: background-color var(--fast) ease, color var(--fast) ease, box-shadow var(--fast) ease, width var(--fast) ease,
+    transform 80ms ease;
 
   &:hover:not(:disabled) {
     background: var(--button-hover);
@@ -43,10 +73,61 @@ button {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  &.primary:not(:disabled) {
+    background: var(--accent-dim);
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+  &.go:not(:disabled) {
+    background: var(--go);
+    &:hover {
+      background: var(--go-hover);
+    }
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
+input,
+textarea {
+  transition: border-color var(--fast) ease, box-shadow var(--fast) ease;
+
+  &:not([type='range'], [type='checkbox'], [type='radio'], [type='color']):focus {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+}
+
+/* Dialogs fade and grow in, and back out when closed */
+dialog {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 60%);
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease), overlay var(--slow) allow-discrete,
+    display var(--slow) allow-discrete;
+
+  &[open] {
+    opacity: 1;
+    transform: none;
+    @starting-style {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+  &::backdrop {
+    background: rgb(0 0 0 / 0%);
+    transition: background-color var(--slow) ease, overlay var(--slow) allow-discrete, display var(--slow) allow-discrete;
+  }
+  &[open]::backdrop {
+    background: rgb(0 0 0 / 50%);
+    @starting-style {
+      background: rgb(0 0 0 / 0%);
+    }
   }
 }

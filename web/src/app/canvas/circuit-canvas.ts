@@ -38,8 +38,8 @@ const DRAG_PIXELS = 4;
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
     canvas.panning { cursor: grabbing; }
     canvas.placing, canvas.wiring { cursor: crosshair; }
-    .context-menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
-      padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+    .context-menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 4px; box-shadow: var(--shadow); }
     .context-menu button { display: block; width: 100%; text-align: left; white-space: nowrap; background: none; border: none; padding: 6px 12px; }
     .context-menu button:hover:not(:disabled) { background: var(--button-hover); }
   `,
@@ -56,6 +56,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   private ctx: CanvasRenderingContext2D | null = null;
   private width = 0;
   private height = 0;
+  private canvasLeft = 0; // where it starts in the window
   private frame = 0;
   private pointerOver = false; // the mouse is over the canvas (its hover text is kept up to date)
   private hoverShown = '';
@@ -196,21 +197,23 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     const canvas = this.canvasRef().nativeElement;
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    // A panel opened or closed beside the canvas: fit again if the view was fitted, else keep
-    // what was in the middle in the middle
+    // A panel opened or closed beside the canvas: fit again if the view was fitted, else the
+    // circuit stays where it is on the screen
     const fitted = this.stillFitted();
-    if (this.width > 0 && !fitted) {
-      for (const camera of [this.target, this.camera]) {
-        camera.offset.x += (rect.width - this.width) / 2;
-        camera.offset.y += (rect.height - this.height) / 2;
+    if (this.width > 0) {
+      for (const camera of fitted ? [this.camera] : [this.target, this.camera]) {
+        camera.offset.x += this.canvasLeft - rect.left;
       }
     }
+    this.canvasLeft = rect.left;
     this.width = rect.width;
     this.height = rect.height;
     if (fitted) this.fit();
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Resizing cleared it after this frame was drawn: without this it blinks while a panel slides
+    if (this.ctx && this.width > 0 && this.shownView >= 0) this.draw(performance.now(), 0);
   }
 
   /** Another circuit is shown: fit it (a chip opened), or go back to the view above (left) */

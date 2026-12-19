@@ -34,11 +34,7 @@ const DEFAULT_COLOR = '#334569';
   `,
   styles: `
     dialog {
-      width: min(440px, 92vw); padding: 18px 20px; color: var(--text); background: var(--panel);
-      border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
-    }
-    dialog[open] { animation: appear 180ms ease-out; }
-    dialog::backdrop { background: rgb(0 0 0 / 45%); animation: fade 180ms ease-out; }
+      width: min(440px, 92vw); padding: 18px 20px; }
     h2 { margin: 0 0 8px; font-size: 17px; }
     .hint { color: var(--muted); line-height: 1.45; margin: 0 0 12px; }
     label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); }
@@ -50,12 +46,9 @@ const DEFAULT_COLOR = '#334569';
     }
     input[type='color'] { width: 56px; height: 30px; padding: 2px; }
     textarea { resize: vertical; }
-    .error { color: #f06464; margin: 8px 0 0; }
+    .error { color: var(--danger); margin: 8px 0 0; }
     .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
-    .primary { background: var(--accent-dim); min-width: 90px; }
-    @keyframes appear { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
-    @keyframes fade { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { dialog[open], dialog::backdrop { animation: none; } }
+    .primary { min-width: 90px; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

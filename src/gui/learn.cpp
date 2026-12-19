@@ -1,4 +1,5 @@
 #include "gui/learn.hpp"
+#include "gui/theme.hpp"
 
 #include <imgui-SFML.h>
 
@@ -11,17 +12,15 @@ namespace gui {
 
 namespace {
 
-constexpr ImU32 DONE_GREEN = IM_COL32(56, 176, 92, 255);
-constexpr ImU32 RING = IM_COL32(88, 96, 116, 255);
-constexpr ImVec4 MUTED{0.60f, 0.64f, 0.73f, 1.f};
-constexpr ImVec4 WARNING{0.96f, 0.72f, 0.38f, 1.f};
+constexpr ImU32 DONE_GREEN = theme::PROGRESS;
+constexpr ImU32 RING = theme::BUTTON_HOVER;
+const ImVec4 MUTED = theme::vec(theme::MUTED);
+const ImVec4 WARNING = theme::vec(theme::WARNING);
 
 // A thin progress bar with its percentage, `width` wide
 void progressBar(double fraction, float width, float height = 0.f) {
 	std::string text = std::format("{}%", static_cast<int>(std::lround(fraction * 100.0)));
-	ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4{0.22f, 0.69f, 0.36f, 1.f});
 	ImGui::ProgressBar(static_cast<float>(fraction), {width, height}, text.c_str());
-	ImGui::PopStyleColor();
 }
 
 // Moves the cursor so that `width` fits flush against the right edge of the content region
@@ -66,7 +65,7 @@ void difficultyDots(int difficulty) {
 	for (int i = 0; i < 3; i++) {
 		ImVec2 c{at.x + 5.f + static_cast<float>(i) * 11.f, at.y + h / 2};
 		if (i < difficulty) {
-			list->AddCircleFilled(c, 3.6f, IM_COL32(120, 165, 255, 255));
+			list->AddCircleFilled(c, 3.6f, theme::ACCENT);
 		} else {
 			list->AddCircle(c, 3.6f, RING, 0, 1.5f);
 		}
@@ -121,7 +120,7 @@ std::string Learn::lessonRow(const logic::Lesson& lesson) {
 	progressBar(fraction, 110.f, ImGui::GetFrameHeight());
 	ImGui::SameLine();
 	const char* label = done ? "Review" : state.steps > 0 ? "Continue" : "Start";
-	if (ImGui::Button(label, {96.f, 0.f})) {
+	if (theme::button(label, {96.f, 0.f}, done ? theme::Style::Plain : theme::Style::Go)) {
 		chosen = lesson.id;
 	}
 	ImGui::SetItemTooltip(
@@ -198,6 +197,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 	ImGui::SetNextWindowSize({std::min(860.f, viewport.x - 60.f), std::min(680.f, viewport.y - 60.f)},
 	                         ImGuiCond_Appearing);
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("Learn");
 	if (!ImGui::BeginPopupModal("Learn", nullptr, ImGuiWindowFlags_NoSavedSettings)) {
 		return {};
 	}
@@ -220,18 +220,14 @@ std::string Learn::draw(const sf::Texture* logo) {
 	progressBar(progress_.fraction(course_), std::max(200.f, ImGui::GetContentRegionAvail().x - 250.f));
 	ImGui::SameLine();
 	if (const logic::Lesson* next = progress_.next(course_)) {
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.20f, 0.45f, 0.28f, 1.f});
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.24f, 0.58f, 0.34f, 1.f});
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{0.28f, 0.68f, 0.40f, 1.f});
 		std::string label =
 		    progress_.of(next->id).steps > 0 || finished > 0 ? "Continue" : "Start the course";
-		if (ImGui::Button(label.c_str(), {-1.f, 0.f})) {
+		if (theme::button(label.c_str(), {-1.f, 0.f}, theme::Style::Go)) {
 			chosen = next->id;
 		}
-		ImGui::PopStyleColor(3);
 		ImGui::SetItemTooltip("Next: %s", next->title.c_str());
 	} else if (total > 0) {
-		ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "Course finished!");
+		ImGui::TextColored(theme::vec(theme::GOOD), "Course finished!");
 	}
 	ImGui::EndGroup();
 
@@ -255,7 +251,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 	// Footer: reset progress (after asking), close
 	if (!confirmReset_) {
 		ImGui::BeginDisabled(progress_.lessons.empty());
-		if (ImGui::Button("Reset progress")) {
+		if (theme::button("Reset progress")) {
 			confirmReset_ = true;
 		}
 		ImGui::EndDisabled();
@@ -263,7 +259,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 		ImGui::AlignTextToFramePadding();
 		ImGui::TextColored(WARNING, "Forget which lessons you have done?");
 		ImGui::SameLine();
-		if (ImGui::Button("Yes, reset")) {
+		if (theme::button("Yes, reset")) {
 			bool tour = progress_.tourSeen; // resetting the lessons does not bring the tour back
 			progress_ = {};
 			progress_.tourSeen = tour;
@@ -271,7 +267,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 			confirmReset_ = false;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("No")) {
+		if (theme::button("No")) {
 			confirmReset_ = false;
 		}
 	}
@@ -281,7 +277,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 	}
 	ImGui::SameLine();
 	alignRight(110.f);
-	if (ImGui::Button("Close", {110.f, 0.f}) || (ImGui::IsKeyPressed(ImGuiKey_Escape) && !confirmReset_)) {
+	if (theme::button("Close", {110.f, 0.f}) || (ImGui::IsKeyPressed(ImGuiKey_Escape) && !confirmReset_)) {
 		ImGui::CloseCurrentPopup();
 	}
 	if (!chosen.empty()) {

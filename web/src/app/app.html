@@ -11,11 +11,11 @@
     <button type="button" class="narrow" [class.active]="panel() === 'toolbox'" (click)="togglePanel('toolbox')">Parts</button>
     <button type="button" class="primary" data-tour="run" [class.active]="state().running" (click)="toggleRunning()"
             title="Run or pause the simulation (Space)">
-      {{ state().running ? 'Pause' : 'Run' }}
+      <app-icon [name]="state().running ? 'pause' : 'play'" />{{ state().running ? 'Pause' : 'Run' }}
     </button>
-    <button type="button" (click)="stepTick()" title="Advance time by one tick (.)">Step tick</button>
-    <button type="button" (click)="stepEvent()" title="Process a single signal change">Step event</button>
-    <button type="button" (click)="reset()" title="Power on again: every wire unknown, stored values 0">Reset</button>
+    <button type="button" (click)="stepTick()" title="Advance time by one tick (.)"><app-icon name="step-tick" />Step tick</button>
+    <button type="button" (click)="stepEvent()" title="Process a single signal change"><app-icon name="step-event" />Step event</button>
+    <button type="button" (click)="reset()" title="Power on again: every wire unknown, stored values 0"><app-icon name="reset" />Reset</button>
     <label class="speed" title="Simulation speed. Each gate delays its output by its delay (1 tick by default), so at low speed you can watch signals travel.">
       <input type="range" min="0" max="1000" aria-label="Speed" [value]="state().speedPosition"
              (input)="setSpeed($any($event.target).value)" />
@@ -28,17 +28,25 @@
       <span class="muted" title="The browser cannot simulate this circuit as fast as set; it runs as fast as it can">at full speed</span>
     }
     <span class="spacer"></span>
-    <button type="button" (click)="fit()" title="Fit the circuit in view (F)">Fit</button>
-    <button type="button" class="learn" data-tour="learn" title="Lessons from the ground up, with your progress (F1)"
-            (click)="learning.learnOpen.set(true)">Learn</button>
+    <button type="button" (click)="fit()" title="Fit the circuit in view (F)"><app-icon name="fit" />Fit</button>
+    <button type="button" class="go" data-tour="learn" title="Lessons from the ground up, with your progress (F1)"
+            (click)="learning.learnOpen.set(true)"><app-icon name="learn" />Learn</button>
     <button type="button" class="narrow" [class.active]="panel() === 'properties'" (click)="togglePanel('properties')">Properties</button>
   </div>
 </header>
 
-<main [class.lesson]="learning.session()" [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'">
-  <app-toolbox class="side left" />
+<main [class.resizing]="layout.dragging()" [class.toolbox-open]="panel() === 'toolbox'" [class.properties-open]="panel() === 'properties'"
+      [style.--left.px]="layout.left()" [style.--right.px]="layout.right()"
+      [style.--left-shown.px]="layout.open().left ? layout.left() : 0" [style.--right-shown.px]="layout.open().right ? layout.right() : 0">
+  <aside class="side left" aria-label="Toolbox" [class.collapsed]="!layout.open().left" [inert]="!layout.narrow() && !layout.open().left">
+    <app-toolbox />
+  </aside>
   <div class="stage" data-tour="canvas" [class.timing]="service.timingOpen()">
     <app-circuit-canvas (hover)="hover.set($event)" />
+    @if (!layout.narrow()) {
+      <app-splitter side="left" />
+      <app-splitter side="right" />
+    }
     @if (service.timingOpen()) {
       <app-timing-panel />
     }
@@ -64,16 +72,19 @@
       <div class="placing" role="status">Click on the grid to place it · Shift: place more · Esc or right click: stop</div>
     }
   </div>
-  <div class="side right" data-tour="properties">
-    @if (learning.session()) {
-      <app-lesson-panel />
-    }
-    <app-properties />
-  </div>
+  <aside class="side right" aria-label="Properties" data-tour="properties" [class.collapsed]="!layout.open().right"
+         [inert]="!layout.narrow() && !layout.open().right">
+    <div class="inside">
+      @if (learning.session()) {
+        <app-lesson-panel />
+      }
+      <app-properties />
+    </div>
+  </aside>
 </main>
 
 <footer class="status" data-tour="status">
-  <span>{{ state().running ? 'Running' : 'Paused' }}</span>
+  <span class="running" [class.on]="state().running">{{ state().running ? 'Running' : 'Paused' }}</span>
   <span>{{ state().parts }} parts, {{ state().nets }} nets</span>
   <span>{{ state().events }} events/s</span>
   @if (state().problem) {

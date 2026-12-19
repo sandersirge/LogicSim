@@ -1,4 +1,5 @@
 #include "gui/truth_table_window.hpp"
+#include "gui/theme.hpp"
 
 #include <imgui.h>
 
@@ -8,10 +9,10 @@ namespace gui {
 
 namespace {
 
-const ImVec4 MUTED{0.62f, 0.66f, 0.74f, 1.f};
-const ImVec4 WARNING{0.96f, 0.59f, 0.24f, 1.f};
-const ImVec4 ERROR_RED{0.95f, 0.4f, 0.4f, 1.f};
-const ImVec4 ONE{0.35f, 0.85f, 0.50f, 1.f};
+const ImVec4 MUTED = theme::vec(theme::MUTED);
+const ImVec4 WARNING = theme::vec(theme::WARNING);
+const ImVec4 ERROR_RED = theme::vec(theme::DANGER);
+const ImVec4 ONE = theme::vec(theme::GOOD);
 
 } // namespace
 
@@ -49,7 +50,7 @@ bool TruthTableWindow::draw() {
 		ImGui::TextWrapped("%s", table_.error.c_str());
 		ImGui::PopStyleColor();
 		ImGui::Spacing();
-		again = ImGui::Button("Make it again");
+		again = theme::button("Make it again");
 		ImGui::SetItemTooltip("After changing the circuit");
 		ImGui::End();
 		return again;
@@ -81,7 +82,7 @@ bool TruthTableWindow::draw() {
 	ImGui::SameLine(0.f, 20.f);
 	ImGui::Checkbox("Highlight rows with a 1", &highlight_);
 	auto copy = [&](const char* label, logic::TableFormat format, const char* name) {
-		if (ImGui::Button(label)) {
+		if (theme::button(label)) {
 			ImGui::SetClipboardText(logic::formatTable(table_, format, base_).c_str());
 			copied_ = std::format("Copied as {}", name);
 		}
@@ -92,7 +93,7 @@ bool TruthTableWindow::draw() {
 	ImGui::SameLine();
 	copy("Copy as CSV", logic::TableFormat::Csv, "CSV");
 	ImGui::SameLine();
-	again = ImGui::Button("Make it again");
+	again = theme::button("Make it again");
 	ImGui::SetItemTooltip("After changing the circuit");
 	if (!copied_.empty()) {
 		ImGui::SameLine();

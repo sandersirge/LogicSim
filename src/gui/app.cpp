@@ -5,6 +5,7 @@
 #include "gui/draw.hpp"
 #include "gui/learn.hpp"
 #include "gui/logo.hpp"
+#include "gui/theme.hpp"
 
 #include <SFML/Config.hpp>
 #include <SFML/Graphics/Image.hpp>
@@ -16,6 +17,7 @@
 #include <imgui_stdlib.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <format>
@@ -25,10 +27,7 @@ namespace gui {
 
 namespace {
 
-constexpr float TOOLBAR_HEIGHT = 46.f;
-constexpr float TOOLBOX_WIDTH = 232.f;
-constexpr float PROPERTIES_WIDTH = 290.f;
-constexpr float LESSON_WIDTH = 380.f; // the right-hand panel with a lesson in it
+constexpr float TOOLBAR_HEIGHT = 48.f;
 constexpr float STATUS_HEIGHT = 30.f;
 
 constexpr ImGuiWindowFlags PANEL_FLAGS =
@@ -50,48 +49,12 @@ void place(float x, float y, float w, float h) {
 	ImGui::SetNextWindowSize({w, h});
 }
 
-void applyTheme() {
-	ImGuiStyle& style = ImGui::GetStyle();
-	ImGui::StyleColorsDark(&style);
-	style.WindowPadding = {12.f, 10.f};
-	style.FramePadding = {8.f, 5.f};
-	style.ItemSpacing = {8.f, 7.f};
-	style.WindowRounding = 0.f;
-	style.FrameRounding = 5.f;
-	style.PopupRounding = 6.f;
-	style.GrabRounding = 5.f;
-	style.WindowBorderSize = 0.f;
-	ImVec4* c = style.Colors;
-	const ImVec4 background{0.105f, 0.115f, 0.145f, 1.f};
-	const ImVec4 frame{0.165f, 0.180f, 0.225f, 1.f};
-	const ImVec4 hover{0.30f, 0.42f, 0.70f, 1.f};
-	const ImVec4 accent{0.47f, 0.64f, 1.f, 1.f};
-	c[ImGuiCol_WindowBg] = background;
-	c[ImGuiCol_PopupBg] = ImVec4{0.13f, 0.14f, 0.18f, 0.98f};
-	c[ImGuiCol_MenuBarBg] = ImVec4{0.085f, 0.09f, 0.115f, 1.f};
-	c[ImGuiCol_FrameBg] = frame;
-	c[ImGuiCol_FrameBgHovered] = ImVec4{0.205f, 0.225f, 0.285f, 1.f};
-	c[ImGuiCol_Button] = ImVec4{0.20f, 0.23f, 0.30f, 1.f};
-	c[ImGuiCol_ButtonHovered] = hover;
-	c[ImGuiCol_ButtonActive] = accent;
-	c[ImGuiCol_Header] = ImVec4{0.20f, 0.23f, 0.30f, 1.f};
-	c[ImGuiCol_HeaderHovered] = hover;
-	c[ImGuiCol_HeaderActive] = accent;
-	c[ImGuiCol_CheckMark] = accent;
-	c[ImGuiCol_SliderGrab] = accent;
-	c[ImGuiCol_SliderGrabActive] = ImVec4{0.62f, 0.75f, 1.f, 1.f};
-}
-
-// A button drawn as pressed while `active`
-bool toggleButton(const char* label, bool active, ImVec2 size = {0.f, 0.f}) {
-	if (active) {
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.27f, 0.36f, 0.58f, 1.f});
-	}
-	bool clicked = ImGui::Button(label, size);
-	if (active) {
-		ImGui::PopStyleColor();
-	}
-	return clicked;
+// "flip" is in "JK flip-flop", whatever the case
+bool contains(std::string_view text, std::string_view part) {
+	auto same = [](char a, char b) {
+		return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+	};
+	return std::ranges::search(text, part, same).begin() != text.end() || part.empty();
 }
 
 // Where the last ImGui item / the current window is on the screen (for the tour)
@@ -121,7 +84,7 @@ App::App(std::filesystem::path programDir)
 	}
 	imguiReady_ = ImGui::SFML::Init(window_, false);
 	ImGui::GetIO().IniFilename = nullptr;
-	applyTheme();
+	theme::apply();
 	loadFonts();
 	dialogDir_ = examplesDir();
 	std::filesystem::path settings = logic::settingsFolder();
@@ -144,13 +107,14 @@ void App::loadFonts() {
 	if (regular != nullptr && io.Fonts->AddFontFromFileTTF(regular, 17.f) != nullptr) {
 		// A large copy for the canvas, so labels stay sharp when zoomed in
 		canvas = io.Fonts->AddFontFromFileTTF(regular, 34.f);
+		smallFont_ = io.Fonts->AddFontFromFileTTF(regular, 14.f);
 	} else {
 		io.Fonts->AddFontDefault();
 	}
 	if (!ImGui::SFML::UpdateFontTexture()) {
 		io.Fonts->Clear();
 		io.Fonts->AddFontDefault();
-		canvas = nullptr;
+		canvas = smallFont_ = nullptr;
 		(void)ImGui::SFML::UpdateFontTexture();
 	}
 	setCanvasFont(canvas);
@@ -210,6 +174,7 @@ void App::startLesson(const std::string& id, bool ask) {
 		editor_.load(LessonPanel::resumeCircuit(*lesson, step), lesson->title);
 		editor_.setLocked({lesson->locked.begin(), lesson->locked.end()});
 		lesson_.emplace(*lesson, step);
+		panels_.setOpen(PanelSide::Right, true); // the lesson is read there
 	};
 	if (ask) {
 		guarded(start);
@@ -220,6 +185,10 @@ void App::startLesson(const std::string& id, bool ask) {
 
 void App::startTour() {
 	tour_.start();
+	// It points at parts in both panels
+	panels_.setOpen(PanelSide::Left, true);
+	panels_.setOpen(PanelSide::Right, true);
+	search_.clear();
 	// It opens by itself only until it was shown once
 	if (!learn_->progress().tourSeen) {
 		learn_->progress().tourSeen = true;
@@ -271,8 +240,9 @@ void App::lessonAction(LessonPanel::Action action) {
 	}
 }
 
-float App::rightWidth() const {
-	return lesson_ ? LESSON_WIDTH : PROPERTIES_WIDTH;
+void App::focusSearch() {
+	panels_.setOpen(PanelSide::Left, true);
+	searchFocus_ = true;
 }
 
 void App::openFile(const std::filesystem::path& path) {
@@ -353,6 +323,7 @@ void App::fileDialog() {
 	ImVec2 size{620.f, 460.f};
 	ImGui::SetNextWindowSize(size, ImGuiCond_Appearing);
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("File");
 	if (!ImGui::BeginPopupModal("File", nullptr, ImGuiWindowFlags_NoSavedSettings)) {
 		return;
 	}
@@ -377,11 +348,11 @@ void App::fileDialog() {
 	}
 	ImGui::Text("%s", title);
 	ImGui::TextDisabled("%s", dialogDir_.string().c_str());
-	if (ImGui::Button("Up") && dialogDir_.has_parent_path()) {
+	if (theme::button("Up") && dialogDir_.has_parent_path()) {
 		dialogDir_ = dialogDir_.parent_path();
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Examples")) {
+	if (theme::button("Examples")) {
 		dialogDir_ = examplesDir();
 	}
 
@@ -422,13 +393,13 @@ void App::fileDialog() {
 	ImGui::SetNextItemWidth(-200.f);
 	bool enter = ImGui::InputText("##name", &dialogName_, ImGuiInputTextFlags_EnterReturnsTrue);
 	ImGui::SameLine();
-	if (ImGui::Button(action, {90.f, 0.f}) || enter) {
+	if (theme::button(action, {90.f, 0.f}) || enter) {
 		if (!dialogName_.empty()) {
 			chosen = dialogDir_ / dialogName_;
 		}
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Cancel", {90.f, 0.f}) ||
+	if (theme::button("Cancel", {90.f, 0.f}) ||
 	    (ImGui::IsKeyPressed(ImGuiKey_Escape) && !ImGui::IsPopupOpen("Replace file"))) {
 		ImGui::CloseCurrentPopup();
 	}
@@ -459,13 +430,13 @@ void App::fileDialog() {
 	if (ImGui::BeginPopupModal("Replace file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::Text("%s already exists. Replace it?", replacePath_.filename().string().c_str());
 		ImGui::Spacing();
-		if (ImGui::Button("Replace", {110.f, 0.f})) {
+		if (theme::button("Replace", {110.f, 0.f})) {
 			ImGui::CloseCurrentPopup();
 			saveTo(replacePath_);
 			done = true;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+		if (theme::button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 			ImGui::CloseCurrentPopup();
 		}
 		ImGui::EndPopup();
@@ -492,6 +463,7 @@ void App::chipDialog() {
 		chipDialogOpen_ = false;
 	}
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("New chip");
 	if (!ImGui::BeginPopupModal("New chip", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		return;
 	}
@@ -509,10 +481,10 @@ void App::chipDialog() {
 	ImGui::ColorEdit3("Colour", newChipColor_, ImGuiColorEditFlags_NoInputs);
 	ImGui::InputTextMultiline("Description", &newChipDescription_, ImVec2{260.f, 60.f});
 	if (!newChipError_.empty()) {
-		ImGui::TextColored(ImVec4{0.95f, 0.4f, 0.4f, 1.f}, "%s", newChipError_.c_str());
+		ImGui::TextColored(theme::vec(theme::DANGER), "%s", newChipError_.c_str());
 	}
 	ImGui::Spacing();
-	if (ImGui::Button("Create", {110.f, 0.f}) || enter) {
+	if (theme::button("Create", {110.f, 0.f}) || enter) {
 		auto channel = [](float v) { return static_cast<int>(std::lround(std::clamp(v, 0.f, 1.f) * 255.f)); };
 		std::string color = std::format("#{:02x}{:02x}{:02x}", channel(newChipColor_[0]),
 		                                channel(newChipColor_[1]), channel(newChipColor_[2]));
@@ -522,7 +494,7 @@ void App::chipDialog() {
 		}
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+	if (theme::button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 		ImGui::CloseCurrentPopup();
 	}
 	ImGui::EndPopup();
@@ -569,10 +541,11 @@ void App::confirmDialog() {
 		confirmOpen_ = false;
 	}
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("Unsaved changes");
 	if (ImGui::BeginPopupModal("Unsaved changes", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::Text("The circuit has unsaved changes. Discard them?");
 		ImGui::Spacing();
-		if (ImGui::Button("Discard", {110.f, 0.f})) {
+		if (theme::button("Discard", {110.f, 0.f})) {
 			ImGui::CloseCurrentPopup();
 			if (pendingAction_) {
 				pendingAction_();
@@ -580,7 +553,7 @@ void App::confirmDialog() {
 			pendingAction_ = nullptr;
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+		if (theme::button("Cancel", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 			ImGui::CloseCurrentPopup();
 			pendingAction_ = nullptr;
 		}
@@ -594,9 +567,10 @@ void App::messageDialog() {
 		messageOpen_ = false;
 	}
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("Message");
 	if (ImGui::BeginPopupModal("Message", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		ImGui::TextUnformatted(message_.c_str());
-		if (ImGui::Button("OK", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
+		if (theme::button("OK", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
 			ImGui::CloseCurrentPopup();
 		}
 		ImGui::EndPopup();
@@ -720,6 +694,16 @@ void App::menuBar() {
 		}
 		ImGui::MenuItem("Timing diagram", nullptr, &timing_.open);
 		ImGui::SetItemTooltip("Chosen signals over time, under the canvas");
+		ImGui::Separator();
+		if (ImGui::MenuItem("Toolbox", "T", panels_.open(PanelSide::Left))) {
+			panels_.toggle(PanelSide::Left);
+		}
+		if (ImGui::MenuItem("Properties", "P", panels_.open(PanelSide::Right))) {
+			panels_.toggle(PanelSide::Right);
+		}
+		if (ImGui::MenuItem("Search parts", "S")) {
+			focusSearch();
+		}
 		ImGui::EndMenu();
 	}
 	if (ImGui::BeginMenu("Tools")) {
@@ -790,6 +774,7 @@ void App::aboutDialog() {
 		aboutOpen_ = false;
 	}
 	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
+	theme::FadeIn fade("About LogicSim");
 	if (!ImGui::BeginPopupModal("About LogicSim", nullptr,
 	                            ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
 		return;
@@ -810,11 +795,11 @@ void App::aboutDialog() {
 	ImGui::TextDisabled("Built with SFML %d.%d, Dear ImGui %s and nlohmann/json", SFML_VERSION_MAJOR,
 	                    SFML_VERSION_MINOR, IMGUI_VERSION);
 	ImGui::Spacing();
-	if (ImGui::Button("Copy homepage link", {170.f, 0.f})) {
+	if (theme::button("Copy homepage link", {170.f, 0.f})) {
 		ImGui::SetClipboardText(std::string(version::HOMEPAGE).c_str());
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Close", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
+	if (theme::button("Close", {110.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
 	    ImGui::IsKeyPressed(ImGuiKey_Enter)) {
 		ImGui::CloseCurrentPopup();
 	}
@@ -826,23 +811,24 @@ void App::toolbar(float y) {
 	place(0.f, y, width, TOOLBAR_HEIGHT);
 	ImGui::Begin("Toolbar", nullptr, PANEL_FLAGS | ImGuiWindowFlags_NoScrollbar);
 	anchors_["toolbar"] = windowBox();
-	if (toggleButton(editor_.running() ? "Pause" : "Run", editor_.running(), {80.f, 0.f})) {
+	if (theme::button(editor_.running() ? "Pause" : "Run", {90.f, 0.f}, theme::Style::Primary,
+	                  editor_.running() ? theme::Icon::Pause : theme::Icon::Play)) {
 		editor_.setRunning(!editor_.running());
 	}
 	anchors_["run"] = itemBox();
 	ImGui::SetItemTooltip("Run or pause the simulation  (Space)");
 	ImGui::SameLine();
-	if (ImGui::Button("Step tick")) {
+	if (theme::button("Step tick", {0.f, 0.f}, theme::Style::Plain, theme::Icon::StepTick)) {
 		editor_.stepTick();
 	}
 	ImGui::SetItemTooltip("Advance time by one tick  (.)");
 	ImGui::SameLine();
-	if (ImGui::Button("Step event")) {
+	if (theme::button("Step event", {0.f, 0.f}, theme::Style::Plain, theme::Icon::StepEvent)) {
 		editor_.stepEvent();
 	}
 	ImGui::SetItemTooltip("Process a single signal change");
 	ImGui::SameLine();
-	if (ImGui::Button("Reset")) {
+	if (theme::button("Reset", {0.f, 0.f}, theme::Style::Plain, theme::Icon::Reset)) {
 		editor_.resetSimulation();
 	}
 	ImGui::SetItemTooltip("Power on again: every wire unknown, stored values 0");
@@ -857,83 +843,220 @@ void App::toolbar(float y) {
 	ImGui::TextDisabled("t = %llu", static_cast<unsigned long long>(editor_.time()));
 	if (editor_.oscillating()) {
 		ImGui::SameLine();
-		ImGui::TextColored(ImVec4{0.96f, 0.72f, 0.38f, 1.f}, "Does not settle (oscillating)");
+		ImGui::TextColored(theme::vec(theme::WARNING), "Does not settle (oscillating)");
 	}
-	// Learn and Exit at the right end; Exit asks first when there are unsaved changes
-	const float exitWidth = 80.f, learnWidth = 90.f;
+	// Fit, Learn and Exit at the right end; Exit asks first when there are unsaved changes
+	const float fitWidth = 70.f, learnWidth = 90.f, exitWidth = 64.f;
 	ImGui::SameLine();
 	ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
-	                     std::max(0.f, ImGui::GetContentRegionAvail().x - exitWidth - learnWidth -
-	                                       ImGui::GetStyle().ItemSpacing.x));
-	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.20f, 0.45f, 0.28f, 1.f});
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.24f, 0.58f, 0.34f, 1.f});
-	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{0.28f, 0.68f, 0.40f, 1.f});
-	if (ImGui::Button("Learn", {learnWidth, 0.f})) {
+	                     std::max(0.f, ImGui::GetContentRegionAvail().x - fitWidth - learnWidth - exitWidth -
+	                                       2 * ImGui::GetStyle().ItemSpacing.x));
+	if (theme::button("Fit", {fitWidth, 0.f}, theme::Style::Plain, theme::Icon::Fit)) {
+		editor_.fitView();
+	}
+	ImGui::SetItemTooltip("Fit the circuit in view  (F)");
+	ImGui::SameLine();
+	if (theme::button("Learn", {learnWidth, 0.f}, theme::Style::Go, theme::Icon::Learn)) {
 		learn_->open();
 	}
 	anchors_["learn"] = itemBox();
-	ImGui::PopStyleColor(3);
 	ImGui::SetItemTooltip("Lessons from the ground up, with your progress  (F1)");
 	ImGui::SameLine();
-	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.62f, 0.17f, 0.17f, 1.f});
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4{0.80f, 0.23f, 0.22f, 1.f});
-	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4{0.92f, 0.31f, 0.28f, 1.f});
-	if (ImGui::Button("Exit", {exitWidth, 0.f})) {
+	if (theme::button("Exit", {exitWidth, 0.f}, theme::Style::Danger)) {
 		guarded([this] { window_.close(); });
 	}
-	ImGui::PopStyleColor(3);
 	ImGui::SetItemTooltip("Close LogicSim  (Ctrl+Q)");
+	ImGui::GetWindowDrawList()->AddLine({0.f, y + TOOLBAR_HEIGHT - 1.f}, {width, y + TOOLBAR_HEIGHT - 1.f},
+	                                    theme::LINE);
 	ImGui::End();
 }
 
+bool App::toolboxSection(const std::string& title) {
+	ImGuiID id = ImGui::GetID(title.c_str());
+	bool* open = ImGui::GetStateStorage()->GetBoolRef(id, true);
+	float height = ImGui::GetFrameHeight();
+	if (ImGui::InvisibleButton(title.c_str(), {ImGui::GetContentRegionAvail().x, height})) {
+		*open = !*open;
+	}
+	float hot = theme::ease(id ^ 1u, ImGui::IsItemHovered() ? 1.f : 0.f);
+	float turn = theme::ease(id ^ 2u, *open ? 1.f : 0.f);
+	ImU32 ink = theme::mix(theme::MUTED, theme::TEXT, hot);
+	ImVec2 a = ImGui::GetItemRectMin();
+	// A chevron that turns from ">" (closed) to "v" (open)
+	ImVec2 center{a.x + 7.f, a.y + height / 2};
+	float angle = turn * 1.5708f, c = std::cos(angle), s = std::sin(angle);
+	ImVec2 points[3] = {{-2.f, -4.f}, {2.f, 0.f}, {-2.f, 4.f}};
+	for (ImVec2& p : points) {
+		p = {center.x + p.x * c - p.y * s, center.y + p.x * s + p.y * c};
+	}
+	ImDrawList* list = ImGui::GetWindowDrawList();
+	list->AddPolyline(points, 3, ink, 0, 1.6f);
+	std::string upper = title;
+	std::ranges::transform(upper, upper.begin(),
+	                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+	ImFont* font = smallFont_ != nullptr ? smallFont_ : ImGui::GetFont();
+	float size = font->FontSize;
+	list->AddText(font, size, {a.x + 20.f, std::floor(a.y + (height - size) / 2)}, ink, upper.c_str());
+	return *open;
+}
+
+// Three to a row (or as many as fit): a picture of the part, drawn as on the canvas, and its name
+void App::partTiles(const std::vector<const logic::KindInfo*>& kinds) {
+	static const logic::Library none;
+	constexpr float GAP = 6.f, SMALLEST = 74.f, PICTURE = 30.f, TOP = 7.f;
+	const float available = ImGui::GetContentRegionAvail().x;
+	const int columns = std::max(1, static_cast<int>((available + GAP) / (SMALLEST + GAP)));
+	const float width =
+	    std::floor((available - GAP * static_cast<float>(columns - 1)) / static_cast<float>(columns));
+	ImFont* font = smallFont_ != nullptr ? smallFont_ : ImGui::GetFont();
+	const float size = font->FontSize;
+	auto measure = [&](const std::string& text) {
+		return font->CalcTextSizeA(size, FLT_MAX, 0.f, text.c_str()).x;
+	};
+	// A name too wide for its tile takes two lines, and then every tile here has room for two
+	auto lines = [&](const logic::KindInfo& kind) {
+		std::string name(kind.name);
+		size_t space = name.find_last_of(' ');
+		if (measure(name) <= width - 6.f || space == std::string::npos) {
+			return std::vector<std::string>{name};
+		}
+		return std::vector<std::string>{name.substr(0, space), name.substr(space + 1)};
+	};
+	size_t most = 1;
+	for (const logic::KindInfo* kind : kinds) {
+		most = std::max(most, lines(*kind).size());
+	}
+	const float height = TOP + PICTURE + 4.f + static_cast<float>(most) * size + 6.f;
+	ImDrawList* list = ImGui::GetWindowDrawList();
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {GAP, GAP});
+	int column = 0;
+	for (const logic::KindInfo* kind : kinds) {
+		if (column++ % columns != 0) {
+			ImGui::SameLine();
+		}
+		std::string id(kind->id);
+		if (ImGui::InvisibleButton(id.c_str(), {width, height})) {
+			editor_.startPlacing(kind->kind);
+		}
+		anchors_[id] = itemBox();
+		bool visible = ImGui::IsItemVisible();
+		float hot = theme::ease(ImGui::GetID(id.c_str()), ImGui::IsItemHovered() ? 1.f : 0.f);
+		ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+		ImGui::SetItemTooltip("%s", std::string(kind->tooltip).c_str());
+		if (!visible) {
+			continue;
+		}
+		bool active = editor_.placingKind() == kind->kind;
+		list->AddRectFilled(a, b,
+		                    active ? theme::ACCENT_DIM : theme::mix(theme::RAISED, theme::BUTTON_HOVER, hot),
+		                    theme::RADIUS);
+		if (active) {
+			list->AddRect(a, b, theme::ACCENT, theme::RADIUS);
+		}
+		Component part{0, kind->kind, {}, 0, {}, logic::defaultProps(kind->kind)};
+		if (kind->kind == logic::Kind::Text) {
+			part.props.text = "Text";
+		}
+		ComponentSpec spec = logic::specOf(part, none);
+		float w = static_cast<float>(spec.w), h = static_cast<float>(spec.h);
+		float scale =
+		    std::min({(width - 20.f) / (w + 0.5f), PICTURE / (h + 0.5f), 14.f}) * (1.f + 0.1f * hot);
+		Camera camera;
+		camera.zoom = scale / GRID;
+		camera.offset = {(a.x + b.x - w * scale) / 2, a.y + TOP + (PICTURE - h * scale) / 2};
+		drawComponent(list, camera, part, spec, Look{}, none);
+		ImU32 ink = active ? theme::TEXT : theme::mix(theme::MUTED, theme::TEXT, hot);
+		float y = a.y + TOP + PICTURE + 4.f;
+		for (const std::string& line : lines(*kind)) {
+			list->AddText(font, size, {std::floor((a.x + b.x - measure(line)) / 2), y}, ink, line.c_str());
+			y += size;
+		}
+	}
+	ImGui::PopStyleVar();
+}
+
 void App::toolbox(float y, float height) {
-	place(0.f, y, TOOLBOX_WIDTH, height);
-	ImGui::Begin("Toolbox", nullptr, PANEL_FLAGS);
+	if (panels_.shown(PanelSide::Left) == 0.f) {
+		anchors_.erase("toolbox");
+		return;
+	}
+	place(panels_.canvasLeft() - panels_.width(PanelSide::Left), y, panels_.width(PanelSide::Left), height);
+	ImGui::Begin("Toolbox", nullptr, PANEL_FLAGS | ImGuiWindowFlags_AlwaysVerticalScrollbar);
 	anchors_["toolbox"] = windowBox();
-	float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
+
+	if (searchFocus_) {
+		ImGui::SetKeyboardFocusHere();
+		ImGui::SetScrollY(0.f);
+		searchFocus_ = false;
+	}
+	ImVec2 field = ImGui::GetCursorScreenPos();
+	ImGui::SetNextItemWidth(-1.f);
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {30.f, 6.f});
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
+	bool enter =
+	    ImGui::InputTextWithHint("##search", "Search parts", &search_,
+	                             ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_EscapeClearsAll);
+	ImGui::PopStyleVar(2);
+	ImGui::SetItemTooltip("Press S to search, Enter to place the first one");
+	theme::drawIcon(ImGui::GetWindowDrawList(), theme::Icon::Search, {field.x + 8.f, field.y + 6.f},
+	                theme::MUTED);
+
+	// What the section holds is drawn down to a height that eases as it opens and closes
+	auto section = [&](const std::string& title, bool forced, const auto& contents) {
+		ImGui::PushID(title.c_str());
+		bool open = toolboxSection(title) || forced;
+		float shown = theme::ease(ImGui::GetID("fold"), open ? 1.f : 0.f);
+		if (shown > 0.f) {
+			float* full = ImGui::GetStateStorage()->GetFloatRef(ImGui::GetID("height"), 0.f);
+			ImVec2 start = ImGui::GetCursorScreenPos();
+			ImVec2 window = ImGui::GetWindowPos();
+			if (shown < 1.f) {
+				ImGui::PushClipRect({window.x, start.y},
+				                    {window.x + panels_.width(PanelSide::Left), start.y + *full * shown},
+				                    true);
+				ImGui::PushStyleVar(ImGuiStyleVar_Alpha, shown);
+			}
+			contents();
+			*full = ImGui::GetCursorScreenPos().y - start.y;
+			if (shown < 1.f) {
+				ImGui::PopStyleVar();
+				ImGui::PopClipRect();
+				ImGui::SetCursorScreenPos({start.x, start.y + *full * shown});
+				ImGui::Dummy({0.f, 0.f});
+			}
+		}
+		ImGui::PopID();
+	};
+
+	bool found = false;
 	for (logic::Category category :
 	     {logic::Category::Gates, logic::Category::InputOutput, logic::Category::Wiring,
 	      logic::Category::Plexers, logic::Category::FlipFlops, logic::Category::Memory,
 	      logic::Category::Arithmetic}) {
-		std::string header(logic::categoryName(category));
-		if (!ImGui::CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+		std::string title(logic::categoryName(category));
+		std::vector<const logic::KindInfo*> kinds;
+		for (const logic::KindInfo& kind : logic::allKinds()) {
+			if (kind.category == category && (contains(kind.name, search_) || contains(title, search_))) {
+				kinds.push_back(&kind);
+			}
+		}
+		if (kinds.empty()) {
 			continue;
 		}
-		// Two buttons a row, or one when a name of this category would not fit in half a row (with
-		// the font that was loaded: names are wider in DejaVu Sans than in Segoe UI)
-		const float padding = 5.f;
-		bool twoColumns = true;
-		for (const logic::KindInfo& kind : logic::allKinds()) {
-			if (kind.category == category) {
-				float needed = ImGui::CalcTextSize(kind.name.data(), kind.name.data() + kind.name.size()).x +
-				               2 * padding;
-				twoColumns = twoColumns && needed <= buttonWidth;
-			}
+		if (enter && !found && !search_.empty()) {
+			editor_.startPlacing(kinds[0]->kind);
 		}
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {padding, ImGui::GetStyle().FramePadding.y});
-		int column = 0;
-		for (const logic::KindInfo& kind : logic::allKinds()) {
-			if (kind.category != category) {
-				continue;
-			}
-			if (twoColumns && column % 2 == 1) {
-				ImGui::SameLine();
-			}
-			std::string label(kind.name);
-			if (ImGui::Button(label.c_str(), {twoColumns ? buttonWidth : -1.f, 0.f})) {
-				editor_.startPlacing(kind.kind);
-			}
-			anchors_[std::string(kind.id)] = itemBox();
-			ImGui::SetItemTooltip("%s", std::string(kind.tooltip).c_str());
-			column++;
-		}
-		ImGui::PopStyleVar();
+		found = true;
+		section(title, !search_.empty(), [&] { partTiles(kinds); });
+	}
+	if (!found) {
+		ImGui::TextDisabled("No part is called that");
 	}
 
 	// Custom chips: made from a selection, placed like any part, opened to edit their inside
-	if (ImGui::CollapsingHeader("Chips", ImGuiTreeNodeFlags_DefaultOpen)) {
+	section("Chips", false, [&] {
 		ImGui::BeginDisabled(editor_.selection().empty());
-		if (ImGui::Button("New chip from selection...", {-1.f, 0.f})) {
+		if (theme::button("New chip from selection...", {-1.f, 0.f})) {
 			newChipName_.clear();
 			newChipDescription_.clear();
 			newChipError_.clear();
@@ -956,7 +1079,7 @@ void App::toolbox(float y, float height) {
 			ImGui::PushStyleColor(ImGuiCol_Button,
 			                      ImVec4{color.x * 0.6f, color.y * 0.6f, color.z * 0.6f, 1.f});
 			ImGui::BeginDisabled(!placeable);
-			if (ImGui::Button(name.c_str(), {-1.f, 0.f})) {
+			if (theme::button(name.c_str(), {-1.f, 0.f})) {
 				editor_.startPlacingChip(name);
 			}
 			ImGui::EndDisabled();
@@ -991,13 +1114,16 @@ void App::toolbox(float y, float height) {
 		if (!remove.empty()) {
 			editor_.deleteChip(remove);
 		}
-	}
+	});
 	ImGui::End();
 }
 
 void App::properties(float y, float height) {
-	float x = static_cast<float>(window_.getSize().x) - rightWidth();
-	place(x, y, rightWidth(), height);
+	if (panels_.shown(PanelSide::Right) == 0.f) {
+		anchors_.erase("properties");
+		return;
+	}
+	place(panels_.canvasRight(), y, panels_.width(PanelSide::Right), height);
 	ImGui::Begin("Properties", nullptr, PANEL_FLAGS);
 	anchors_["properties"] = windowBox();
 	if (lesson_) {
@@ -1023,21 +1149,21 @@ void App::properties(float y, float height) {
 		ImGui::Separator();
 	}
 	if (errors > 0) {
-		ImGui::TextColored(ImVec4{0.95f, 0.4f, 0.4f, 1.f}, "%zu problem%s in the circuit", errors,
+		ImGui::TextColored(theme::vec(theme::DANGER), "%zu problem%s in the circuit", errors,
 		                   errors == 1 ? "" : "s");
 		for (const logic::Diagnostic& d : compiled.diagnostics) {
 			ImGui::BulletText("%s", d.message.c_str());
 		}
 	}
 	if (overlaps > 0) {
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.96f, 0.59f, 0.16f, 1.f});
+		ImGui::PushStyleColor(ImGuiCol_Text, theme::vec(theme::WARNING));
 		ImGui::TextWrapped("Wires of different signals lie on top of each other in %zu place%s (shown in "
 		                   "orange). They look connected but are not; move one of them.",
 		                   overlaps, overlaps == 1 ? "" : "s");
 		ImGui::PopStyleColor();
 	}
 	if (conflicts > 0) {
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.95f, 0.4f, 0.4f, 1.f});
+		ImGui::PushStyleColor(ImGuiCol_Text, theme::vec(theme::DANGER));
 		ImGui::TextWrapped("%zu shared wire%s driven to different values at once (shown in red): enable "
 		                   "one tri-state output at a time.",
 		                   conflicts, conflicts == 1 ? " is" : "s are");
@@ -1053,13 +1179,20 @@ void App::statusBar() {
 	ImGui::Begin("Status", nullptr, PANEL_FLAGS | ImGuiWindowFlags_NoScrollbar);
 	anchors_["status"] = windowBox();
 	ImGui::PopStyleVar();
+	float top = size.y - STATUS_HEIGHT;
+	ImDrawList* list = ImGui::GetWindowDrawList();
+	list->AddLine({0.f, top}, {size.x, top}, theme::LINE);
+	float lit = theme::ease(ImGui::GetID("running"), editor_.running() ? 1.f : 0.f);
+	list->AddCircleFilled({16.f, top + STATUS_HEIGHT / 2}, 7.f, withAlpha(theme::GOOD, 0.22f * lit));
+	list->AddCircleFilled({16.f, top + STATUS_HEIGHT / 2}, 3.5f, theme::mix(theme::MUTED, theme::GOOD, lit));
+	ImGui::SetCursorPosX(28.f);
 	const logic::Netlist& netlist = editor_.compiled().netlist;
 	ImGui::TextDisabled("%s  |  %zu parts, %zu nets  |  %zu events/s",
 	                    editor_.running() ? "Running" : "Paused", netlist.prims.size(), netlist.nets.size(),
 	                    editor_.eventsPerSecond());
 	if (lesson_) {
 		ImGui::SameLine();
-		ImGui::TextColored(ImVec4{0.35f, 0.85f, 0.50f, 1.f}, "  |  Lesson: %s, step %d of %zu",
+		ImGui::TextColored(theme::vec(theme::GOOD), "  |  Lesson: %s, step %d of %zu",
 		                   lesson_->lesson().title.c_str(), lesson_->step() + 1,
 		                   lesson_->lesson().steps.size());
 	}
@@ -1080,7 +1213,22 @@ bool App::appKey(const sf::Event::KeyPressed& key) {
 		return true;
 	}
 	if (!key.control) {
-		return false;
+		if (key.alt || key.system) {
+			return false;
+		}
+		switch (key.code) {
+		case Key::T:
+			panels_.toggle(PanelSide::Left);
+			return true;
+		case Key::P:
+			panels_.toggle(PanelSide::Right);
+			return true;
+		case Key::S:
+			focusSearch();
+			return true;
+		default:
+			return false;
+		}
 	}
 	switch (key.code) {
 	case Key::N:
@@ -1122,6 +1270,14 @@ int App::run(const Options& options) {
 			messageOpen_ = true;
 		}
 	}
+	if (options.screenshot.empty()) {
+		std::filesystem::path settings = logic::settingsFolder();
+		if (!settings.empty()) {
+			panels_.useFile(settings / "layout.json");
+		}
+	} else {
+		theme::setAnimated(false); // everything where it ends up, whatever the frame rate
+	}
 	bool fitPending = !options.file.empty();
 	aboutOpen_ = options.about;
 	if (options.learn) {
@@ -1148,6 +1304,11 @@ int App::run(const Options& options) {
 	}
 	timing_.open = options.timing || !editor_.timingSignals().empty();
 	timingSignals_ = editor_.timingSignals().size();
+	if (options.collapse) {
+		panels_.setOpen(PanelSide::Left, false);
+		panels_.setOpen(PanelSide::Right, false);
+	}
+	timingShown_ = timing_.open ? 1.f : 0.f;
 	if (!options.screenshot.empty()) {
 		// A screenshot needs no mouse cursors; leaving them alone also keeps it working on displays
 		// without cursor support (a bare Xvfb in a container)
@@ -1200,6 +1361,8 @@ int App::run(const Options& options) {
 		sf::Time elapsed = clock.restart();
 		ImGui::SFML::Update(window_, elapsed);
 		auto size = sf::Vector2f(window_.getSize());
+		panels_.update(size.x, lesson_.has_value());
+		timingShown_ = theme::approach(timingShown_, timing_.open ? 1.f : 0.f);
 		menuBar();
 		float top = menuHeight_;
 		toolbar(top);
@@ -1225,15 +1388,17 @@ int App::run(const Options& options) {
 			timing_.open = true;
 		}
 		timingSignals_ = editor_.timingSignals().size();
-		float timingHeight = timing_.open ? TimingPanel::HEIGHT : 0.f;
+		float timingHeight = std::floor(TimingPanel::HEIGHT * timingShown_);
 		float canvasBottom = size.y - STATUS_HEIGHT - timingHeight;
-		if (timing_.open) {
-			timing_.draw(editor_, {TOOLBOX_WIDTH, canvasBottom},
-			             {size.x - rightWidth() - TOOLBOX_WIDTH, timingHeight}, PANEL_FLAGS);
+		if (timingHeight > 1.f) {
+			timing_.draw(editor_, {panels_.canvasLeft(), canvasBottom},
+			             {panels_.canvasRight() - panels_.canvasLeft(), timingHeight}, PANEL_FLAGS);
 		}
+		panels_.drawEdge(PanelSide::Left, panelsTop, panelsHeight);
+		panels_.drawEdge(PanelSide::Right, panelsTop, panelsHeight);
 		signalMenu();
-		editor_.setCanvas({TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), canvasBottom});
-		anchors_["canvas"] = Box{{TOOLBOX_WIDTH, panelsTop}, {size.x - rightWidth(), canvasBottom}};
+		editor_.setCanvas({panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom});
+		anchors_["canvas"] = Box{{panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom}};
 		tour_.update(tourState());
 		if (tour_.draw(anchors_) == Tour::Result::OpenCourse) {
 			learn_->open();
@@ -1241,7 +1406,7 @@ int App::run(const Options& options) {
 		if (lesson_) {
 			lesson_->update(editor_.document(), editor_.revision(), *learn_);
 		}
-		breadcrumbs({TOOLBOX_WIDTH + 10.f, panelsTop + 8.f});
+		breadcrumbs({panels_.canvasLeft() + 10.f, panelsTop + 8.f});
 		if (fitPending && frames >= 1) {
 			editor_.fitView();
 			fitPending = false;
@@ -1256,12 +1421,21 @@ int App::run(const Options& options) {
 		editor_.draw(ImGui::GetBackgroundDrawList());
 		updateTitle();
 
-		window_.clear(sf::Color(22, 24, 30));
+		window_.clear(sf::Color(22, 24, 30)); // theme::BG
 		ImGui::SFML::Render(window_);
 		if (!options.screenshot.empty() && ++frames == 4) {
 			sf::Texture capture(window_.getSize());
 			capture.update(window_);
-			return capture.copyToImage().saveToFile(options.screenshot) ? 0 : 1;
+			// Opaque: what was drawn half transparent left its alpha in the window's pixels
+			sf::Image image = capture.copyToImage();
+			for (unsigned y = 0; y < image.getSize().y; y++) {
+				for (unsigned x = 0; x < image.getSize().x; x++) {
+					sf::Color color = image.getPixel({x, y});
+					color.a = 255;
+					image.setPixel({x, y}, color);
+				}
+			}
+			return image.saveToFile(options.screenshot) ? 0 : 1;
 		}
 		if (options.screenshot.empty()) {
 			frames++;

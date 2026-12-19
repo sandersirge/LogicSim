@@ -209,6 +209,7 @@ if(BUILD_TESTING)
         # Editing through the editor's mouse and keyboard handlers (no window is opened)
         add_executable(editor_test tests/gui/editor_test.cpp src/gui/editor.cpp src/gui/geometry.cpp
                        src/gui/draw.cpp src/gui/learn.cpp src/gui/lesson_panel.cpp src/gui/tour.cpp
+                       src/gui/theme.cpp
                        ${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp)
         target_include_directories(editor_test PRIVATE ${imgui_SOURCE_DIR}/misc/cpp ${CMAKE_CURRENT_SOURCE_DIR}/tests)
         target_link_libraries(editor_test PRIVATE logicsim_core ImGui-SFML::ImGui-SFML SFML::Graphics)
@@ -218,6 +219,14 @@ if(BUILD_TESTING)
         logicsim_warnings(editor_test)
         copy_runtime_dlls(editor_test)
         add_test(NAME editor_test COMMAND editor_test)
+        # The side panels' edges, dragged with a simulated mouse (no window is opened)
+        add_executable(side_panels_test tests/gui/side_panels_test.cpp src/gui/side_panels.cpp src/gui/theme.cpp
+                       src/gui/draw.cpp src/gui/geometry.cpp)
+        target_include_directories(side_panels_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+        target_link_libraries(side_panels_test PRIVATE logicsim_core ImGui-SFML::ImGui-SFML SFML::Graphics)
+        logicsim_warnings(side_panels_test)
+        copy_runtime_dlls(side_panels_test)
+        add_test(NAME side_panels_test COMMAND side_panels_test)
         # The logo drawing (plain pixels, no window)
         add_executable(logo_test tests/gui/logo_test.cpp src/gui/logo.cpp)
         target_include_directories(logo_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc ${CMAKE_CURRENT_SOURCE_DIR}/tests)

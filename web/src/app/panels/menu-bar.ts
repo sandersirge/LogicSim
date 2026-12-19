@@ -63,12 +63,12 @@ export interface Menu {
     .menu > button:hover, .menu > button.open { background: var(--button); }
     ul {
       position: absolute; top: 100%; left: 0; z-index: 20; min-width: 230px; margin: 2px 0 0; padding: 4px;
-      list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-      box-shadow: 0 10px 30px rgb(0 0 0 / 45%); animation: drop 120ms ease-out;
+      list-style: none; background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: var(--shadow); animation: drop var(--fast) ease-out;
     }
     li > button, li.sub {
       display: flex; justify-content: space-between; gap: 24px; width: 100%; background: none; padding: 6px 10px;
-      border-radius: 5px; text-align: left; cursor: pointer; box-sizing: border-box;
+      border-radius: 5px; text-align: left; cursor: pointer; box-sizing: border-box; transition: background-color var(--fast) ease;
     }
     li > button:hover:not(:disabled), li.sub:hover { background: var(--accent-dim); }
     li > button:disabled { opacity: 0.4; cursor: default; }
@@ -79,7 +79,6 @@ export interface Menu {
     li.sub > ul { display: none; top: -5px; left: 100%; margin: 0 0 0 2px; }
     li.sub:hover > ul, li.sub:focus-within > ul { display: block; }
     @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
-    @media (prefers-reduced-motion: reduce) { ul { animation: none; } }
   `,
   imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,

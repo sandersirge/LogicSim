@@ -20,10 +20,10 @@ const CIRCUMFERENCE = 2 * Math.PI * R;
   `,
   styles: `
     :host { display: inline-flex; flex: none; }
-    .ring { fill: none; stroke: #586074; stroke-width: 2; }
-    .arc { fill: none; stroke: #38b05c; stroke-width: 2.6; transform: rotate(-90deg); transform-origin: center;
+    .ring { fill: none; stroke: var(--button-hover); stroke-width: 2; }
+    .arc { fill: none; stroke: var(--progress); stroke-width: 2.6; transform: rotate(-90deg); transform-origin: center;
            transition: stroke-dashoffset 400ms ease-out; }
-    .done { fill: #38b05c; animation: pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1); transform-origin: center; }
+    .done { fill: var(--progress); animation: pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1); transform-origin: center; }
     .tick { fill: none; stroke: white; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
             stroke-dasharray: 18; animation: draw 360ms 120ms ease-out backwards; }
     @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
