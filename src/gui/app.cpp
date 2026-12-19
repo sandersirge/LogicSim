@@ -1435,7 +1435,8 @@ int App::run(const Options& options) {
 			editor_.mouseMoved(*options.mouse);
 			editor_.setMouseOver(true);
 		} else {
-			editor_.setMouseOver(mouseInWindow_ && !ImGui::GetIO().WantCaptureMouse);
+			editor_.setMouseOver(options.screenshot.empty() && mouseInWindow_ &&
+			                     !ImGui::GetIO().WantCaptureMouse);
 		}
 		editor_.draw(ImGui::GetBackgroundDrawList());
 		updateTitle();

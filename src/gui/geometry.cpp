@@ -216,4 +216,40 @@ std::vector<Point> routeAround(Point from, Point to, const std::vector<std::vect
 	return {};
 }
 
+void Bounds::add(ImVec2 min, ImVec2 max) {
+	x0 = std::min(x0, min.x);
+	y0 = std::min(y0, min.y);
+	x1 = std::max(x1, max.x);
+	y1 = std::max(y1, max.y);
+}
+
+Camera fittedCamera(ImVec2 min, ImVec2 max, const Bounds& layout,
+                    const std::function<Bounds(float scale)>& drawnAt) {
+	constexpr float MARGIN = 1.5f;                                 // grid units around the circuit
+	constexpr float SMALLEST = 0.2f * GRID, LARGEST = 2.5f * GRID; // a small circuit is not blown up
+	const float width = max.x - min.x, height = max.y - min.y;
+	auto fits = [&](const Bounds& b, float scale) {
+		return (b.x1 - b.x0 + 2 * MARGIN) * scale <= width && (b.y1 - b.y0 + 2 * MARGIN) * scale <= height;
+	};
+	const float largest = std::min({width / (layout.x1 - layout.x0 + 2 * MARGIN),
+	                                height / (layout.y1 - layout.y0 + 2 * MARGIN), LARGEST});
+	float low = 0.f, high = largest;
+	if (fits(drawnAt(high), high)) {
+		low = high;
+	} else {
+		for (int i = 0; i < 20; i++) {
+			float middle = (low + high) / 2;
+			(fits(drawnAt(middle), middle) ? low : high) = middle;
+		}
+	}
+	const bool notesFit = low >= 0.6f * largest;
+	const float scale = std::clamp(notesFit ? low : largest, SMALLEST, LARGEST);
+	const Bounds b = notesFit ? drawnAt(scale) : layout;
+	Camera camera;
+	camera.zoom = scale / GRID;
+	camera.offset = {min.x + width / 2 - (b.x0 + b.x1) / 2 * scale,
+	                 min.y + height / 2 - (b.y0 + b.y1) / 2 * scale};
+	return camera;
+}
+
 } // namespace gui

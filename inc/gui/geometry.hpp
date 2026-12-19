@@ -5,6 +5,7 @@
 
 #include <imgui.h>
 
+#include <functional>
 #include <vector>
 
 namespace gui {
@@ -66,5 +67,17 @@ std::vector<Segment> wireOverlaps(const std::vector<std::vector<Point>>& paths, 
 // no column works.
 std::vector<Point> routeAround(Point from, Point to, const std::vector<std::vector<Point>>& others,
                                const std::vector<Point>& avoid = {});
+
+struct Bounds {
+	float x0, y0, x1, y1;
+	void add(ImVec2 min, ImVec2 max);
+};
+
+// The camera that shows everything between min and max on the screen, as large as it can. `layout`:
+// the parts as laid out; `drawnAt`: the bounds as drawn at a scale (pixels per grid unit), larger as
+// notes do not get smaller than they can be read. Where the notes would cost more than 40% of the
+// size, the circuit goes first and they may run out of view.
+Camera fittedCamera(ImVec2 min, ImVec2 max, const Bounds& layout,
+                    const std::function<Bounds(float scale)>& drawnAt);
 
 } // namespace gui

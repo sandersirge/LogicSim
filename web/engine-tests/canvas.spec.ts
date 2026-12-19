@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Animator, HoverFade, approach, easeOut } from '../src/app/canvas/animator';
 import {
-  Camera, cutPath, gridPoints, junctions, localToWorld, pathLength, pinPosition, rotatedSize, wirePath, worldToLocal,
+  Camera, cutPath, fittedCamera, gridPoints, junctions, localToWorld, pathLength, pinPosition, rotatedSize, wirePath, worldToLocal,
   zoomedAt,
 } from '../src/app/canvas/geometry';
 import { COLORS, mix, parseColor, valueColor } from '../src/app/canvas/painter';
@@ -177,5 +177,34 @@ describe('hover', () => {
     expect(fade.level('wire 0')).toBe(0);
     fade.step('wire 2', 1, true); // reduced motion: at once
     expect(fade.level('wire 2')).toBe(1);
+  });
+});
+
+describe('fit', () => {
+  // A circuit 100 x 40 with a note of a fixed size in pixels centred on its right edge
+  const layout = { x0: 0, y0: 0, x1: 100, y1: 40 };
+  const note = (pixels: number) => (scale: number) => ({ ...layout, x1: Math.max(100, 100 + pixels / 2 / scale) });
+
+  it('fills the view with the circuit', () => {
+    const camera = fittedCamera(1030, 2000, layout, () => layout);
+    expect(camera.scale).toBeCloseTo(10);
+    expect(camera.toScreen({ x: 50, y: 20 })).toEqual({ x: 515, y: 1000 });
+  });
+
+  it('makes room for a note that stays large', () => {
+    const camera = fittedCamera(1030, 2000, layout, note(200));
+    expect(camera.toScreen({ x: 100, y: 0 }).x + 100).toBeLessThanOrEqual(1030);
+    expect(camera.toScreen({ x: 0, y: 0 }).x).toBeGreaterThanOrEqual(0);
+    expect(camera.scale).toBeGreaterThan(8.9); // and not more than needed
+  });
+
+  it('shows the circuit when the note cannot fit', () => {
+    const camera = fittedCamera(1030, 2000, layout, note(3000));
+    expect(camera.scale).toBeCloseTo(10);
+    expect(camera.toScreen({ x: 50, y: 20 }).x).toBeCloseTo(515);
+  });
+
+  it('does not blow up a small circuit', () => {
+    expect(fittedCamera(1000, 1000, { x0: 0, y0: 0, x1: 2, y1: 2 }, () => ({ x0: 0, y0: 0, x1: 2, y1: 2 })).zoom).toBe(2.5);
   });
 });

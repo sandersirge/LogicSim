@@ -76,6 +76,8 @@ constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
 constexpr float PIN_LABEL_PIXELS = 9.f;
 constexpr float TITLE_PIXELS = 11.f;
 constexpr float NOTE_PIXELS = 14.f;
+// Notes of more than two lines, zoomed far out: larger they would cover each other
+constexpr float LONG_NOTE_PIXELS = 8.f;
 
 ImU32 dim(ImU32 color, float factor) {
 	auto channel = [&](int shift) {
@@ -83,6 +85,19 @@ ImU32 dim(ImU32 color, float factor) {
 	};
 	return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) | channel(IM_COL32_B_SHIFT) |
 	       (color & IM_COL32_A_MASK);
+}
+
+ImFont* font(float pixels) {
+	for (ImFont* font : canvasFonts) {
+		if (font->FontSize >= pixels) {
+			return font;
+		}
+	}
+	return canvasFonts.empty() ? ImGui::GetFont() : canvasFonts.back();
+}
+
+ImVec2 measure(std::string_view s, float pixels) {
+	return font(pixels)->CalcTextSizeA(pixels, FLT_MAX, 0.f, s.data(), s.data() + s.size());
 }
 
 // Draws one component in its own layout coordinates; every point goes through the rotation
@@ -203,18 +218,6 @@ struct Painter {
 		return pixels < 6.f ? 0.f : pixels;
 	}
 
-	ImVec2 measure(std::string_view s, float pixels) const {
-		return font(pixels)->CalcTextSizeA(pixels, FLT_MAX, 0.f, s.data(), s.data() + s.size());
-	}
-	static ImFont* font(float pixels) {
-		for (ImFont* font : canvasFonts) {
-			if (font->FontSize >= pixels) {
-				return font;
-			}
-		}
-		return canvasFonts.empty() ? ImGui::GetFont() : canvasFonts.back();
-	}
-
 	void drawText(ImVec2 center, std::string_view s, float pixels, ImU32 color) const {
 		ImVec2 extent = measure(s, pixels);
 		list->AddText(font(pixels), pixels, ImVec2{center.x - extent.x / 2, center.y - extent.y / 2},
@@ -247,14 +250,8 @@ struct Painter {
 
 	// A text note: a card as large as its text
 	void note() const {
-		const std::string& s = c.props.text;
-		float pixels = textPixels(s, 0.7f, 3.f, NOTE_PIXELS);
-		if (pixels == 0.f) {
-			return;
-		}
-		ImVec2 text = measure(s, pixels);
-		boxedText(at(w() / 2, h() / 2), s, pixels, {text.x + pixels * 1.2f, text.y + pixels * 0.8f}, 0.8f,
-		          0.55f);
+		NoteBox box = noteBox(c.props.text, camera.scale());
+		boxedText(at(w() / 2, h() / 2), c.props.text, box.pixels, box.size, 0.8f, 0.55f);
 	}
 
 	// The frame and tint around a selected part
@@ -624,6 +621,17 @@ void drawBody(const Painter& p, const Library& library) {
 }
 
 } // namespace
+
+NoteBox noteBox(const std::string& text, float scale) {
+	const bool isLong = std::ranges::count(text, '\n') > 1;
+	const float pixels =
+	    std::max(0.7f * scale, isLong ? std::clamp(scale, LONG_NOTE_PIXELS, NOTE_PIXELS) : NOTE_PIXELS);
+	if (ImGui::GetCurrentContext() == nullptr || font(pixels) == nullptr) {
+		return {pixels, {0.f, 0.f}}; // in tests, or before the first frame
+	}
+	ImVec2 size = measure(text, pixels);
+	return {pixels, {size.x + pixels * 1.2f, size.y + pixels * 0.8f}};
+}
 
 void setCanvasFonts(std::vector<ImFont*> fonts) {
 	canvasFonts = std::move(fonts);

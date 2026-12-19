@@ -34,6 +34,7 @@ export class Camera {
 }
 
 export const MIN_ZOOM = 0.2;
+const MAX_FIT_ZOOM = 2.5; // a small circuit is not blown up further
 export const MAX_ZOOM = 5;
 
 /** The camera after zooming by `factor` around a screen point (which stays where it is) */
@@ -188,7 +189,43 @@ export function junctions(circuit: Circuit, library: Library): { at: Point; sour
 }
 
 /** The smallest box around every part and bend (for fitting the view) */
-export function circuitBounds(circuit: Circuit, library: Library): { x0: number; y0: number; x1: number; y1: number } | null {
+export interface Bounds {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const FIT_MARGIN = 1.5; // grid units around the circuit
+
+/** The camera that shows everything in a view of this size, as large as it can. `layout`: the parts as
+    laid out; `drawnAt`: the bounds as drawn at a scale (pixels per grid unit), larger as notes do not
+    get smaller than they can be read. Where the notes would cost more than 40% of the size, the
+    circuit goes first and they may run out of view. */
+export function fittedCamera(width: number, height: number, layout: Bounds, drawnAt: (scale: number) => Bounds): Camera {
+  const fits = (b: Bounds, scale: number) =>
+    (b.x1 - b.x0 + 2 * FIT_MARGIN) * scale <= width && (b.y1 - b.y0 + 2 * FIT_MARGIN) * scale <= height;
+  const largest = Math.min(width / (layout.x1 - layout.x0 + 2 * FIT_MARGIN), height / (layout.y1 - layout.y0 + 2 * FIT_MARGIN));
+  let low = 0;
+  let high = Math.min(largest, MAX_FIT_ZOOM * GRID);
+  if (fits(drawnAt(high), high)) {
+    low = high;
+  } else {
+    for (let i = 0; i < 20; i++) {
+      const middle = (low + high) / 2;
+      if (fits(drawnAt(middle), middle)) low = middle;
+      else high = middle;
+    }
+  }
+  const notesFit = low >= 0.6 * Math.min(largest, MAX_FIT_ZOOM * GRID);
+  const camera = new Camera();
+  camera.zoom = Math.min(Math.max((notesFit ? low : largest) / GRID, MIN_ZOOM), MAX_FIT_ZOOM);
+  const b = notesFit ? drawnAt(camera.scale) : layout;
+  camera.offset = { x: width / 2 - ((b.x0 + b.x1) / 2) * camera.scale, y: height / 2 - ((b.y0 + b.y1) / 2) * camera.scale };
+  return camera;
+}
+
+export function circuitBounds(circuit: Circuit, library: Library): Bounds | null {
   if (circuit.components.length === 0) return null;
   let x0 = Infinity;
   let y0 = Infinity;

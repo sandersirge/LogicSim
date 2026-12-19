@@ -7,6 +7,7 @@
 #include "gui/tour.hpp"
 
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <format>
 
@@ -52,9 +53,29 @@ const Component* find(const gui::Editor& e, Kind kind) {
 	return nullptr;
 }
 
+void fitTest() {
+	// A circuit 100 x 40 with a note of a fixed size in pixels centred on its right edge
+	const gui::Bounds layout{0.f, 0.f, 100.f, 40.f};
+	auto fit = [&](float pixels) {
+		return gui::fittedCamera({50.f, 0.f}, {1080.f, 2000.f}, layout, [&](float scale) {
+			gui::Bounds b = layout;
+			b.add({100.f, 0.f}, {100.f + pixels / 2 / scale, 0.f});
+			return b;
+		});
+	};
+	auto x = [](const gui::Camera& c, float world) { return c.toScreen(ImVec2{world, 0.f}).x; };
+	gui::Camera plain = fit(0.f), small = fit(200.f), huge = fit(3000.f);
+	check(std::abs(plain.scale() - 10.f) < 0.01f && std::abs(x(plain, 50.f) - 565.f) < 0.1f,
+	      "Fit fills the view with the circuit");
+	check(x(small, 0.f) >= 50.f && x(small, 100.f) + 100.f <= 1080.f && small.scale() > 8.9f,
+	      "Fit makes room for a note that stays large");
+	check(std::abs(huge.scale() - 10.f) < 0.01f, "Fit shows the circuit when a note cannot fit");
+}
+
 } // namespace
 
 int main() {
+	fitTest();
 	gui::Editor e;
 	e.setRunning(false);
 

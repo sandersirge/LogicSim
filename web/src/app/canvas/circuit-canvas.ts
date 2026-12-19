@@ -11,9 +11,9 @@ import { ComponentSpec } from '../engine/components';
 import { EditorService } from '../editor/editor.service';
 import { HoverFade, approach, easeOut } from './animator';
 import {
-  Camera, GRID, MIN_ZOOM, Vec, circuitBounds, cutPath, localToWorld, pathLength, rotatedSize, wirePath, zoomedAt,
+  Bounds, Camera, GRID, Vec, circuitBounds, cutPath, fittedCamera, localToWorld, pathLength, rotatedSize, wirePath, zoomedAt,
 } from './geometry';
-import { COLORS, FONT, NOTE_PIXELS, css, drawComponent, drawGrid, mix, strokePath, valueColor } from './painter';
+import { COLORS, css, drawComponent, drawGrid, mix, noteBox, strokePath, valueColor } from './painter';
 
 const CAMERA_MS = 90; // time constant of zoom and fit easing
 const INERTIA_MS = 260; // how long a flung pan keeps going
@@ -138,26 +138,10 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   /** Fits the circuit in view (eased) */
   fit(animate = true): void {
     if (!this.ctx) return;
-    const next = new Camera();
+    let next = new Camera();
     next.offset = { x: 2 * GRID, y: 2 * GRID };
-    // Notes are drawn at least 14 px tall, so zoomed out they grow past their boxes: a few rounds
-    // of fitting with the notes measured at the zoom found in the round before
-    let zoom = 1;
-    for (let round = 0; round < 4; round++) {
-      const bounds = this.boundsAt(zoom);
-      if (!bounds || this.width === 0) break;
-      const margin = 1.5;
-      zoom = Math.min(
-        this.width / ((bounds.x1 - bounds.x0 + 2 * margin) * GRID),
-        this.height / ((bounds.y1 - bounds.y0 + 2 * margin) * GRID),
-      );
-      next.zoom = Math.min(Math.max(zoom, MIN_ZOOM), 2.5);
-      next.offset = {
-        x: this.width / 2 - ((bounds.x0 + bounds.x1) / 2) * next.scale,
-        y: this.height / 2 - ((bounds.y0 + bounds.y1) / 2) * next.scale,
-      };
-      zoom = next.zoom;
-    }
+    const layout = circuitBounds(this.editor.current(), this.editor.doc.library);
+    if (layout && this.width > 0) next = fittedCamera(this.width, this.height, layout, (scale) => this.withNotes(layout, scale));
     this.target = next;
     this.fitted = next.copy();
     this.velocity = { x: 0, y: 0 };
@@ -173,26 +157,19 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     return !!f && Math.abs(f.zoom - t.zoom) < 1e-6 && Math.abs(f.offset.x - t.offset.x) < 0.5 && Math.abs(f.offset.y - t.offset.y) < 0.5;
   }
 
-  /** The circuit's bounds with each note as wide as it is drawn at this zoom */
-  private boundsAt(zoom: number): { x0: number; y0: number; x1: number; y1: number } | null {
-    const circuit = this.editor.current();
-    const bounds = circuitBounds(circuit, this.editor.doc.library);
-    if (!bounds || !this.ctx) return null;
-    const scale = GRID * zoom;
-    for (const c of circuit.components) {
+  /** The circuit's bounds with each note as large as it is drawn at this scale */
+  private withNotes(layout: Bounds, scale: number): Bounds {
+    const bounds = { ...layout };
+    for (const c of this.editor.current().components) {
       if (c.kind !== 'text') continue;
       const size = rotatedSize(c, this.editor.specOf(c));
-      const pixels = Math.max(0.7 * scale, NOTE_PIXELS);
-      this.ctx.font = `${pixels}px ${FONT}`;
-      const lines = c.props.text.split('\n');
-      const w = Math.max(...lines.map((l) => this.ctx!.measureText(l).width)) / scale;
-      const h = (lines.length * 1.2 * pixels) / scale;
+      const note = noteBox(this.ctx!, c.props.text, scale);
       const cx = c.pos.x + size.x / 2;
       const cy = c.pos.y + size.y / 2;
-      bounds.x0 = Math.min(bounds.x0, cx - w / 2);
-      bounds.x1 = Math.max(bounds.x1, cx + w / 2);
-      bounds.y0 = Math.min(bounds.y0, cy - h / 2);
-      bounds.y1 = Math.max(bounds.y1, cy + h / 2);
+      bounds.x0 = Math.min(bounds.x0, cx - note.w / 2 / scale);
+      bounds.x1 = Math.max(bounds.x1, cx + note.w / 2 / scale);
+      bounds.y0 = Math.min(bounds.y0, cy - note.h / 2 / scale);
+      bounds.y1 = Math.max(bounds.y1, cy + note.h / 2 / scale);
     }
     return bounds;
   }

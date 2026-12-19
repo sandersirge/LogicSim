@@ -64,6 +64,13 @@ struct Spotlight {
 
 // The background: the light under the mouse, its rings and the grid's dots (brighter in the light)
 void drawGrid(ImDrawList* list, const Camera& camera, ImVec2 min, ImVec2 max, const Spotlight& spot = {});
+// How a note is drawn at a scale (pixels per grid unit): the height of its text, and its card, in
+// pixels (an empty card while there is no font)
+struct NoteBox {
+	float pixels;
+	ImVec2 size;
+};
+NoteBox noteBox(const std::string& text, float scale);
 void drawComponent(ImDrawList* list, const Camera& camera, const Component& c, const ComponentSpec& spec,
                    const Look& look, const Library& library);
 void drawWire(ImDrawList* list, const Camera& camera, const std::vector<Point>& path, ImU32 color,

@@ -72,7 +72,8 @@ export function parseColor(hex: string, fallback: Rgb): Rgb {
 // Text sizes in pixels that keep the canvas readable when zoomed out
 const PIN_LABEL_PIXELS = 9;
 const TITLE_PIXELS = 11;
-export const NOTE_PIXELS = 14;
+const NOTE_PIXELS = 14;
+const LONG_NOTE_PIXELS = 8; // notes of more than two lines, zoomed far out: larger they would cover each other
 export const FONT = 'system-ui, "Segoe UI", sans-serif';
 
 export interface Look {
@@ -87,6 +88,18 @@ export interface Look {
   glow?: { strength: number; color: Rgb };
   /** LED brightness 0..1 (fades), switch knob position 0..1 (slides) */
   level?: number;
+}
+
+function textWidth(ctx: CanvasRenderingContext2D, s: string, pixels: number): number {
+  ctx.font = `${pixels}px ${FONT}`;
+  return Math.max(...s.split('\n').map((l) => ctx.measureText(l).width));
+}
+
+/** How a note is drawn at a scale (pixels per grid unit): the height of its text, and its card, in pixels */
+export function noteBox(ctx: CanvasRenderingContext2D, text: string, scale: number): { pixels: number; w: number; h: number } {
+  const lines = text.split('\n').length;
+  const pixels = Math.max(0.7 * scale, lines > 2 ? Math.min(Math.max(scale, LONG_NOTE_PIXELS), NOTE_PIXELS) : NOTE_PIXELS);
+  return { pixels, w: textWidth(ctx, text, pixels) + pixels * 1.2, h: pixels * (1.2 * lines + 0.6) };
 }
 
 class Painter {
@@ -258,18 +271,19 @@ class Painter {
   }
 
   textWidth(s: string, pixels: number): number {
-    this.ctx.font = `${pixels}px ${FONT}`;
-    return Math.max(...s.split('\n').map((l) => this.ctx.measureText(l).width));
+    return textWidth(this.ctx, s, pixels);
   }
 
+  /** Centred; several lines start at the same place, so that tables in notes line up */
   drawText(center: Vec, s: string, pixels: number, color: Rgb): void {
     const ctx = this.ctx;
+    const lines = s.split('\n');
+    const x = lines.length > 1 ? center.x - this.textWidth(s, pixels) / 2 : center.x;
     ctx.font = `${pixels}px ${FONT}`;
     ctx.fillStyle = this.col(color);
-    ctx.textAlign = 'center';
+    ctx.textAlign = lines.length > 1 ? 'left' : 'center';
     ctx.textBaseline = 'middle';
-    const lines = s.split('\n');
-    lines.forEach((l, i) => ctx.fillText(l, center.x, center.y + (i - (lines.length - 1) / 2) * pixels * 1.2));
+    lines.forEach((l, i) => ctx.fillText(l, x, center.y + (i - (lines.length - 1) / 2) * pixels * 1.2));
   }
 
   /** Text in a box with a border, w by h pixels around its centre */
@@ -300,11 +314,8 @@ class Painter {
 
   /** A text note: a card as large as its text */
   note(center: Vec): void {
-    const s = this.c.props.text;
-    const pixels = this.textPixels(s, 0.7, 3, NOTE_PIXELS);
-    if (pixels === 0) return;
-    const lines = s.split('\n').length;
-    this.boxedText(center, s, pixels, this.textWidth(s, pixels) + pixels * 1.2, pixels * (1.2 * lines + 0.6), 0.8, 0.55);
+    const { pixels, w, h } = noteBox(this.ctx, this.c.props.text, this.camera.scale);
+    this.boxedText(center, this.c.props.text, pixels, w, h, 0.8, 0.55);
   }
 
   /** The frame and tint around a selected part */

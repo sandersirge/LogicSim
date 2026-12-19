@@ -1282,29 +1282,31 @@ void Editor::fitView() {
 		camera_.offset = {canvasMin_.x + 2 * GRID, canvasMin_.y + 2 * GRID};
 		return;
 	}
-	float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+	Bounds layout{1e9f, 1e9f, -1e9f, -1e9f};
 	for (const Component& c : current().components) {
 		ImVec2 size = rotatedSize(c, specOf(c));
-		x0 = std::min(x0, static_cast<float>(c.pos.x));
-		y0 = std::min(y0, static_cast<float>(c.pos.y) - 1.f); // room for labels
-		x1 = std::max(x1, static_cast<float>(c.pos.x) + size.x);
-		y1 = std::max(y1, static_cast<float>(c.pos.y) + size.y);
+		float x = static_cast<float>(c.pos.x), y = static_cast<float>(c.pos.y);
+		layout.add({x, y - 1.f}, {x + size.x, y + size.y}); // room for labels
 	}
 	for (const Wire& w : current().wires) {
 		for (Point b : w.bends) {
-			x0 = std::min(x0, static_cast<float>(b.x));
-			y0 = std::min(y0, static_cast<float>(b.y));
-			x1 = std::max(x1, static_cast<float>(b.x));
-			y1 = std::max(y1, static_cast<float>(b.y));
+			ImVec2 at{static_cast<float>(b.x), static_cast<float>(b.y)};
+			layout.add(at, at);
 		}
 	}
-	float margin = 2.f;
-	float width = canvasMax_.x - canvasMin_.x, height = canvasMax_.y - canvasMin_.y;
-	float zoom = std::min(width / ((x1 - x0 + 2 * margin) * GRID), height / ((y1 - y0 + 2 * margin) * GRID));
-	camera_.zoom = std::clamp(zoom, 0.2f, 2.5f);
-	float s = camera_.scale();
-	camera_.offset = {canvasMin_.x + width / 2 - (x0 + x1) / 2 * s,
-	                  canvasMin_.y + height / 2 - (y0 + y1) / 2 * s};
+	camera_ = fittedCamera(canvasMin_, canvasMax_, layout, [&](float scale) {
+		Bounds drawn = layout;
+		for (const Component& c : current().components) {
+			if (c.kind == Kind::Text) {
+				ImVec2 size = rotatedSize(c, specOf(c)), note = noteBox(c.props.text, scale).size;
+				float x = static_cast<float>(c.pos.x) + size.x / 2,
+				      y = static_cast<float>(c.pos.y) + size.y / 2;
+				float w = note.x / 2 / scale, h = note.y / 2 / scale;
+				drawn.add({x - w, y - h}, {x + w, y + h});
+			}
+		}
+		return drawn;
+	});
 }
 
 // --------------------------------------------------------------------------------- Simulation
