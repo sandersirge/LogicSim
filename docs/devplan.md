@@ -1,9 +1,9 @@
 # Development plan
 
-What is done and what is left. All ten milestones are done: **v1.4.0 is released** with the
-assembler, the truth table, the timing diagram, wire auto-routing and tri-state buses, and
-LogicSim also runs in the browser (milestone 10). Milestones 11, the new look, and 12, quicker
-editing, are done since and not released yet. What is still open is listed under "Open items".
+What is done and what is left. All twelve milestones are done:
+[v1.5.0](https://github.com/sandersirge/LogicSim/releases/tag/v1.5.0) has the new look
+(milestone 11) and quicker editing, the command list, the light theme and pictures (milestone 12).
+LogicSim also runs in the browser (milestone 10). What is still open is listed under "Open items".
 
 ## Done
 

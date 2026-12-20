@@ -159,8 +159,8 @@ After changing the drawing run `make icons` (or build the `logicsim_icons` targe
   --ignore-missing`). The version in `project()` in `CMakeLists.txt` should match the tag:
 
 ```shell
-git tag -s v1.4.0 -m "LogicSim 1.4.0"
-git push origin v1.4.0
+git tag -s v1.5.0 -m "LogicSim 1.5.0"
+git push origin v1.5.0
 ```
 
 ## 8. Troubleshooting
