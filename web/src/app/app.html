@@ -50,6 +50,9 @@
     @if (service.timingOpen()) {
       <app-timing-panel />
     }
+    @if (service.contextMenu(); as menu) {
+      <app-context-menu [at]="menu" [items]="contextItems()" (closed)="service.contextMenu.set(null)" />
+    }
     @if (breadcrumbs().length > 0) {
       <nav class="breadcrumbs" aria-label="Chip being edited">
         @for (level of breadcrumbs(); track $index; let last = $last) {

@@ -39,6 +39,9 @@ interface Snapshot {
   editPath: string[];
 }
 
+/** What a secondary click was on */
+export type ContextTarget = 'part' | 'wire' | 'pin' | 'empty';
+
 export class Editor {
   doc = new Document();
   name = 'Untitled';
@@ -99,6 +102,10 @@ export class Editor {
   private eventTimer = 0;
   /** The pin a secondary click on a pin or wire offers for the timing diagram */
   contextPin: PinRef | null = null;
+  /** What the last secondary click was on (its menu); null when it only cancelled something */
+  contextTarget: ContextTarget | null = null;
+  /** The last nudge: more of them in a row are one undo step */
+  private nudged = '';
 
   constructor() {
     this.newDocument();
@@ -409,14 +416,51 @@ export class Editor {
     return [`${added} chip${added === 1 ? '' : 's'} imported.`, ...messages];
   }
 
-  /** A double click: opens the chip under the pointer */
-  doubleClick(world: Vec): void {
+  /** A double click: opens the chip under the pointer; returns the part whose text to edit in place, or -1 */
+  doubleClick(world: Vec): number {
     this.mouse = world;
+    const label = this.labelAt(world);
+    if (label >= 0) return this.canEditText(label) ? label : -1;
     const c = this.current().find(this.componentAt(world));
-    if (c && c.kind === 'chip' && this.doc.library.find(c.props.chip)) {
+    if (!c) return -1;
+    if (c.kind === 'chip' && this.doc.library.find(c.props.chip)) {
       this.endGesture(true);
       this.enterChip(c.props.chip);
+      return -1;
     }
+    // Two quick clicks on a switch flip it twice
+    return this.canEditText(c.id) && !this.isInteractive(c) ? c.id : -1;
+  }
+
+  /** The part whose name is under the point, or -1 */
+  private labelAt(world: Vec): number {
+    for (const c of this.current().components) {
+      if (c.label === '' || c.kind === 'text') continue;
+      const size = rotatedSize(c, this.specOf(c));
+      const half = Math.max(size.x, 0.4 * c.label.length) / 2;
+      if (Math.abs(world.x - c.pos.x - size.x / 2) <= half && world.y >= c.pos.y - 1 && world.y < c.pos.y) return c.id;
+    }
+    return -1;
+  }
+
+  canEditText(id: number): boolean {
+    return this.current().find(id) !== undefined && !this.isLocked(id);
+  }
+
+  /** What editing a part in place changes: the text of a note, the name of a tunnel, else the label */
+  textOf(id: number): string {
+    const c = this.current().find(id);
+    return !c ? '' : c.kind === 'text' || c.kind === 'tunnel' ? c.props.text : c.label;
+  }
+
+  /** Sets it: one undo step */
+  setText(id: number, text: string): void {
+    const c = this.current().find(id);
+    if (!c) return;
+    this.endEdit();
+    if (c.kind === 'text' || c.kind === 'tunnel') this.editComponent(id, c.label, { ...c.props, text });
+    else this.editComponent(id, text, c.props);
+    this.endEdit();
   }
 
   // --------------------------------------------------------------------------------- Selection
@@ -500,8 +544,17 @@ export class Editor {
     return this.clipboard.components.length > 0;
   }
 
-  paste(): void {
+  /** Pastes next to the original, or with its top left corner at a grid point */
+  paste(at?: Vec): void {
     if (!this.canPaste()) return;
+    if (at) {
+      const corner = this.snapped(at);
+      const parts = this.clipboard.components;
+      const left = Math.min(...parts.map((c) => c.pos.x));
+      const top = Math.min(...parts.map((c) => c.pos.y));
+      this.pasteCircuit(this.clipboard, { x: corner.x - left, y: corner.y - top });
+      return;
+    }
     this.pasteCount++;
     this.pasteCircuit(this.clipboard, { x: 2 * this.pasteCount, y: 2 * this.pasteCount });
   }
@@ -739,6 +792,13 @@ export class Editor {
     const dx = total.x - this.moved.x;
     const dy = total.y - this.moved.y;
     if (dx === 0 && dy === 0) return;
+    this.shiftSelection(dx, dy);
+    this.moved = total;
+    this.findJunctions();
+  }
+
+  /** Moves the selected parts, and the bends of the wires between them */
+  private shiftSelection(dx: number, dy: number): void {
     const moves = (id: number) => this.selected.has(id) && !this.isLocked(id);
     for (const id of this.selected) {
       const c = this.current().find(id);
@@ -747,8 +807,16 @@ export class Editor {
     for (const w of this.current().wires) {
       if (moves(w.from.component) && moves(w.to.component)) w.bends = w.bends.map((b) => ({ x: b.x + dx, y: b.y + dy }));
     }
-    this.moved = total;
-    this.findJunctions();
+  }
+
+  /** Moves the selection by grid steps (the arrow keys); several in a row are one undo step */
+  nudge(dx: number, dy: number): void {
+    if (this.mode !== 'idle' || ![...this.selected].some((id) => !this.isLocked(id))) return;
+    const now = () => `${this.version} ${[...this.selected].join()}`;
+    if (this.nudged !== now()) this.beginChange();
+    this.shiftSelection(dx, dy);
+    this.afterMove();
+    this.nudged = now();
   }
 
   /** The main button went up */
@@ -796,22 +864,34 @@ export class Editor {
     }
   }
 
-  /** A secondary click (not a drag): cancels wiring and placing; on a pin or wire it offers the
-   *  signal for the timing diagram (contextPin) */
+  /** A secondary click (not a drag): cancels wiring and placing, else selects what it is on and
+   *  says what that is (contextTarget, and contextPin for the timing diagram) */
   secondaryClick(world: Vec = this.mouse): void {
     this.contextPin = null;
+    this.contextTarget = null;
     if (this.mode === 'wiring' || this.mode === 'placing') {
       this.mode = 'idle';
       this.wireBends = [];
       return;
     }
     const pin = this.pinAt(world);
+    const part = pin ? -1 : this.componentAt(world);
+    const wire = pin || part >= 0 ? -1 : this.wireAt(world);
     if (pin) {
       this.contextPin = pin;
-      return;
+      this.contextTarget = 'pin';
+    } else if (part >= 0) {
+      if (!this.selected.has(part)) this.selected = new Set([part]);
+      this.selectedWire = -1;
+      this.contextTarget = 'part';
+    } else if (wire >= 0) {
+      this.contextPin = { ...this.current().wires[wire].from };
+      this.selected.clear();
+      this.selectedWire = wire;
+      this.contextTarget = 'wire';
+    } else {
+      this.contextTarget = 'empty';
     }
-    const wire = this.wireAt(world);
-    if (wire >= 0) this.contextPin = { ...this.current().wires[wire].from };
   }
 
   private isOutput(spec: ComponentSpec, pin: number): boolean {

@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { INSTRUCTIONS, WORD_BITS, assemble, errorText, listing } from '../engine/assembler';
 import { Component as Part, countInstances } from '../engine/circuit';
 import { Props, cloneProps, hasProp, info, partWidths } from '../engine/components';
-import { css, parseColor, valueColor } from '../canvas/painter';
+import { css, parseColor, valueTextColor } from '../canvas/painter';
 import { EditorService } from '../editor/editor.service';
 
 const hex2 = (n: number) => n.toString(16).padStart(2, '0');
@@ -64,7 +64,7 @@ export class Properties {
     const e = this.editor;
     if (v.type === 'wire') {
       const value = e.pinValue(v.wire.from.component, v.wire.from.pin);
-      return { value: value.binary(), more: value.width > 1 ? `= ${value.hex()} = ${value.decimal()}` : '', color: css(valueColor(value)), memory: [] as string[] };
+      return { value: value.binary(), more: value.width > 1 ? `= ${value.hex()} = ${value.decimal()}` : '', color: css(valueTextColor(value)), memory: [] as string[] };
     }
     if (v.type === 'part' && (v.part.kind === 'ram' || v.part.kind === 'rom')) {
       const prim = e.compiled.prim(v.part.id);

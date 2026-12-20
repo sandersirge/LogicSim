@@ -20,6 +20,7 @@ export const COLORS = {
   selected: [69, 224, 255] as Rgb,
   error: [255, 92, 108] as Rgb,
   zero: [32, 122, 78] as Rgb,
+  zeroText: [82, 184, 128] as Rgb, // a 0 written on a part: lighter, so that it can be read
   one: [92, 240, 138] as Rgb,
   unknown: [98, 126, 255] as Rgb,
   partly: [222, 184, 84] as Rgb,
@@ -61,6 +62,12 @@ export function valueColor(v: Value): Rgb {
   if (v.isX) return COLORS.unknown;
   if (!v.fullyKnown) return COLORS.partly;
   return v.bits !== 0 ? COLORS.one : COLORS.zero;
+}
+
+/** The colour of a value written as text */
+export function valueTextColor(v: Value): Rgb {
+  const color = valueColor(v);
+  return color === COLORS.zero ? COLORS.zeroText : color;
 }
 
 export function parseColor(hex: string, fallback: Rgb): Rgb {
@@ -521,7 +528,7 @@ function drawBody(p: Painter): void {
         for (let i = 0; i < width; i++) {
           const bit = width - 1 - i;
           const b = Value.make(v.bits >>> bit, v.known >>> bit, 1);
-          p.text(cell * (i + 0.5), 1, b.binary(), 0.6, valueColor(b));
+          p.text(cell * (i + 0.5), 1, b.binary(), 0.6, valueTextColor(b));
         }
       }
       break;
@@ -530,7 +537,7 @@ function drawBody(p: Painter): void {
       const v = p.pin('in');
       p.box(0, 0.3, w, h - 0.3, [26, 30, 38], 0.2);
       const s = v.width === 1 ? v.binary() : `${v.hex()} ${v.decimal()}`;
-      p.title(w / 2, 1, s, v.width > 8 ? 0.42 : 0.55, valueColor(v), w - 0.2);
+      p.title(w / 2, 1, s, v.width > 8 ? 0.42 : 0.55, valueTextColor(v), w - 0.2);
       break;
     }
     case 'seven_segment':
@@ -555,7 +562,7 @@ function drawBody(p: Painter): void {
     }
     case 'tunnel':
       p.polygon([{ x: 0, y: 1 }, { x: 0.7, y: 0.35 }, { x: w, y: 0.35 }, { x: w, y: 1.65 }, { x: 0.7, y: 1.65 }], p.body);
-      p.title(1.8, 1, c.props.text, 0.55, valueColor(p.pin('io')), w - 0.7);
+      p.title(1.8, 1, c.props.text, 0.55, valueTextColor(p.pin('io')), w - 0.7);
       break;
     case 'text':
       p.note(p.at(w / 2, h / 2));
@@ -603,7 +610,7 @@ function drawBody(p: Painter): void {
       p.title(w / 2, h / 2 - (showsValue ? 0.45 : 0), titles[c.kind] ?? '', 0.6, COLORS.text, w - 0.6);
       if (showsValue) {
         const q = p.pin('Q');
-        p.title(w / 2, h / 2 + 0.45, q.hex(), 0.6, valueColor(q), w - 0.6);
+        p.title(w / 2, h / 2 + 0.45, q.hex(), 0.6, valueTextColor(q), w - 0.6);
       }
       p.pinLabels(0.5);
       p.clockMarks();

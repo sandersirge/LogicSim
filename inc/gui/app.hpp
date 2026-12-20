@@ -43,6 +43,8 @@ public:
 		bool timing = false;              // show View > Timing diagram
 		std::optional<ImVec2> mouse;      // the mouse is here in the window (for screenshots)
 		bool collapse = false;            // both side panels collapsed (for screenshots)
+		std::string show;                 // for screenshots: "menu" (of what is under the mouse) or
+		                                  // "text" (the selected part's, being edited)
 	};
 	int run(const Options& options);
 
@@ -61,6 +63,7 @@ private:
 	void confirmDialog();
 	void messageDialog();
 	void chipDialog();
+	void newChip(); // opens it, for the selection
 	void aboutDialog();
 	void breadcrumbs(ImVec2 at);
 	bool appKey(const sf::Event::KeyPressed& key);
@@ -125,9 +128,9 @@ private:
 	std::optional<Learn> learn_;
 	TruthTableWindow truthTable_;
 	TimingPanel timing_;
-	size_t timingSignals_ = 0;                // how many there were last frame (a new one opens the panel)
-	std::optional<logic::PinRef> signalMenu_; // the pin a right click offered
-	void signalMenu();
+	size_t timingSignals_ = 0; // how many there were last frame (a new one opens the panel)
+	Editor::Context context_;  // what the last right click was on
+	void contextMenu();
 	std::optional<LessonPanel> lesson_;
 	// The tour of the window, and where its parts are (recorded while drawing them)
 	Tour tour_;

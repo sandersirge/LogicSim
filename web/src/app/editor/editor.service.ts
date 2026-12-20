@@ -6,7 +6,7 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
 import { Wire } from '../engine/circuit';
 import { loadDocument, saveDocument, saveLibrary } from '../engine/json-io';
 import { Animator } from '../canvas/animator';
-import { Editor } from './editor';
+import { ContextTarget, Editor } from './editor';
 
 const STORAGE_KEY = 'logicsim.work';
 const SAVE_DELAY_MS = 400;
@@ -42,8 +42,10 @@ export class EditorService implements OnDestroy {
   readonly truthTableOpen = signal(false);
   /** View > Timing diagram is shown */
   readonly timingOpen = signal(false);
-  /** A secondary click on a pin or wire: the menu that offers its signal (in canvas pixels) */
-  readonly signalMenu = signal<{ x: number; y: number } | null>(null);
+  /** A secondary click or long press: the menu for what it was on (in canvas pixels) */
+  readonly contextMenu = signal<{ x: number; y: number; target: ContextTarget } | null>(null);
+  /** The part whose text is edited on the canvas, -1 for none */
+  readonly editingText = signal(-1);
   /** New wires and when they were drawn (they grow from their source) */
   readonly grown = new WeakMap<Wire, number>();
 

@@ -66,6 +66,61 @@ describe('editor', () => {
     expect(e.hoverTarget()).toBeNull();
   });
 
+  it('nudges the selection, several steps in a row as one undo step', () => {
+    const { e, sw, led } = switchAndLed();
+    e.selected = new Set([sw]);
+    e.nudge(1, 0);
+    e.nudge(0, 2);
+    expect(e.current().find(sw)!.pos).toEqual({ x: 1, y: 2 });
+    e.selected = new Set([led]);
+    e.nudge(5, 0);
+    e.undo();
+    expect(e.current().find(led)!.pos).toEqual({ x: 6, y: 0 });
+    expect(e.current().find(sw)!.pos).toEqual({ x: 1, y: 2 });
+    e.undo();
+    expect(e.current().find(sw)!.pos).toEqual({ x: 0, y: 0 });
+    // Parts of a lesson stay where they are
+    e.setLocked([sw]);
+    e.selected = new Set([sw]);
+    e.nudge(1, 0);
+    expect(e.current().find(sw)!.pos).toEqual({ x: 0, y: 0 });
+  });
+
+  it('says what a secondary click is on, selects it and pastes at a point', () => {
+    const { e, sw } = switchAndLed();
+    e.cancel();
+    e.secondaryClick({ x: 0.7, y: 0.6 });
+    expect([e.contextTarget, [...e.selected]]).toEqual(['part', [sw]]);
+    e.secondaryClick({ x: 4, y: 1.1 });
+    expect([e.contextTarget, e.selectedWire, e.contextPin?.component]).toEqual(['wire', 0, sw]);
+    e.secondaryClick(pin(e, sw, 'out'));
+    expect(e.contextTarget).toBe('pin');
+    e.secondaryClick({ x: 20, y: 20 });
+    expect(e.contextTarget).toBe('empty');
+    e.selectAll();
+    e.copySelection();
+    e.paste({ x: 10.2, y: 9.9 });
+    expect([...e.selected].map((id) => e.current().find(id)!.pos)).toEqual([{ x: 10, y: 10 }, { x: 16, y: 10 }]);
+    e.startPlacing('and');
+    e.secondaryClick({ x: 0.7, y: 0.6 });
+    expect(e.contextTarget).toBeNull();
+  });
+
+  it('edits a text in place after a double click, and keeps the lines of a note', () => {
+    const { e, sw, led } = switchAndLed();
+    expect(e.doubleClick({ x: 7, y: 1 })).toBe(led);
+    expect(e.doubleClick({ x: 1, y: 1 })).toBe(-1); // two clicks on a switch flip it twice
+    e.setText(sw, 'A');
+    expect(e.current().find(sw)!.label).toBe('A');
+    expect(e.doubleClick({ x: 1, y: -0.5 })).toBe(sw); // its name
+    const note = place(e, 'text', 0, 10);
+    e.setText(note, 'one\ntwo');
+    expect(e.textOf(note)).toBe('one\ntwo');
+    e.undo();
+    expect(e.textOf(note)).not.toContain('two');
+    expect(e.current().find(sw)!.label).toBe('A');
+  });
+
   it('places parts where the pointer is and selects them', () => {
     const e = new Editor();
     const id = place(e, 'and', 4, 6);

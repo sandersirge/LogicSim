@@ -3,6 +3,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 
 import { CircuitCanvas } from './canvas/circuit-canvas';
+import { Editor } from './editor/editor';
 import { EditorService } from './editor/editor.service';
 import { EXAMPLES } from './examples';
 import { LearnDialog } from './learning/learn-dialog';
@@ -10,9 +11,10 @@ import { LearningService } from './learning/learning.service';
 import { LessonPanel } from './learning/lesson-panel';
 import { TourOverlay } from './learning/tour-overlay';
 import { ChipDialog } from './panels/chip-dialog';
+import { ContextMenu } from './panels/context-menu';
 import { Icon } from './panels/icon';
 import { LayoutService } from './panels/layout.service';
-import { Menu, MenuBar } from './panels/menu-bar';
+import { Menu, MenuBar, MenuItem } from './panels/menu-bar';
 import { Properties } from './panels/properties';
 import { Splitter } from './panels/splitter';
 import { Toolbox } from './panels/toolbox';
@@ -25,7 +27,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [ChipDialog, CircuitCanvas, Icon, LearnDialog, LessonPanel, MenuBar, Properties, Splitter, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
+  imports: [ChipDialog, CircuitCanvas, ContextMenu, Icon, LearnDialog, LessonPanel, MenuBar, Properties, Splitter, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,6 +113,7 @@ export class App implements OnInit {
           { label: 'Duplicate', shortcut: 'Ctrl+D', enabled: selection, action: () => this.service.act((x) => x.duplicate()) },
           { label: 'Delete', shortcut: 'Del', enabled: selection, action: () => this.service.act((x) => x.deleteSelection()) },
           { label: 'Rotate', shortcut: 'R', enabled: selection || e.mode === 'placing', action: () => this.service.act((x) => x.rotateSelection()) },
+          { label: 'Edit label', shortcut: 'F2', enabled: e.selected.size === 1 && e.canEditText([...e.selected][0]), action: () => this.editText() },
           { label: '', separator: true },
           { label: 'Tidy wires', enabled: e.canTidy(), action: () => this.service.act((x) => x.tidyWires()) },
           { label: 'Select all', shortcut: 'Ctrl+A', action: () => this.service.act((x) => x.selectAll()) },
@@ -165,6 +168,64 @@ export class App implements OnInit {
         ],
       },
     ];
+  });
+
+  /** The menu of a right click or long press, for what it was on */
+  protected readonly contextItems = computed<MenuItem[]>(() => {
+    const menu = this.service.contextMenu();
+    if (!menu) return [];
+    const e = this.editor;
+    const line: MenuItem = { label: '', separator: true };
+    const inChip = e.editPath.length > 0;
+    const signal = (add: (x: Editor) => void): MenuItem => ({
+      label: 'Show in timing diagram',
+      enabled: !inChip,
+      hint: inChip ? 'The timing diagram shows the signals of the main circuit' : '',
+      action: () => {
+        this.service.act(add);
+        this.service.timingOpen.set(true);
+      },
+    });
+    const edit = (label: string, shortcut: string, action: (x: Editor) => void, enabled = true): MenuItem => ({
+      label, shortcut, enabled, action: () => this.service.act(action),
+    });
+    const pin = e.contextPin;
+    const pinSignal = pin ? [signal((x) => x.addSignal(pin))] : [];
+    if (menu.target === 'pin') return pinSignal;
+    if (menu.target === 'wire') {
+      return [...pinSignal, edit('Tidy wire', '', (x) => x.tidyWires()), line, edit('Delete', 'Del', (x) => x.deleteSelection())];
+    }
+    if (menu.target === 'empty') {
+      const at = this.canvas().worldAt(menu);
+      return [
+        edit('Paste here', '', (x) => x.paste(at), e.canPaste()),
+        edit('Select all', 'Ctrl+A', (x) => x.selectAll(), e.current().components.length > 0),
+        line,
+        { label: 'Fit circuit', shortcut: 'F', action: () => this.fit() },
+      ];
+    }
+    const ids = [...e.selected];
+    const one = ids.length === 1 ? e.current().find(ids[0]) : undefined;
+    const locked = ids.every((id) => e.isLocked(id));
+    const items: MenuItem[] = [];
+    if (one?.kind === 'chip') {
+      items.push(edit('Open chip', '', (x) => x.enterChip(one.props.chip), e.doc.library.find(one.props.chip) !== undefined));
+    }
+    if (one) {
+      const what = one.kind === 'text' ? 'text' : one.kind === 'tunnel' ? 'name' : 'label';
+      items.push({ label: `Edit ${what}`, shortcut: 'F2', enabled: !locked, action: () => this.editText() });
+      if (one.kind !== 'text' && one.kind !== 'tunnel') items.push(signal((x) => x.addSignalOf(one.id)));
+    }
+    items.push(
+      edit('Rotate', 'R', (x) => x.rotateSelection(), !locked && one?.kind !== 'text'),
+      line,
+      edit('Cut', 'Ctrl+X', (x) => x.cut(), !locked),
+      edit('Copy', 'Ctrl+C', (x) => x.copySelection()),
+      edit('Duplicate', 'Ctrl+D', (x) => x.duplicate()),
+      edit('Delete', 'Del', (x) => x.deleteSelection(), !locked),
+    );
+    if (!one) items.push(line, { label: 'New chip from selection...', action: () => this.service.chipDialog.set(true) });
+    return items;
   });
 
   constructor() {
@@ -242,6 +303,12 @@ export class App implements OnInit {
     input.value = '';
   }
 
+  /** Edits the selected part's label (a note's text) on the canvas */
+  protected editText(): void {
+    const [id] = this.editor.selected;
+    if (this.editor.selected.size === 1 && this.editor.canEditText(id)) this.service.editingText.set(id);
+  }
+
   protected leaveTo(depth: number): void {
     this.service.act((e) => e.leaveTo(depth));
   }
@@ -259,6 +326,13 @@ export class App implements OnInit {
     const act = (command: Parameters<EditorService['act']>[0]) => {
       this.service.act(command);
       e.preventDefault();
+    };
+    // The arrow keys move the selection, unless the focus is in a panel; with Shift further
+    const nudge = (dx: number, dy: number) => {
+      const onPage = target === document.body || target instanceof HTMLCanvasElement;
+      if (!onPage || this.editor.selected.size === 0) return;
+      const by = e.shiftKey ? 5 : 1;
+      act((x) => x.nudge(dx * by, dy * by));
     };
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (e.ctrlKey || e.metaKey) {
@@ -297,6 +371,13 @@ export class App implements OnInit {
       case 'Escape': return act((x) => x.cancel());
       case ' ': return act((x) => (x.running = !x.running));
       case '.': return act((x) => x.stepTick());
+      case 'ArrowLeft': return nudge(-1, 0);
+      case 'ArrowRight': return nudge(1, 0);
+      case 'ArrowUp': return nudge(0, -1);
+      case 'ArrowDown': return nudge(0, 1);
+      case 'F2':
+        this.editText();
+        return;
       case 'f':
         this.fit();
         return;

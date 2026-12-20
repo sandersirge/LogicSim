@@ -49,6 +49,11 @@ ImU32 valueColor(Value v) {
 	return v.bits != 0 ? colors::ONE : colors::ZERO;
 }
 
+ImU32 valueTextColor(Value v) {
+	ImU32 color = valueColor(v);
+	return color == colors::ZERO ? colors::ZERO_TEXT : color;
+}
+
 ImU32 parseColor(const std::string& hex, ImU32 fallback) {
 	if (hex.size() != 7 || hex[0] != '#') {
 		return fallback;
@@ -476,7 +481,7 @@ void drawBody(const Painter& p, const Library& library) {
 			for (int i = 0; i < width; i++) {
 				int bit = width - 1 - i;
 				Value b = Value::make(v.bits >> bit, v.known >> bit, 1);
-				p.text(cell * (static_cast<float>(i) + 0.5f), 1.f, b.binary(), 0.6f, valueColor(b));
+				p.text(cell * (static_cast<float>(i) + 0.5f), 1.f, b.binary(), 0.6f, valueTextColor(b));
 			}
 		}
 		break;
@@ -485,7 +490,7 @@ void drawBody(const Painter& p, const Library& library) {
 		Value v = p.pin("in");
 		p.box(0.f, 0.3f, w, h - 0.3f, IM_COL32(26, 30, 38, 255), 0.2f);
 		std::string s = v.width == 1 ? v.binary() : v.hex() + " " + v.decimal();
-		p.title(w / 2, 1.f, s, v.width > 8 ? 0.42f : 0.55f, valueColor(v), w - 0.2f);
+		p.title(w / 2, 1.f, s, v.width > 8 ? 0.42f : 0.55f, valueTextColor(v), w - 0.2f);
 		break;
 	}
 	case Kind::SevenSegment:
@@ -517,7 +522,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::Tunnel: {
 		Value v = p.pin("io");
 		p.polygon({{0.f, 1.f}, {0.7f, 0.35f}, {w, 0.35f}, {w, 1.65f}, {0.7f, 1.65f}}, p.body);
-		p.title(1.8f, 1.f, c.props.text, 0.55f, valueColor(v), w - 0.7f);
+		p.title(1.8f, 1.f, c.props.text, 0.55f, valueTextColor(v), w - 0.7f);
 		break;
 	}
 	case Kind::Text:
@@ -611,7 +616,7 @@ void drawBody(const Painter& p, const Library& library) {
 		p.title(w / 2, h / 2 - (showsValue ? 0.45f : 0.f), title, 0.6f, colors::TEXT, w - 0.6f);
 		if (showsValue) {
 			Value q = p.pin("Q");
-			p.title(w / 2, h / 2 + 0.45f, q.hex(), 0.6f, valueColor(q), w - 0.6f);
+			p.title(w / 2, h / 2 + 0.45f, q.hex(), 0.6f, valueTextColor(q), w - 0.6f);
 		}
 		p.pinLabels(0.5f);
 		p.clockMarks();

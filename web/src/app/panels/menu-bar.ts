@@ -9,6 +9,8 @@ export interface MenuItem {
   action?: () => void;
   enabled?: boolean;
   separator?: boolean;
+  /** Says more when hovered */
+  hint?: string;
   /** Not an item: a line of text (help) */
   note?: boolean;
   items?: MenuItem[];

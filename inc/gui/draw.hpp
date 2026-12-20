@@ -21,6 +21,8 @@ inline constexpr ImU32 MUTED = IM_COL32(152, 164, 194, 255);
 inline constexpr ImU32 SELECTED = IM_COL32(69, 224, 255, 255);
 inline constexpr ImU32 ERROR = IM_COL32(255, 92, 108, 255);
 inline constexpr ImU32 ZERO = IM_COL32(32, 122, 78, 255);
+// A 0 written on a part: lighter, so that it can be read
+inline constexpr ImU32 ZERO_TEXT = IM_COL32(82, 184, 128, 255);
 inline constexpr ImU32 ONE = IM_COL32(92, 240, 138, 255);
 inline constexpr ImU32 UNKNOWN = IM_COL32(98, 126, 255, 255);
 inline constexpr ImU32 PARTLY = IM_COL32(222, 184, 84, 255);
@@ -36,6 +38,8 @@ inline constexpr ImU32 LED_DEFAULT = IM_COL32(255, 70, 60, 255);
 ImU32 categoryColor(logic::Category category);
 // Colour of a wire or pin carrying this value
 ImU32 valueColor(logic::Value value);
+// The same for a value written as text
+ImU32 valueTextColor(logic::Value value);
 // A colour from "#RRGGBB" (or the fallback)
 ImU32 parseColor(const std::string& hex, ImU32 fallback);
 // The colour with its opacity multiplied by alpha (0..1)

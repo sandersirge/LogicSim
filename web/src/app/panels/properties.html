@@ -112,8 +112,12 @@
               <input [value]="hexValue(c)" spellcheck="false" (input)="setHex(c, $any($event.target).value)" (blur)="done()" />
             </label>
           }
-          @if (has(c.kind, 'text')) {
-            <label>{{ c.kind === 'tunnel' ? 'Name' : 'Text' }}
+          @if (c.kind === 'text') {
+            <label class="column">Text
+              <textarea rows="5" [value]="c.props.text" (input)="set(c, { text: $any($event.target).value })" (blur)="done()"></textarea>
+            </label>
+          } @else if (has(c.kind, 'text')) {
+            <label>Name
               <input [value]="c.props.text" (input)="set(c, { text: $any($event.target).value })" (blur)="done()" />
             </label>
           }

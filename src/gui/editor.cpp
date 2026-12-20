@@ -135,6 +135,7 @@ void Editor::pushUndo(logic::Document before) {
 	}
 	redo_.clear();
 	modified_ = true;
+	changes_++;
 }
 
 void Editor::endGesture(bool revert) {
@@ -384,6 +385,7 @@ void Editor::restore(Snapshot snapshot) {
 	std::erase_if(selected_, [&](int id) { return current().find(id) == nullptr; });
 	selectedWire_ = -1;
 	modified_ = true;
+	changes_++;
 	rebuild(Restart::Continue);
 }
 
@@ -561,11 +563,122 @@ std::vector<std::string> Editor::importChips(const logic::Library& library) {
 
 void Editor::doubleClicked(ImVec2 screen) {
 	mouse_ = screen;
-	int id = componentAt(mouseWorld());
+	int id = labelAt(mouseWorld());
+	bool label = id >= 0;
+	if (!label) {
+		id = componentAt(mouseWorld());
+	}
 	const Component* c = id >= 0 ? current().find(id) : nullptr;
-	if (c != nullptr && c->kind == Kind::Chip && doc_.library.find(c->props.chip) != nullptr) {
+	if (c == nullptr) {
+		return;
+	}
+	if (!label && c->kind == Kind::Chip && doc_.library.find(c->props.chip) != nullptr) {
 		endGesture(true);
 		enterChip(c->props.chip);
+	} else if (canEditText(id) && (label || !isInteractive(*c))) { // two quick clicks flip a switch twice
+		endGesture(false);
+		selected_ = {id};
+		editText();
+	}
+}
+
+// ------------------------------------------------------------------------------ Text in place
+
+int Editor::labelAt(ImVec2 world) const {
+	for (const Component& c : current().components) {
+		if (c.label.empty() || c.kind == Kind::Text) {
+			continue;
+		}
+		float x = static_cast<float>(c.pos.x), y = static_cast<float>(c.pos.y);
+		float width = rotatedSize(c, specOf(c)).x;
+		float half = std::max(width, 0.4f * static_cast<float>(c.label.size())) / 2;
+		if (std::abs(world.x - x - width / 2) <= half && world.y >= y - 1.f && world.y < y) {
+			return c.id;
+		}
+	}
+	return -1;
+}
+
+bool Editor::canEditText(int id) const {
+	return current().find(id) != nullptr && !isLocked(id);
+}
+
+std::string Editor::textOf(int id) const {
+	const Component* c = current().find(id);
+	if (c == nullptr) {
+		return "";
+	}
+	return c->kind == Kind::Text || c->kind == Kind::Tunnel ? c->props.text : c->label;
+}
+
+void Editor::setText(int id, const std::string& text) {
+	if (!canEditText(id) || text == textOf(id)) {
+		return;
+	}
+	beginChange();
+	Component* c = current().find(id);
+	if (c->kind == Kind::Text || c->kind == Kind::Tunnel) {
+		c->props.text = text;
+		changed(); // a tunnel's name is part of the netlist
+	} else {
+		c->label = text;
+	}
+}
+
+void Editor::editText() {
+	if (selected_.size() == 1 && canEditText(*selected_.begin())) {
+		textFor_ = *selected_.begin();
+		textEdited_ = textOf(textFor_);
+		textOpened_ = true;
+	}
+}
+
+void Editor::textField() {
+	const Component* c = textFor_ >= 0 ? current().find(textFor_) : nullptr;
+	if (c == nullptr) {
+		textFor_ = -1;
+		return;
+	}
+	const bool note = c->kind == Kind::Text;
+	ImVec2 size = rotatedSize(*c, specOf(*c));
+	ImVec2 at{static_cast<float>(c->pos.x) + size.x / 2, static_cast<float>(c->pos.y)};
+	if (note || c->kind == Kind::Tunnel) {
+		at.y += size.y / 2;
+	} else {
+		at.y -= 0.5f;
+	}
+	const ImGuiStyle& style = ImGui::GetStyle();
+	ImVec2 text = ImGui::CalcTextSize(textEdited_.c_str());
+	ImVec2 field{std::max(text.x + 2 * style.FramePadding.x + 24.f, 120.f),
+	             std::max(text.y, ImGui::GetTextLineHeight()) + 2 * style.FramePadding.y + 4.f};
+	ImGui::SetNextWindowPos(camera_.toScreen(at), ImGuiCond_Always, {0.5f, 0.5f});
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.5f);
+	ImGui::PushStyleColor(ImGuiCol_Border, theme::vec(theme::SELECT));
+	ImGui::Begin("Text in place", nullptr,
+	             ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+	                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
+	if (textOpened_) {
+		ImGui::SetKeyboardFocusHere();
+	}
+	// Enter starts a new line in a note (Ctrl+Enter ends it)
+	ImGuiInputTextFlags flags = ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue;
+	if (note) {
+		ImGui::InputTextMultiline("##text", &textEdited_, field, flags);
+	} else {
+		ImGui::SetNextItemWidth(field.x);
+		ImGui::InputText("##text", &textEdited_, flags);
+	}
+	const bool left = ImGui::IsItemDeactivated();
+	ImGui::End();
+	ImGui::PopStyleColor();
+	ImGui::PopStyleVar(2);
+	textOpened_ = false;
+	if (left) {
+		int id = std::exchange(textFor_, -1);
+		if (!ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			setText(id, textEdited_);
+		}
 	}
 }
 
@@ -671,8 +784,17 @@ void Editor::cut() {
 	deleteSelection();
 }
 
-void Editor::paste() {
+void Editor::paste(std::optional<ImVec2> at) {
 	if (clipboard_.components.empty()) {
+		return;
+	}
+	if (at) {
+		Point corner = snapped(*at);
+		int left =
+		    std::ranges::min(clipboard_.components, {}, [](const Component& c) { return c.pos.x; }).pos.x;
+		int top =
+		    std::ranges::min(clipboard_.components, {}, [](const Component& c) { return c.pos.y; }).pos.y;
+		pasteCircuit(clipboard_, {corner.x - left, corner.y - top});
 		return;
 	}
 	pasteCount_++;
@@ -963,27 +1085,64 @@ void Editor::mouseMoved(ImVec2 screen) {
 		if (dx == 0 && dy == 0) {
 			break;
 		}
-		auto moves = [&](int id) { return selected_.contains(id) && !isLocked(id); };
-		for (int id : selected_) {
-			if (Component* c = current().find(id); c != nullptr && moves(id)) {
-				c->pos.x += dx;
-				c->pos.y += dy;
-			}
-		}
-		for (Wire& w : current().wires) {
-			if (moves(w.from.component) && moves(w.to.component)) {
-				for (Point& b : w.bends) {
-					b.x += dx;
-					b.y += dy;
-				}
-			}
-		}
+		shiftSelection(dx, dy);
 		moved_ = total;
 		findJunctions();
 		break;
 	}
 	default:
 		break;
+	}
+}
+
+void Editor::shiftSelection(int dx, int dy) {
+	auto moves = [&](int id) { return selected_.contains(id) && !isLocked(id); };
+	for (int id : selected_) {
+		if (Component* c = current().find(id); c != nullptr && moves(id)) {
+			c->pos.x += dx;
+			c->pos.y += dy;
+		}
+	}
+	for (Wire& w : current().wires) {
+		if (moves(w.from.component) && moves(w.to.component)) {
+			for (Point& b : w.bends) {
+				b.x += dx;
+				b.y += dy;
+			}
+		}
+	}
+}
+
+void Editor::nudge(int dx, int dy) {
+	if (mode_ != Mode::Idle || std::ranges::all_of(selected_, [&](int id) { return isLocked(id); })) {
+		return;
+	}
+	if (nudgedChanges_ != changes_ || nudged_ != selected_) {
+		beginChange();
+	}
+	shiftSelection(dx, dy);
+	moved();
+	nudgedChanges_ = changes_;
+	nudged_ = selected_;
+}
+
+void Editor::rightClicked(ImVec2 screen) {
+	ImVec2 world = camera_.toWorld(screen);
+	context_ = Context{ContextTarget::Empty, std::nullopt, world};
+	if (std::optional<PinRef> pin = pinAt(world)) {
+		context_->target = ContextTarget::Pin;
+		context_->pin = pin;
+	} else if (int part = componentAt(world); part >= 0) {
+		if (!selected_.contains(part)) {
+			selected_ = {part};
+		}
+		selectedWire_ = -1;
+		context_->target = ContextTarget::Part;
+	} else if (int wire = wireAt(world); wire >= 0) {
+		selected_.clear();
+		selectedWire_ = wire;
+		context_->target = ContextTarget::Wire;
+		context_->pin = current().wires[static_cast<size_t>(wire)].from;
 	}
 }
 
@@ -994,14 +1153,12 @@ void Editor::mouseReleased(sf::Mouse::Button button, ImVec2 screen) {
 	    (button == sf::Mouse::Button::Right || button == sf::Mouse::Button::Middle)) {
 		mode_ = beforePan_;
 		if (!dragged_ && button == sf::Mouse::Button::Right) {
-			// A right click (no drag) cancels wiring / placing; on a pin or wire it offers the signal
+			// A right click (no drag) cancels wiring / placing, else it opens a menu
 			if (mode_ == Mode::Wiring || mode_ == Mode::Placing) {
 				mode_ = Mode::Idle;
 				wireBends_.clear();
-			} else if (std::optional<PinRef> pin = pinAt(world)) {
-				contextPin_ = pin;
-			} else if (int wire = wireAt(world); wire >= 0) {
-				contextPin_ = current().wires[static_cast<size_t>(wire)].from;
+			} else {
+				rightClicked(screen);
 			}
 		}
 		return;
@@ -1259,6 +1416,21 @@ bool Editor::keyPressed(const sf::Event::KeyPressed& key) {
 		return true;
 	case Key::Period:
 		stepTick();
+		return true;
+	case Key::Left:
+		nudge(key.shift ? -5 : -1, 0);
+		return true;
+	case Key::Right:
+		nudge(key.shift ? 5 : 1, 0);
+		return true;
+	case Key::Up:
+		nudge(0, key.shift ? -5 : -1);
+		return true;
+	case Key::Down:
+		nudge(0, key.shift ? 5 : 1);
+		return true;
+	case Key::F2:
+		editText();
 		return true;
 	case Key::F:
 		fitView();
@@ -1703,7 +1875,11 @@ void Editor::propertiesPanel() {
 		track();
 	}
 	if (flags & logic::P_TEXT) {
-		ImGui::InputText(c->kind == Kind::Tunnel ? "Name" : "Text", &p.text);
+		if (c->kind == Kind::Text) {
+			ImGui::InputTextMultiline("Text", &p.text, {0.f, 110.f});
+		} else {
+			ImGui::InputText("Name", &p.text);
+		}
 		track();
 	}
 	if (flags & logic::P_COLOR) {

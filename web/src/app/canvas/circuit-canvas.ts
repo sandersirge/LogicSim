@@ -3,7 +3,7 @@
 // and zooming (eased, with inertia, pinch on touch screens).
 
 import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, inject, output, viewChild,
+  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 
 import { Component as Part, Point, Wire } from '../engine/circuit';
@@ -20,8 +20,26 @@ const INERTIA_MS = 260; // how long a flung pan keeps going
 const SLIDE_MS = 45; // time constant of parts sliding into place
 const GROW_MS = 260; // a new wire grows from its source
 const DRAG_PIXELS = 4;
+const LONG_PRESS_MS = 500; // a finger held still opens the menu of what is under it
 const FOLLOW_MS = 70; // time constants of the light under the pointer: following it, and
 const LIGHT_MS = 120; // coming and going
+
+interface TextField {
+  id: number;
+  x: number;
+  y: number;
+  pixels: number;
+  text: string;
+  note: boolean;
+  rows: number;
+  cols: number;
+}
+
+/** A field as large as its text */
+function fieldSize(text: string): { rows: number; cols: number } {
+  const lines = text.split('\n');
+  return { rows: lines.length, cols: Math.max(6, ...lines.map((l) => l.length + 1)) };
+}
 
 @Component({
   selector: 'app-circuit-canvas',
@@ -29,11 +47,10 @@ const LIGHT_MS = 120; // coming and going
     (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)"
     (pointercancel)="pointerUp($event)" (pointerleave)="leave()" (wheel)="wheel($event)"
     (dblclick)="doubleClick($event)" (contextmenu)="$event.preventDefault()"></canvas>
-    @if (service.signalMenu(); as menu) {
-      <div class="context-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y" (pointerdown)="$event.stopPropagation()">
-        <button type="button" role="menuitem" (click)="showSignal()" [disabled]="editor.editPath.length > 0"
-                [title]="editor.editPath.length > 0 ? 'The timing diagram shows the signals of the main circuit' : ''">Show in timing diagram</button>
-      </div>
+    @if (editingBox(); as box) {
+      <textarea #text class="in-place" aria-label="Text of the part" spellcheck="false" wrap="off" [class.note]="box.note" [rows]="box.rows" [cols]="box.cols"
+                [style.left.px]="box.x" [style.top.px]="box.y" [style.font-size.px]="box.pixels" [value]="box.text"
+                (input)="resizeText(text)" (keydown)="textKey($event, text.value)" (blur)="finishText(text.value)"></textarea>
     }`,
   styles: `
     :host { display: block; position: relative; overflow: hidden; touch-action: none; }
@@ -41,10 +58,12 @@ const LIGHT_MS = 120; // coming and going
     canvas.hot { cursor: pointer; }
     canvas.panning { cursor: grabbing; }
     canvas.placing, canvas.wiring { cursor: crosshair; }
-    .context-menu { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 4px; box-shadow: var(--shadow); }
-    .context-menu button { display: block; width: 100%; text-align: left; white-space: nowrap; background: none; border: none; padding: 6px 12px; }
-    .context-menu button:hover:not(:disabled) { background: var(--button-hover); }
+    .in-place {
+      position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 0.3em 0.6em; resize: none; overflow: hidden;
+      font-family: inherit; line-height: 1.2; text-align: center; color: var(--text); background: var(--field);
+      border: 1.5px solid var(--select); border-radius: 6px; outline: none;
+      &.note { text-align: left; }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -92,6 +111,25 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   private velocity: Vec = { x: 0, y: 0 };
   private lastMove = 0;
   private pinchDistance = 0;
+  private longPress: ReturnType<typeof setTimeout> | undefined;
+
+  /** The field over the part whose text is edited in place */
+  protected readonly editingBox = signal<TextField | null>(null);
+  private readonly textRef = viewChild<ElementRef<HTMLTextAreaElement>>('text');
+
+  constructor() {
+    effect(() => {
+      const id = this.service.editingText();
+      untracked(() => this.editingBox.set(id >= 0 ? this.fieldFor(id) : null));
+    });
+    effect(() => {
+      const field = this.textRef()?.nativeElement;
+      if (!field) return;
+      this.keepInside(field);
+      field.focus({ preventScroll: true });
+      field.select();
+    });
+  }
 
   ngAfterViewInit(): void {
     const canvas = this.canvasRef().nativeElement;
@@ -121,6 +159,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.longPress);
     this.resize?.disconnect();
     this.motionQuery?.removeEventListener('change', this.motionChanged);
   }
@@ -442,6 +481,68 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     canvas.classList.toggle('wiring', editor.mode === 'wiring');
   }
 
+  // --------------------------------------------------------------------------- Text in place
+
+  private fieldFor(id: number): TextField | null {
+    const c = this.editor.current().find(id);
+    if (!c) return null;
+    const size = rotatedSize(c, this.editor.specOf(c));
+    const inside = c.kind === 'text' || c.kind === 'tunnel';
+    const pixels = Math.max(13, (c.kind === 'text' ? 0.7 : 0.55) * this.camera.scale);
+    const at = this.camera.toScreen({ x: c.pos.x + size.x / 2, y: inside ? c.pos.y + size.y / 2 : c.pos.y });
+    const text = this.editor.textOf(id);
+    return { id, x: at.x, y: inside ? at.y : at.y - pixels, pixels, text, note: c.kind === 'text', ...fieldSize(text) };
+  }
+
+  protected resizeText(field: HTMLTextAreaElement): void {
+    const { rows, cols } = fieldSize(field.value);
+    field.rows = rows;
+    field.cols = cols;
+    this.keepInside(field);
+  }
+
+  /** Centred on its part, but not past the canvas's edges */
+  private keepInside(field: HTMLElement): void {
+    const box = untracked(this.editingBox);
+    if (!box) return;
+    const within = (at: number, size: number, all: number) => Math.max(size / 2 + 4, Math.min(at, all - size / 2 - 4));
+    field.style.left = `${within(box.x, field.offsetWidth, this.width)}px`;
+    field.style.top = `${within(box.y, field.offsetHeight, this.height)}px`;
+  }
+
+  protected textKey(e: KeyboardEvent, text: string): void {
+    e.stopPropagation();
+    // Enter starts a new line in a note
+    const done = e.key === 'Enter' && !e.shiftKey && (!this.editingBox()?.note || e.ctrlKey || e.metaKey);
+    if (done) this.finishText(text);
+    else if (e.key === 'Escape') this.finishText(null);
+    else return;
+    e.preventDefault();
+    this.canvasRef().nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Closes the field; null leaves the text as it was */
+  protected finishText(text: string | null): void {
+    const field = this.editingBox();
+    if (!field) return;
+    this.editingBox.set(null);
+    this.service.editingText.set(-1);
+    if (text === null || text === field.text) return;
+    this.service.act((ed) => ed.setText(field.id, field.note ? text : text.replace(/\s+/g, ' ').trim()));
+  }
+
+  /** The grid point at a place on the canvas */
+  worldAt(at: Vec): Vec {
+    return this.camera.toWorld(at);
+  }
+
+  private openMenu(at: Vec): void {
+    const world = this.world(at);
+    this.service.act((ed) => ed.secondaryClick(world));
+    const target = this.editor.contextTarget;
+    if (target) this.service.contextMenu.set({ ...at, target });
+  }
+
   // ---------------------------------------------------------------------------------- Input
 
   private point(e: PointerEvent | WheelEvent | MouseEvent): Vec {
@@ -454,7 +555,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   }
 
   pointerDown(e: PointerEvent): void {
-    this.service.signalMenu.set(null);
+    this.service.contextMenu.set(null);
+    clearTimeout(this.longPress);
     const at = this.point(e);
     const canvas = this.canvasRef().nativeElement;
     canvas.setPointerCapture(e.pointerId);
@@ -477,6 +579,14 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.dragged = false;
     const world = this.world(at);
     const mode = this.editor.mode;
+    if (e.pointerType === 'touch' && mode !== 'placing' && mode !== 'wiring') {
+      this.longPress = setTimeout(() => {
+        if (this.dragged || this.pointers.size !== 1) return;
+        this.service.act((ed) => ed.endGesture(true));
+        this.editing = this.panning = null;
+        this.openMenu(at);
+      }, LONG_PRESS_MS);
+    }
     const touchOnEmpty = e.pointerType === 'touch' && mode !== 'placing' && mode !== 'wiring' && this.editor.emptyAt(world);
     if (e.button === 1 || e.button === 2 || touchOnEmpty) {
       this.panning = e.pointerId;
@@ -544,27 +654,17 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     this.hover.emit(text);
   }
 
-  showSignal(): void {
-    const pin = this.editor.contextPin;
-    this.service.signalMenu.set(null);
-    if (pin) this.service.act((ed) => ed.addSignal(pin));
-    this.service.timingOpen.set(true);
-  }
-
   pointerUp(e: PointerEvent): void {
     const at = this.point(e);
     this.pointers.delete(e.pointerId);
+    clearTimeout(this.longPress);
     if (this.pointers.size < 2) this.pinchDistance = 0;
     if (this.panning === e.pointerId) {
       this.panning = null;
       this.canvasRef().nativeElement.classList.remove('panning');
       // Only a recent movement flings the view
       if (performance.now() - this.lastMove > 80) this.velocity = { x: 0, y: 0 };
-      if (!this.dragged && this.panButton === 2) {
-        const world = this.world(at);
-        this.service.act((ed) => ed.secondaryClick(world));
-        if (this.editor.contextPin) this.service.signalMenu.set({ x: at.x, y: at.y });
-      }
+      if (!this.dragged && this.panButton === 2) this.openMenu(at);
       if (!this.dragged && e.pointerType === 'touch') this.service.act((ed) => ed.cancel()); // a tap on empty space
       return;
     }
@@ -584,11 +684,14 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
   doubleClick(e: MouseEvent): void {
     const world = this.world(this.point(e));
-    this.service.act((ed) => ed.doubleClick(world));
+    const id = this.service.act((ed) => ed.doubleClick(world));
+    if (id >= 0) this.service.editingText.set(id);
   }
 
   wheel(e: WheelEvent): void {
     e.preventDefault();
+    this.service.contextMenu.set(null);
+    if (this.editingBox()) this.canvasRef().nativeElement.focus({ preventScroll: true }); // its text is kept
     if (e.ctrlKey || Math.abs(e.deltaX) < 1 || e.deltaMode !== 0) {
       // A mouse wheel or a pinch on a touchpad: zoom around the pointer
       this.target = zoomedAt(this.target, this.point(e), Math.pow(1.0015, -e.deltaY * (e.deltaMode === 1 ? 20 : 1)));

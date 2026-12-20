@@ -72,10 +72,55 @@ void fitTest() {
 	check(std::abs(huge.scale() - 10.f) < 0.01f, "Fit shows the circuit when a note cannot fit");
 }
 
+void nudgeAndMenuTest() {
+	gui::Editor e;
+	e.setRunning(false);
+	e.startPlacing(Kind::Switch);
+	click(e, 1, 1);
+	e.startPlacing(Kind::Led);
+	click(e, 7, 1);
+	const int sw = find(e, Kind::Switch)->id, led = find(e, Kind::Led)->id;
+	const Point start = e.circuit().find(sw)->pos, ledStart = e.circuit().find(led)->pos;
+	click(e, 1, 1);
+	e.keyPressed(key(sf::Keyboard::Key::Right));
+	e.keyPressed(key(sf::Keyboard::Key::Down));
+	check(e.circuit().find(sw)->pos == Point{start.x + 1, start.y + 1}, "arrow keys move the selection");
+	click(e, 7, 1);
+	e.nudge(5, 0);
+	e.undo();
+	check(e.circuit().find(led)->pos == ledStart && e.circuit().find(sw)->pos.x == start.x + 1,
+	      "nudging another part is another undo step");
+	e.undo();
+	check(e.circuit().find(sw)->pos == start, "nudges in a row are one undo step");
+
+	e.cancel();
+	e.rightClicked(screen(1, 1));
+	std::optional<gui::Editor::Context> context = e.takeContext();
+	check(context && context->target == gui::Editor::ContextTarget::Part && e.selection().contains(sw),
+	      "a right click selects the part under it");
+	check(!e.takeContext(), "the menu opens once");
+	e.selectAll();
+	e.copySelection();
+	e.paste(ImVec2{20.2f, 9.9f});
+	bool placed = false;
+	for (int id : e.selection()) {
+		placed = placed || e.circuit().find(id)->pos == Point{20, 10};
+	}
+	check(placed && e.selection().size() == 2, "paste here puts the corner under the mouse");
+
+	e.setText(sw, "A");
+	check(e.textOf(sw) == "A" && e.circuit().find(sw)->label == "A", "the label is edited in place");
+	e.undo();
+	check(e.textOf(sw).empty(), "editing a label is one undo step");
+	e.setLocked({sw});
+	check(!e.canEditText(sw), "a lesson's part keeps its label");
+}
+
 } // namespace
 
 int main() {
 	fitTest();
+	nudgeAndMenuTest();
 	gui::Editor e;
 	e.setRunning(false);
 

@@ -669,6 +669,12 @@ void App::menuBar() {
 			editor_.rotateSelection();
 		}
 		ImGui::Separator();
+		if (ImGui::MenuItem("Edit label", "F2", false,
+		                    editor_.selection().size() == 1 &&
+		                        editor_.canEditText(*editor_.selection().begin()))) {
+			editor_.editText();
+		}
+		ImGui::Separator();
 		if (ImGui::MenuItem("Tidy wires", nullptr, false, editor_.canTidy())) {
 			editor_.tidyWires();
 		}
@@ -748,22 +754,111 @@ void App::menuBar() {
 	ImGui::EndMainMenuBar();
 }
 
-void App::signalMenu() {
-	if (std::optional<logic::PinRef> pin = editor_.takeContextPin()) {
-		signalMenu_ = pin;
-		ImGui::OpenPopup("signal menu");
+void App::contextMenu() {
+	if (std::optional<Editor::Context> context = editor_.takeContext()) {
+		context_ = *context;
+		ImGui::OpenPopup("context menu");
 	}
-	if (ImGui::BeginPopup("signal menu")) {
-		bool main = editor_.editPath().empty();
-		if (ImGui::MenuItem("Show in timing diagram", nullptr, false, main && signalMenu_)) {
-			editor_.addSignal(*signalMenu_);
+	ImGui::SetNextWindowPos(editor_.camera().toScreen(context_.world), ImGuiCond_Appearing);
+	theme::FadeIn fade("context menu");
+	if (!ImGui::BeginPopup("context menu")) {
+		return;
+	}
+	const bool inChip = !editor_.editPath().empty();
+	auto showSignal = [&](auto add) {
+		if (ImGui::MenuItem("Show in timing diagram", nullptr, false, !inChip)) {
+			add();
 			timing_.open = true;
 		}
-		if (!main) {
-			ImGui::SetItemTooltip("The timing diagram shows the main circuit's signals");
+		if (inChip && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+			ImGui::SetTooltip("The timing diagram shows the main circuit's signals");
 		}
-		ImGui::EndPopup();
+	};
+	const std::set<int>& selection = editor_.selection();
+	switch (context_.target) {
+	case Editor::ContextTarget::Pin:
+		showSignal([&] { editor_.addSignal(*context_.pin); });
+		break;
+	case Editor::ContextTarget::Wire:
+		showSignal([&] { editor_.addSignal(*context_.pin); });
+		if (ImGui::MenuItem("Tidy wire")) {
+			editor_.tidyWires();
+		}
+		ImGui::Separator();
+		if (ImGui::MenuItem("Delete", "Del")) {
+			editor_.deleteSelection();
+		}
+		break;
+	case Editor::ContextTarget::Empty:
+		if (ImGui::MenuItem("Paste here", nullptr, false, editor_.canPaste())) {
+			editor_.paste(context_.world);
+		}
+		if (ImGui::MenuItem("Select all", "Ctrl+A", false, !editor_.circuit().components.empty())) {
+			editor_.selectAll();
+		}
+		ImGui::Separator();
+		if (ImGui::MenuItem("Fit circuit", "F")) {
+			editor_.fitView();
+		}
+		break;
+	case Editor::ContextTarget::Part: {
+		const Component* one = selection.size() == 1 ? editor_.circuit().find(*selection.begin()) : nullptr;
+		const bool locked = std::ranges::all_of(selection, [&](int id) { return editor_.isLocked(id); });
+		const logic::Kind kind = one != nullptr ? one->kind : logic::Kind::And;
+		const int id = one != nullptr ? one->id : -1;
+		if (kind == logic::Kind::Chip) {
+			const std::string chip = one->props.chip;
+			bool known = editor_.document().library.find(chip) != nullptr;
+			if (ImGui::MenuItem("Open chip", nullptr, false, known)) {
+				editor_.enterChip(chip);
+				ImGui::EndPopup();
+				return;
+			}
+		}
+		if (one != nullptr) {
+			const char* edit = kind == logic::Kind::Text     ? "Edit text"
+			                   : kind == logic::Kind::Tunnel ? "Edit name"
+			                                                 : "Edit label";
+			if (ImGui::MenuItem(edit, "F2", false, !locked)) {
+				editor_.editText();
+			}
+			if (kind != logic::Kind::Text && kind != logic::Kind::Tunnel) {
+				showSignal([&] { editor_.addSignalOf(id); });
+			}
+		}
+		if (ImGui::MenuItem("Rotate", "R", false, !locked && kind != logic::Kind::Text)) {
+			editor_.rotateSelection();
+		}
+		ImGui::Separator();
+		if (ImGui::MenuItem("Cut", "Ctrl+X", false, !locked)) {
+			editor_.cut();
+		}
+		if (ImGui::MenuItem("Copy", "Ctrl+C")) {
+			editor_.copySelection();
+		}
+		if (ImGui::MenuItem("Duplicate", "Ctrl+D")) {
+			editor_.duplicate();
+		}
+		if (ImGui::MenuItem("Delete", "Del", false, !locked)) {
+			editor_.deleteSelection();
+		}
+		if (selection.size() > 1) {
+			ImGui::Separator();
+			if (ImGui::MenuItem("New chip from selection...")) {
+				newChip();
+			}
+		}
+		break;
 	}
+	}
+	ImGui::EndPopup();
+}
+
+void App::newChip() {
+	newChipName_.clear();
+	newChipDescription_.clear();
+	newChipError_.clear();
+	chipDialogOpen_ = true;
 }
 
 void App::openTruthTable() {
@@ -1067,10 +1162,7 @@ void App::toolbox(float y, float height) {
 	section("Chips", theme::CHIPS, false, [&] {
 		ImGui::BeginDisabled(editor_.selection().empty());
 		if (theme::button("New chip from selection...", {-1.f, 0.f})) {
-			newChipName_.clear();
-			newChipDescription_.clear();
-			newChipError_.clear();
-			chipDialogOpen_ = true;
+			newChip();
 		}
 		ImGui::EndDisabled();
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -1309,6 +1401,9 @@ int App::run(const Options& options) {
 	if (!options.select.empty() && !editor_.selectLabel(options.select) && !options.screenshot.empty()) {
 		return 2;
 	}
+	if (options.show == "text") {
+		editor_.editText();
+	}
 	if (options.truthTable) {
 		openTruthTable();
 	}
@@ -1409,7 +1504,8 @@ int App::run(const Options& options) {
 		}
 		panels_.drawEdge(PanelSide::Left, panelsTop, panelsHeight);
 		panels_.drawEdge(PanelSide::Right, panelsTop, panelsHeight);
-		signalMenu();
+		contextMenu();
+		editor_.textField();
 		editor_.setCanvas({panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom});
 		anchors_["canvas"] = Box{{panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom}};
 		tour_.update(tourState());
@@ -1434,6 +1530,9 @@ int App::run(const Options& options) {
 		if (options.mouse) {
 			editor_.mouseMoved(*options.mouse);
 			editor_.setMouseOver(true);
+			if (options.show == "menu" && frames == 1) {
+				editor_.rightClicked(*options.mouse);
+			}
 		} else {
 			editor_.setMouseOver(options.screenshot.empty() && mouseInWindow_ &&
 			                     !ImGui::GetIO().WantCaptureMouse);

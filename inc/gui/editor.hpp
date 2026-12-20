@@ -60,11 +60,21 @@ public:
 	void deleteSelection();
 	void rotateSelection();
 	void selectAll();
+	// Moves the selection by grid steps (the arrow keys); several in a row are one undo step
+	void nudge(int dx, int dy);
+	// Editing a part's text on the canvas: a note's text, a tunnel's name, else the label
+	bool canEditText(int id) const;
+	std::string textOf(int id) const;
+	void setText(int id, const std::string& text); // one undo step
+	// Opens the field over the selected part (F2), and draws it (every frame)
+	void editText();
+	void textField();
 	// Selects the parts with this label in the circuit on screen; false when there is none
 	bool selectLabel(const std::string& label);
 	void copySelection();
 	void cut();
-	void paste();
+	// Pastes next to the original, or with its top left corner at a grid point
+	void paste(std::optional<ImVec2> at = std::nullopt);
 	void duplicate();
 	// Routes the selected wires (and those between selected parts) again around parts and other
 	// signals' wires; how many
@@ -94,7 +104,7 @@ public:
 	// Adds the chips of another file; returns messages about chips that had to be renamed
 	std::vector<std::string> importChips(const logic::Library& library);
 	// A double click: opens the chip under the mouse
-	void doubleClicked(ImVec2 screen);
+	void doubleClicked(ImVec2 screen); // (or edits the text of the part under it)
 
 	// --- Canvas input (screen coordinates)
 	void mousePressed(sf::Mouse::Button button, ImVec2 screen, bool shift);
@@ -146,12 +156,17 @@ public:
 	const logic::History* signalHistory(size_t index) const;
 	// Starts every history again (time goes on)
 	void clearHistories();
-	// A right click on a pin or wire (no drag) since the last call: the pin to offer
-	std::optional<PinRef> takeContextPin() {
-		auto pin = contextPin_;
-		contextPin_.reset();
-		return pin;
-	}
+	// What a right click (no drag) was on, since the last call: its menu. `pin` is the signal of a pin
+	// or wire, for the timing diagram.
+	enum class ContextTarget { Part, Wire, Pin, Empty };
+	struct Context {
+		ContextTarget target = ContextTarget::Empty;
+		std::optional<PinRef> pin;
+		ImVec2 world{0.f, 0.f};
+	};
+	std::optional<Context> takeContext() { return std::exchange(context_, std::nullopt); }
+	// A right click there: selects what it is on
+	void rightClicked(ImVec2 screen);
 
 	// --- Drawing and panels
 	void draw(ImDrawList* list);
@@ -252,7 +267,17 @@ private:
 	std::vector<Camera> parkedCameras_;
 	std::vector<int> ports_; // portIds of the chip being edited, before the latest change
 	std::string chipName_;   // the name field of the chip panel
-	std::optional<PinRef> contextPin_;
+	std::optional<Context> context_;
+	// The field over a part on the canvas: the part, its text so far
+	int textFor_ = -1;
+	bool textOpened_ = false;
+	std::string textEdited_;
+	// Undo steps and selection after the last nudge: more of them in a row are one undo step
+	std::uint64_t changes_ = 0, nudgedChanges_ = 0;
+	std::set<int> nudged_;
+	// Moves the selected parts, and the bends of the wires between them
+	void shiftSelection(int dx, int dy);
+	int labelAt(ImVec2 world) const; // the part whose name is there, or -1
 
 	Camera camera_;
 	ImVec2 canvasMin_{0, 0}, canvasMax_{800, 600};

@@ -90,6 +90,7 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --truth-table           show Tools > Truth table (of the selected parts, if any)
   --timing                show View > Timing diagram
   --collapse              collapse both side panels
+  --show WHAT             menu (of what is under --mouse) or text (the selected part's, being edited)
   --mouse X,Y             the mouse is at this pixel (what is under it lights up)
 )";
 
@@ -120,7 +121,7 @@ int main(int argc, char* argv[]) {
 		} else if (arg == "--collapse") {
 			options.collapse = true;
 		} else if (arg == "--screenshot" || arg == "--ticks" || arg == "--lesson" || arg == "--tour" ||
-		           arg == "--select" || arg == "--mouse") {
+		           arg == "--select" || arg == "--mouse" || arg == "--show") {
 			if (i + 1 >= argc) {
 				useParentConsole();
 				std::cerr << "logicsim: " << arg << " needs a value\n\n" << USAGE;
@@ -130,6 +131,8 @@ int main(int argc, char* argv[]) {
 				options.screenshot = argv[++i];
 			} else if (arg == "--lesson") {
 				options.lesson = argv[++i];
+			} else if (arg == "--show") {
+				options.show = argv[++i];
 			} else if (arg == "--select") {
 				options.select = argv[++i];
 			} else if (arg == "--mouse") {
