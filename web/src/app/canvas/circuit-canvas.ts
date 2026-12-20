@@ -22,6 +22,8 @@ const INERTIA_MS = 260; // how long a flung pan keeps going
 const SLIDE_MS = 45; // time constant of parts sliding into place
 const GROW_MS = 260; // a new wire grows from its source
 const DRAG_PIXELS = 4;
+const IMAGE_SCALE = 40; // pixels per grid unit in a saved picture, as long as it is
+const IMAGE_MOST = 8000; // no wider or higher than this
 const LONG_PRESS_MS = 500; // a finger held still opens the menu of what is under it
 const FOLLOW_MS = 70; // time constants of the light under the pointer: following it, and
 const LIGHT_MS = 120; // coming and going
@@ -238,6 +240,35 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     return bounds;
   }
 
+  /** A picture is drawn: nothing that the pointer, the selection or a movement shows */
+  private still = false;
+
+  /** The whole circuit on a canvas of its own; null when it is empty */
+  picture(): HTMLCanvasElement | null {
+    const layout = circuitBounds(this.editor.current(), this.editor.doc.library);
+    if (!layout || !this.ctx) return null;
+    const room = (b: Bounds) => ({ w: b.x1 - b.x0 + 3, h: b.y1 - b.y0 + 3 });
+    const large = room(this.withNotes(layout, IMAGE_SCALE));
+    const scale = Math.min(IMAGE_SCALE, IMAGE_MOST / large.w, IMAGE_MOST / large.h);
+    const bounds = this.withNotes(layout, scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(room(bounds).w * scale);
+    canvas.height = Math.ceil(room(bounds).h * scale);
+    const shown = { ctx: this.ctx, camera: this.camera, width: this.width, height: this.height };
+    const camera = new Camera();
+    camera.zoom = scale / GRID;
+    camera.offset = { x: (1.5 - bounds.x0) * scale, y: (1.5 - bounds.y0) * scale };
+    Object.assign(this, { ctx: canvas.getContext('2d'), camera, width: canvas.width, height: canvas.height });
+    this.still = true;
+    try {
+      this.draw(performance.now(), 0);
+    } finally {
+      this.still = false;
+      Object.assign(this, shown);
+    }
+    return canvas;
+  }
+
   /** The zoom for the button in the corner */
   protected readonly zoomPercent = signal(100);
   private readonly minimapRef = viewChild.required<ElementRef<HTMLCanvasElement>>('minimap');
@@ -383,6 +414,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
   /** Where a part is drawn this frame: it slides towards its place */
   private slide(c: Part, dt: number): Vec {
+    if (this.still) return c.pos;
     const at = this.drawnAt.get(c.id);
     if (!at || this.reduceMotion) {
       this.drawnAt.set(c.id, { ...c.pos });
@@ -418,8 +450,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     const editor = this.editor;
     const circuit = editor.current();
     const animator = this.service.animator;
-    this.moveLight(dt);
-    drawGrid(ctx, camera, this.width, this.height, { ...this.light, now: this.reduceMotion ? null : now });
+    if (!this.still) this.moveLight(dt);
+    drawGrid(ctx, camera, this.width, this.height, this.still ? undefined : { ...this.light, now: this.reduceMotion ? null : now });
 
     // Where every part is drawn, and the offset of each from its place (wires follow)
     const drawn = new Map<number, { part: Part; spec: ComponentSpec; dx: number; dy: number }>();
@@ -446,11 +478,11 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     };
 
     // Tunnels of the signal under the pointer light up with its wires
-    const signalOf = (net: number) => (net >= 0 ? 0.8 * this.signals.level(String(net)) : 0);
+    const signalOf = (net: number) => (net >= 0 && !this.still ? 0.8 * this.signals.level(String(net)) : 0);
     const lookOf = (id: number, tunnel = false) => ({
-      selected: editor.selected.has(id),
+      selected: !this.still && editor.selected.has(id),
       error: editor.errorComponents.has(id),
-      hover: Math.max(this.hovered.level(`part ${id}`), tunnel ? signalOf(editor.compiled.net(id, 0)) : 0),
+      hover: this.still ? 0 : Math.max(this.hovered.level(`part ${id}`), tunnel ? signalOf(editor.compiled.net(id, 0)) : 0),
     });
     // Notes are cards under the circuit: they never cover a wire or part
     for (const { part, spec } of drawn.values()) {
@@ -469,8 +501,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       if (path.length < 2) return;
       const net = editor.compiled.net(w.from.component, w.from.pin);
       const value = editor.pinValue(w.from.component, w.from.pin);
-      const hover = Math.max(this.hovered.level(`wire ${i}`), signalOf(net));
-      const selected = i === editor.selectedWire;
+      const hover = this.still ? 0 : Math.max(this.hovered.level(`wire ${i}`), signalOf(net));
+      const selected = !this.still && i === editor.selectedWire;
       const width = Math.max(1, (value.width > 1 ? 0.2 : 0.11) * camera.scale) * (1 + 0.4 * hover);
       let screen = path.map((p) => camera.toScreen(p));
       // A new wire grows from its source
@@ -483,12 +515,12 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
         strokePath(ctx, screen, css(COLORS.selected, 0.22), width + Math.max(9, 0.6 * camera.scale));
         strokePath(ctx, screen, css(COLORS.selected), width + Math.max(3, 0.18 * camera.scale));
       } else if (hover > 0) {
-        strokePath(ctx, screen, css(mix(valueColor(value), [255, 255, 255], 0.5), 0.35 * hover), width + Math.max(6, 0.4 * camera.scale));
+        strokePath(ctx, screen, css(mix(valueColor(value), COLORS.lit, 0.5), 0.35 * hover), width + Math.max(6, 0.4 * camera.scale));
       }
-      const running = net >= 0 ? animator.pulse(net, now) : null;
+      const running = net >= 0 && !this.still ? animator.pulse(net, now) : null;
       if (!running) {
         const clash = net >= 0 && editor.sim.conflict(net) !== 0;
-        strokePath(ctx, screen, css(mix(clash ? COLORS.error : valueColor(value), [255, 255, 255], 0.35 * hover)), width);
+        strokePath(ctx, screen, css(mix(clash ? COLORS.error : valueColor(value), COLORS.lit, 0.35 * hover)), width);
         return;
       }
       // A pulse: the old colour, the new one running along from the source, a bright head
@@ -501,7 +533,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       ctx.shadowBlur = camera.scale * 0.8;
       ctx.beginPath();
       ctx.arc(s.x, s.y, Math.max(2, camera.scale * 0.2), 0, Math.PI * 2);
-      ctx.fillStyle = css([255, 255, 255], 0.85);
+      ctx.fillStyle = css(COLORS.lit, 0.85);
       ctx.fill();
       ctx.restore();
     });
@@ -527,10 +559,12 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       drawComponent(ctx, camera, part, spec, {
         ...lookOf(id, part.kind === 'tunnel'),
         pinValue: (pin) => editor.pinValue(id, pin),
-        glow: animator.glow(id, now),
+        glow: this.still ? undefined : animator.glow(id, now),
         level,
       }, editor.doc.library);
     }
+
+    if (this.still) return;
 
     // What the gesture in progress shows
     const preview = editor.wirePreview();

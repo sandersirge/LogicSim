@@ -43,7 +43,7 @@ header {
   padding: 6px 12px 8px;
   flex-wrap: wrap;
 
-  button:not(.narrow) {
+  button {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -51,9 +51,6 @@ header {
   button.primary {
     min-width: 88px;
     justify-content: center;
-  }
-  button.narrow.active {
-    background: var(--accent-dim);
   }
 }
 
@@ -87,10 +84,6 @@ header {
 
 .spacer {
   flex: 1;
-}
-
-.narrow {
-  display: none;
 }
 
 main {
@@ -299,8 +292,8 @@ main {
 
 /* Narrow screens: the canvas takes the width, the panels slide in over it */
 @media (max-width: 900px) {
-  .narrow {
-    display: inline-block;
+  :host {
+    grid-template-rows: auto 1fr auto auto;
   }
   .menus {
     flex-wrap: wrap;
@@ -310,12 +303,75 @@ main {
   .title {
     display: none;
   }
+  /* One row of buttons with their icon only, large enough for a finger */
   .toolbar {
     gap: 6px;
     padding: 4px 8px 6px;
+    flex-wrap: nowrap;
+
+    button,
+    button.primary {
+      flex: none;
+      justify-content: center;
+      min-width: 42px;
+      height: 40px;
+      padding: 0 8px;
+    }
+    .wide,
+    .time,
+    .speed span,
+    .spacer {
+      display: none;
+    }
+    .word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .warning,
+    .muted {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
   }
-  .speed input {
-    width: 110px;
+  .speed {
+    flex: 1 1 60px;
+    min-width: 60px;
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+    }
+  }
+  /* Under the canvas, where the thumbs are */
+  .thumbs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+
+    button {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      min-height: 46px;
+      padding: 6px 0 4px;
+      font-size: 11.5px;
+      background: none;
+      &.active {
+        background: var(--accent-dim);
+      }
+    }
   }
   main {
     grid-template-columns: 1fr;

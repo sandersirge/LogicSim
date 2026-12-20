@@ -9,7 +9,7 @@ const BASE = '/LogicSim/';
 const PORT = Number(process.argv[2] ?? 4310);
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
 };
 
 // Files are read once and kept: pages ask for every lesson at once, in several browsers

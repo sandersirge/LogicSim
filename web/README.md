@@ -18,7 +18,8 @@ npm run e2e                # end-to-end tests (Playwright, Chromium) of the buil
 The end-to-end tests (`e2e/`) need Chromium once: `npx playwright install chromium`. They build
 with the base href `/LogicSim/`, serve `dist/` with `e2e/serve.mjs` and click through the main
 flows at desktop and phone size: an example, wiring a switch to an LED, the browser's storage,
-chips, a lesson step and the tour.
+chips, a lesson step, the tour, editing in place, the command list, the themes, a copied link, a
+saved picture, the app without a network, and the phone layout.
 
 `start`, `build` and `test` first copy `../examples` and `../lessons` into `public/` (Angular
 serves assets only from inside `web/`); the copies are not committed.
@@ -34,8 +35,11 @@ serves assets only from inside `web/`); the copies are not committed.
   tour's callout.
 - `src/app/panels/`: the menu bar, the toolbox, the properties panel, the side panels' edges
   (`splitter.ts`) and layout (`layout.ts`), the icons and the New chip dialog.
-- `src/styles.scss`: the theme. Its colours are also in the desktop app's `inc/gui/theme.hpp`:
-  change both (a test compares them).
+- `src/styles.scss`: the dark and the light theme. Their colours are also in the desktop app's
+  `inc/gui/theme.hpp` and `src/gui/theme.cpp`, and those of the canvas in `painter.ts` and
+  `inc/gui/draw.hpp`: change both (a test compares them).
+- `public/sw.js`: the service worker that lets the app open without a network;
+  `scripts/write-sw.mjs` writes the list of files to keep into it after a build. Development has none.
 
 The engine in `src/app/engine/` is a port of `../src/core`. `engine-tests/traces.json` is written
 by the desktop engine (`LOGICSIM_WRITE_TRACES=1 build/bin/trace_test`), and the web engine's tests

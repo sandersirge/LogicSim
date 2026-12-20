@@ -36,7 +36,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:keydown)': 'key($event)' },
+  host: { '(window:keydown)': 'key($event)', '(window:hashchange)': 'openLink()' },
 })
 export class App implements OnInit {
   protected readonly service = inject(EditorService);
@@ -83,6 +83,9 @@ export class App implements OnInit {
       problem: e.compiled.diagnostics.find((d) => d.error)?.message ?? '',
       title: `${e.modified ? '• ' : ''}${e.name}${e.editPath.length > 0 ? ' › ' + e.editPath.join(' › ') : ''}`,
       placing: e.mode === 'placing',
+      canUndo: e.canUndo(),
+      canRedo: e.canRedo(),
+      selection: e.hasSelection(),
     };
   });
 
@@ -100,6 +103,8 @@ export class App implements OnInit {
           { label: '', separator: true },
           { label: 'Save', shortcut: 'Ctrl+S', action: () => void this.service.save() },
           { label: 'Save as...', shortcut: 'Ctrl+Shift+S', action: () => void this.service.saveAs() },
+          { label: 'Copy link', action: () => void this.service.copyLink() },
+          { label: 'Save as image...', enabled: e.current().components.length > 0, action: () => this.savePicture() },
           { label: '', separator: true },
           { label: 'Import chips...', action: () => void this.service.importChips(() => this.chipsInput().nativeElement.click()) },
           { label: 'Export chips...', enabled: e.doc.library.chips.size > 0, action: () => void this.service.exportChips() },
@@ -142,6 +147,7 @@ export class App implements OnInit {
           { label: 'Zoom out', shortcut: '-', action: () => this.canvas().zoomBy(0.8) },
           { label: 'Zoom to 100%', shortcut: '0', action: () => this.canvas().zoomTo(1) },
           { label: this.settings.minimap() ? 'Hide the overview' : 'Overview of large circuits', action: () => this.settings.toggleMinimap() },
+          { label: this.settings.light() ? 'Dark theme' : 'Light theme', action: () => this.settings.toggleLight() },
           { label: '', separator: true },
           {
             label: this.service.timingOpen() ? 'Hide timing diagram' : 'Timing diagram',
@@ -271,8 +277,37 @@ export class App implements OnInit {
 
   ngOnInit(): void {
     const restored = this.service.restore();
-    if (!restored) void this.service.openExample('basics.json');
-    void this.learning.init(restored);
+    const start = (shown: boolean) => {
+      if (!shown) void this.service.openExample('basics.json');
+      void this.learning.init(shown);
+    };
+    if (location.hash) void this.service.openLink().then((opened) => start(restored || opened));
+    else start(restored);
+  }
+
+  /** A link to a circuit was opened in this window */
+  protected openLink(): void {
+    void this.service.openLink();
+  }
+
+  private savePicture(): void {
+    void this.service.savePicture(this.canvas().picture());
+  }
+
+  protected undo(): void {
+    this.service.act((e) => e.undo());
+  }
+
+  protected redo(): void {
+    this.service.act((e) => e.redo());
+  }
+
+  protected rotate(): void {
+    this.service.act((e) => e.rotateSelection());
+  }
+
+  protected remove(): void {
+    this.service.act((e) => e.deleteSelection());
   }
 
   protected toggleRunning(): void {

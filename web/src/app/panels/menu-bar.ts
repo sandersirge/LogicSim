@@ -80,6 +80,10 @@ export interface Menu {
     li.sub { position: relative; }
     li.sub > ul { display: none; top: -5px; left: 100%; margin: 0 0 0 2px; }
     li.sub:hover > ul, li.sub:focus-within > ul { display: block; }
+    @media (pointer: coarse) {
+      .menu > button { padding: 9px 8px; }
+      li > button, li.sub { padding: 11px 12px; }
+    }
     @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
   `,
   imports: [NgTemplateOutlet],

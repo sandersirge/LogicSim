@@ -12,6 +12,7 @@
     "content": "node scripts/copy-content.mjs",
     "prestart": "npm run content",
     "prebuild": "npm run content",
+    "postbuild": "node scripts/write-sw.mjs",
     "pretest": "npm run content",
     "e2e": "npm run build -- --base-href /LogicSim/ && playwright test"
   },

@@ -9,10 +9,18 @@ namespace gui {
 
 namespace {
 
-const ImVec4 MUTED = theme::vec(theme::MUTED);
-const ImVec4 WARNING = theme::vec(theme::WARNING);
-const ImVec4 ERROR_RED = theme::vec(theme::DANGER);
-const ImVec4 ONE = theme::vec(theme::GOOD);
+ImVec4 muted() {
+	return theme::vec(theme::MUTED);
+}
+ImVec4 warning() {
+	return theme::vec(theme::WARNING);
+}
+ImVec4 errorRed() {
+	return theme::vec(theme::DANGER);
+}
+ImVec4 one() {
+	return theme::vec(theme::GOOD);
+}
 
 } // namespace
 
@@ -46,7 +54,7 @@ bool TruthTableWindow::draw() {
 	ImGui::Text("Truth table of %s", what_.c_str());
 	if (!table_.error.empty()) {
 		ImGui::Spacing();
-		ImGui::PushStyleColor(ImGuiCol_Text, ERROR_RED);
+		ImGui::PushStyleColor(ImGuiCol_Text, errorRed());
 		ImGui::TextWrapped("%s", table_.error.c_str());
 		ImGui::PopStyleColor();
 		ImGui::Spacing();
@@ -64,7 +72,7 @@ bool TruthTableWindow::draw() {
 	                count(table_.outputs.size(), "output"), count(table_.rows.size(), "row"));
 	ImGui::TextDisabled("%s", summary.c_str());
 	if (table_.sequential) {
-		ImGui::PushStyleColor(ImGuiCol_Text, WARNING);
+		ImGui::PushStyleColor(ImGuiCol_Text, warning());
 		ImGui::TextWrapped(
 		    "The circuit stores values (flip-flops, latches, memory or a clock): an output can depend "
 		    "on the rows before it, which were made in this order.");
@@ -121,7 +129,7 @@ bool TruthTableWindow::draw() {
 			ImGui::TableSetColumnIndex(i);
 			bool input = i < static_cast<int>(table_.inputs.size());
 			if (input) {
-				ImGui::PushStyleColor(ImGuiCol_Text, MUTED);
+				ImGui::PushStyleColor(ImGuiCol_Text, muted());
 			}
 			ImGui::TableHeader(ImGui::TableGetColumnName(i));
 			if (input) {
@@ -147,17 +155,17 @@ bool TruthTableWindow::draw() {
 					ImGui::TableSetColumnIndex(col++);
 					std::string text =
 					    logic::cellText(logic::Value::of(row.inputs[i], table_.inputs[i].width), base_);
-					ImGui::TextColored(MUTED, "%s", text.c_str());
+					ImGui::TextColored(muted(), "%s", text.c_str());
 				}
 				for (logic::Value v : row.outputs) {
 					ImGui::TableSetColumnIndex(col++);
 					if (!row.settled) {
-						ImGui::TextColored(WARNING, "~");
+						ImGui::TextColored(warning(), "~");
 						ImGui::SetItemTooltip("Does not settle: the circuit oscillates with these inputs");
 					} else {
 						std::string text = logic::cellText(v, base_);
 						if (v.fullyKnown() && v.bits != 0) {
-							ImGui::TextColored(ONE, "%s", text.c_str());
+							ImGui::TextColored(one(), "%s", text.c_str());
 						} else {
 							ImGui::TextUnformatted(text.c_str());
 						}

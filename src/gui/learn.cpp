@@ -12,10 +12,18 @@ namespace gui {
 
 namespace {
 
-constexpr ImU32 DONE_GREEN = theme::PROGRESS;
-constexpr ImU32 RING = theme::BUTTON_HOVER;
-const ImVec4 MUTED = theme::vec(theme::MUTED);
-const ImVec4 WARNING = theme::vec(theme::WARNING);
+ImU32 doneGreen() {
+	return theme::PROGRESS;
+}
+ImU32 ringColor() {
+	return theme::BUTTON_HOVER;
+}
+ImVec4 muted() {
+	return theme::vec(theme::MUTED);
+}
+ImVec4 warningColor() {
+	return theme::vec(theme::WARNING);
+}
 
 // A thin progress bar with its percentage, `width` wide
 void progressBar(double fraction, float width, float height = 0.f) {
@@ -41,18 +49,18 @@ void statusMark(float size, double fraction, bool done) {
 	ImVec2 center{at.x + size / 2, at.y + size / 2};
 	float r = size / 2 - 1.f;
 	if (done) {
-		list->AddCircleFilled(center, r, DONE_GREEN);
+		list->AddCircleFilled(center, r, doneGreen());
 		ImVec2 tick[3] = {{center.x - 0.45f * r, center.y + 0.02f * r},
 		                  {center.x - 0.12f * r, center.y + 0.34f * r},
 		                  {center.x + 0.47f * r, center.y - 0.33f * r}};
 		list->AddPolyline(tick, 3, IM_COL32(255, 255, 255, 255), 0, std::max(1.5f, r * 0.24f));
 	} else {
-		list->AddCircle(center, r, RING, 0, 2.f);
+		list->AddCircle(center, r, ringColor(), 0, 2.f);
 		if (fraction > 0.0) {
 			float start = -std::numbers::pi_v<float> / 2;
 			list->PathArcTo(center, r, start,
 			                start + 2 * std::numbers::pi_v<float> * static_cast<float>(fraction));
-			list->PathStroke(DONE_GREEN, 0, 2.5f);
+			list->PathStroke(doneGreen(), 0, 2.5f);
 		}
 	}
 	ImGui::Dummy({size, size});
@@ -67,7 +75,7 @@ void difficultyDots(int difficulty) {
 		if (i < difficulty) {
 			list->AddCircleFilled(c, 3.6f, theme::ACCENT);
 		} else {
-			list->AddCircle(c, 3.6f, RING, 0, 1.5f);
+			list->AddCircle(c, 3.6f, ringColor(), 0, 1.5f);
 		}
 	}
 	ImGui::Dummy({34.f, h});
@@ -104,7 +112,7 @@ std::string Learn::lessonRow(const logic::Lesson& lesson) {
 	ImGui::TextUnformatted(lesson.title.c_str());
 	ImGui::SameLine();
 	difficultyDots(lesson.difficulty);
-	ImGui::PushStyleColor(ImGuiCol_Text, MUTED);
+	ImGui::PushStyleColor(ImGuiCol_Text, muted());
 	ImGui::PushTextWrapPos(ImGui::GetCursorPosX() +
 	                       std::max(120.f, ImGui::GetContentRegionAvail().x - right - 12.f));
 	ImGui::TextWrapped("%s", lesson.summary.c_str());
@@ -164,7 +172,7 @@ std::string Learn::topicRow(int number, const logic::Topic& topic) {
 		progressBar(fraction, 140.f, ImGui::GetFrameHeight() - 6.f);
 	}
 	if (open && !empty) {
-		ImGui::PushStyleColor(ImGuiCol_Text, MUTED);
+		ImGui::PushStyleColor(ImGuiCol_Text, muted());
 		ImGui::TextWrapped("%s", topic.description.c_str());
 		ImGui::PopStyleColor();
 		ImGui::Spacing();
@@ -176,7 +184,7 @@ std::string Learn::topicRow(int number, const logic::Topic& topic) {
 		}
 		ImGui::TreePop();
 	} else if (empty) {
-		ImGui::PushStyleColor(ImGuiCol_Text, MUTED);
+		ImGui::PushStyleColor(ImGuiCol_Text, muted());
 		ImGui::Indent();
 		ImGui::TextWrapped("%s", topic.description.c_str());
 		ImGui::Unindent();
@@ -232,7 +240,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 	ImGui::EndGroup();
 
 	for (const std::string& warning : course_.warnings) {
-		ImGui::TextColored(WARNING, "%s", warning.c_str());
+		ImGui::TextColored(warningColor(), "%s", warning.c_str());
 	}
 	ImGui::Separator();
 
@@ -257,7 +265,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 		ImGui::EndDisabled();
 	} else {
 		ImGui::AlignTextToFramePadding();
-		ImGui::TextColored(WARNING, "Forget which lessons you have done?");
+		ImGui::TextColored(warningColor(), "Forget which lessons you have done?");
 		ImGui::SameLine();
 		if (theme::button("Yes, reset")) {
 			bool tour = progress_.tourSeen; // resetting the lessons does not bring the tour back
@@ -273,7 +281,7 @@ std::string Learn::draw(const sf::Texture* logo) {
 	}
 	if (!saveError_.empty()) {
 		ImGui::SameLine();
-		ImGui::TextColored(WARNING, "%s", saveError_.c_str());
+		ImGui::TextColored(warningColor(), "%s", saveError_.c_str());
 	}
 	ImGui::SameLine();
 	alignRight(110.f);

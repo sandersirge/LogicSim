@@ -7,7 +7,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="logo.png">
   <meta name="description" content="A logic-gate simulator: place gates, wire them and watch the signals propagate">
-  <meta name="theme-color" content="#16181e">
+  <meta name="theme-color" content="#151a27">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    // The light theme from the first moment (panels/settings.service.ts keeps it)
+    try {
+      if (JSON.parse(localStorage.getItem('logicsim.settings') || '{}').light === true) document.documentElement.dataset.theme = 'light';
+    } catch {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

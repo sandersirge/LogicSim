@@ -74,7 +74,6 @@ ImU32 withAlpha(ImU32 color, float alpha) {
 namespace {
 
 std::vector<ImFont*> canvasFonts;
-constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
 
 // Text sizes in pixels that keep the canvas readable when zoomed out: pin names smaller than
 // PIN_LABEL_PIXELS are left out; names, values, labels and notes are drawn at least this tall
@@ -128,7 +127,8 @@ struct Painter {
 		if (look.selected) {
 			return colors::SELECTED;
 		}
-		return theme::mix(theme::mix(colors::OUTLINE, hue, 0.6f), theme::mix(hue, WHITE, 0.3f), look.hover);
+		return theme::mix(theme::mix(colors::OUTLINE, hue, 0.6f), theme::mix(hue, colors::LIT, 0.3f),
+		                  look.hover);
 	}
 	float lineWidth() const { return std::max(1.f, px(look.selected ? 0.13f : 0.08f + 0.05f * look.hover)); }
 	// The glow under the part's edge while it is selected or hovered: its colour (0: none) and width
@@ -432,8 +432,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::Switch: {
 		bool on = p.pin("out").isOne();
 		p.box(0.1f, 0.1f, w - 0.1f, h - 0.1f, p.body);
-		p.box(0.4f, 0.65f, 1.6f, 1.35f, on ? dim(colors::ONE, 0.6f) : IM_COL32(30, 33, 40, 255), 0.35f,
-		      false);
+		p.box(0.4f, 0.65f, 1.6f, 1.35f, on ? dim(colors::ONE, 0.6f) : colors::WELL, 0.35f, false);
 		p.circle(on ? 1.25f : 0.75f, 1.f, 0.28f, on ? colors::ONE : colors::MUTED, false);
 		break;
 	}
@@ -476,7 +475,7 @@ void drawBody(const Painter& p, const Library& library) {
 		float cell = w / static_cast<float>(std::max(width, 1));
 		if (width == 1) {
 			p.box(0.45f, 0.45f, w - 0.45f, h - 0.45f, valueColor(v), input ? 0.08f : 0.5f, false);
-			p.text(w / 2, 1.f, v.binary(), 0.6f, IM_COL32(15, 20, 25, 255));
+			p.text(w / 2, 1.f, v.binary(), 0.6f, colors::ON_VALUE);
 		} else {
 			for (int i = 0; i < width; i++) {
 				int bit = width - 1 - i;
@@ -488,7 +487,7 @@ void drawBody(const Painter& p, const Library& library) {
 	}
 	case Kind::Probe: {
 		Value v = p.pin("in");
-		p.box(0.f, 0.3f, w, h - 0.3f, IM_COL32(26, 30, 38, 255), 0.2f);
+		p.box(0.f, 0.3f, w, h - 0.3f, colors::WELL, 0.2f);
 		std::string s = v.width == 1 ? v.binary() : v.hex() + " " + v.decimal();
 		p.title(w / 2, 1.f, s, v.width > 8 ? 0.42f : 0.55f, valueTextColor(v), w - 0.2f);
 		break;
@@ -565,7 +564,7 @@ void drawBody(const Painter& p, const Library& library) {
 	case Kind::Chip: {
 		const logic::ChipDef* def = library.find(c.props.chip);
 		ImU32 tint = def ? parseColor(def->color, IM_COL32(52, 70, 104, 255)) : colors::ERROR;
-		p.box(0.f, 0.f, w, h, dim(tint, 0.55f), 0.2f);
+		p.box(0.f, 0.f, w, h, theme::mix(colors::CANVAS, tint, 0.55f), 0.2f);
 		p.title(w / 2, 0.55f, c.props.chip, 0.5f, colors::TEXT, w - 0.4f);
 		p.pinLabels(0.5f);
 		break;
@@ -732,7 +731,7 @@ void drawComponent(ImDrawList* list, const Camera& camera, const Component& c, c
 	ImU32 hue = categoryColor(logic::info(c.kind).category);
 	if (c.kind == Kind::Chip) {
 		if (const logic::ChipDef* def = library.find(c.props.chip)) {
-			hue = theme::mix(parseColor(def->color, theme::CHIPS), WHITE, 0.4f);
+			hue = theme::mix(parseColor(def->color, theme::CHIPS), colors::LIT, 0.4f);
 		}
 	}
 	Painter painter{

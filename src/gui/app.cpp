@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <format>
 #include <initializer_list>
+#include <utility>
 
 namespace gui {
 
@@ -326,6 +327,9 @@ void App::showFileDialog(FileTask task) {
 	case FileTask::ExportChips:
 		dialogName_ = "chips.json";
 		break;
+	case FileTask::SaveImage:
+		dialogName_ = editor_.document().main.name + ".png";
+		break;
 	}
 }
 
@@ -341,7 +345,9 @@ void App::fileDialog() {
 	if (!ImGui::BeginPopupModal("File", nullptr, ImGuiWindowFlags_NoSavedSettings)) {
 		return;
 	}
-	bool saving = fileTask_ == FileTask::Save || fileTask_ == FileTask::ExportChips;
+	bool image = fileTask_ == FileTask::SaveImage;
+	bool saving = fileTask_ == FileTask::Save || fileTask_ == FileTask::ExportChips || image;
+	const char* extension = image ? ".png" : ".json";
 	const char* title = "Open circuit";
 	const char* action = "Open";
 	switch (fileTask_) {
@@ -358,6 +364,10 @@ void App::fileDialog() {
 	case FileTask::ExportChips:
 		title = "Export all chips as a chip library";
 		action = "Export";
+		break;
+	case FileTask::SaveImage:
+		title = "Save the circuit as an image";
+		action = "Save";
 		break;
 	}
 	ImGui::Text("%s", title);
@@ -376,7 +386,7 @@ void App::fileDialog() {
 	std::vector<std::filesystem::directory_entry> entries;
 	for (const auto& entry : std::filesystem::directory_iterator(dialogDir_, error)) {
 		std::error_code e;
-		if (entry.is_directory(e) || entry.path().extension() == ".json") {
+		if (entry.is_directory(e) || entry.path().extension() == extension) {
 			entries.push_back(entry);
 		}
 	}
@@ -420,8 +430,8 @@ void App::fileDialog() {
 	bool done = false;
 	if (!chosen.empty()) {
 		if (saving) {
-			if (chosen.extension() != ".json") {
-				chosen += ".json";
+			if (chosen.extension() != extension) {
+				chosen += extension;
 			}
 			std::error_code e;
 			bool current = fileTask_ == FileTask::Save && chosen == editor_.path();
@@ -461,7 +471,43 @@ void App::fileDialog() {
 	ImGui::EndPopup();
 }
 
+// What the window shows, as a PNG
+bool App::capture(const std::filesystem::path& path) {
+	sf::Texture texture(window_.getSize());
+	texture.update(window_);
+	// Opaque: what was drawn half transparent left its alpha in the window's pixels
+	sf::Image image = texture.copyToImage();
+	for (unsigned y = 0; y < image.getSize().y; y++) {
+		for (unsigned x = 0; x < image.getSize().x; x++) {
+			sf::Color color = image.getPixel({x, y});
+			color.a = 255;
+			image.setPixel({x, y}, color);
+		}
+	}
+	return image.saveToFile(path);
+}
+
+void App::clearWindow() {
+	const ImVec4 color = theme::vec(theme::BG);
+	auto channel = [](float value) { return static_cast<std::uint8_t>(std::lround(value * 255.f)); };
+	window_.clear(sf::Color(channel(color.x), channel(color.y), channel(color.z)));
+}
+
+// Draws a frame of the circuit alone and saves it; the user never sees that frame
+bool App::savePicture(const std::filesystem::path& path) {
+	const auto size = sf::Vector2f(window_.getSize());
+	editor_.drawPicture(ImGui::GetBackgroundDrawList(), {0.f, 0.f}, {size.x, size.y});
+	clearWindow();
+	ImGui::SFML::Render(window_);
+	return capture(path);
+}
+
 void App::saveTo(const std::filesystem::path& path) {
+	if (fileTask_ == FileTask::SaveImage) {
+		picturePath_ = path; // at the next frame, without this dialog
+		dialogDir_ = path.parent_path();
+		return;
+	}
 	std::string error;
 	bool ok = fileTask_ == FileTask::ExportChips
 	              ? logic::saveFile(path, logic::saveLibrary(editor_.document().library), error)
@@ -614,6 +660,10 @@ std::vector<Menu> App::menus() {
 	      {.label = "Save as...",
 	       .shortcut = "Ctrl+Shift+S",
 	       .action = [this] { showFileDialog(FileTask::Save); }},
+	      {.label = "Save as image...",
+	       .action = [this] { showFileDialog(FileTask::SaveImage); },
+	       .enabled = !editor_.circuit().components.empty(),
+	       .tooltip = "The whole circuit as a PNG picture, as large as this window"},
 	      line,
 	      {.label = "Import chips...",
 	       .action = [this] { showFileDialog(FileTask::ImportChips); },
@@ -688,6 +738,16 @@ std::vector<Menu> App::menus() {
 	           },
 	       .checked = settings_.minimap,
 	       .tooltip = "A small map in the corner while part of the circuit is out of view"},
+	      {.label = "Light theme",
+	       .action =
+	           [this] {
+		           settings_.light = !settings_.light;
+		           theme::setLight(settings_.light);
+		           theme::apply();
+		           saveSettings();
+	           },
+	       .checked = settings_.light},
+	      line,
 	      {.label = "Timing diagram",
 	       .action = [this] { timing_.open = !timing_.open; },
 	       .checked = timing_.open,
@@ -1268,9 +1328,7 @@ void App::toolbox(float y, float height) {
 		for (const auto& [name, chip] : chips) {
 			bool placeable = editor_.canPlace(name);
 			ImU32 tint = parseColor(chip.color, IM_COL32(52, 70, 104, 255));
-			ImVec4 color = ImGui::ColorConvertU32ToFloat4(tint);
-			ImGui::PushStyleColor(ImGuiCol_Button,
-			                      ImVec4{color.x * 0.6f, color.y * 0.6f, color.z * 0.6f, 1.f});
+			ImGui::PushStyleColor(ImGuiCol_Button, theme::vec(theme::mix(colors::CANVAS, tint, 0.6f)));
 			ImGui::BeginDisabled(!placeable);
 			if (theme::button(name.c_str(), {-1.f, 0.f})) {
 				editor_.startPlacingChip(name);
@@ -1479,6 +1537,9 @@ int App::run(const Options& options) {
 	} else {
 		theme::setAnimated(false); // everything where it ends up, whatever the frame rate
 	}
+	settings_.light = settings_.light || options.light;
+	theme::setLight(settings_.light);
+	theme::apply();
 	bool fitPending = !options.file.empty();
 	aboutOpen_ = options.about;
 	if (options.learn) {
@@ -1569,6 +1630,16 @@ int App::run(const Options& options) {
 
 		sf::Time elapsed = clock.restart();
 		ImGui::SFML::Update(window_, elapsed);
+		if (!picturePath_.empty()) {
+			const std::filesystem::path path = std::exchange(picturePath_, {});
+			if (!savePicture(path)) {
+				showMessage("Could not save " + path.string());
+			}
+			continue;
+		}
+		if (options.show == "picture" && frames == 3) {
+			return savePicture(options.screenshot) ? 0 : 1;
+		}
 		auto size = sf::Vector2f(window_.getSize());
 		panels_.update(size.x, lesson_.has_value());
 		timingShown_ = theme::approach(timingShown_, timing_.open ? 1.f : 0.f);
@@ -1649,21 +1720,10 @@ int App::run(const Options& options) {
 		editor_.draw(ImGui::GetBackgroundDrawList());
 		updateTitle();
 
-		window_.clear(sf::Color(14, 17, 24)); // theme::BG
+		clearWindow();
 		ImGui::SFML::Render(window_);
 		if (!options.screenshot.empty() && ++frames == 4) {
-			sf::Texture capture(window_.getSize());
-			capture.update(window_);
-			// Opaque: what was drawn half transparent left its alpha in the window's pixels
-			sf::Image image = capture.copyToImage();
-			for (unsigned y = 0; y < image.getSize().y; y++) {
-				for (unsigned x = 0; x < image.getSize().x; x++) {
-					sf::Color color = image.getPixel({x, y});
-					color.a = 255;
-					image.setPixel({x, y}, color);
-				}
-			}
-			return image.saveToFile(options.screenshot) ? 0 : 1;
+			return capture(options.screenshot) ? 0 : 1;
 		}
 		if (options.screenshot.empty()) {
 			frames++;

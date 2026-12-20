@@ -13,6 +13,11 @@ const MARGIN = 0.25; // grid units around the part
 const MAX_SCALE = 14; // pixels per grid unit, so that a switch is not as large as a RAM
 
 const cache = new Map<Kind, string>();
+/** The colours changed: the pictures are drawn again */
+export function clearIcons(): void {
+  cache.clear();
+}
+
 let canvas: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null | undefined; // null: there is no canvas (tests)
 

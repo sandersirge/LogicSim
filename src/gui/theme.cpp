@@ -1,5 +1,7 @@
 #include "gui/theme.hpp"
 
+#include "gui/draw.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -7,6 +9,7 @@
 #include <numbers>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace gui::theme {
 
@@ -19,6 +22,66 @@ std::unordered_map<ImGuiID, float> eased;
 
 struct Palette {
 	ImU32 base, hover;
+};
+
+bool light = false;
+
+struct Shade {
+	ImU32* color; // has the dark theme's when the program starts
+	ImU32 light;
+};
+// The same as in web/src/styles.scss and web/src/app/canvas/painter.ts
+const Shade SHADES[] = {
+    {&BG, rgb(0xf3f5fa)},
+    {&PANEL, rgb(0xffffff)},
+    {&RAISED, rgb(0xeef1f8)},
+    {&FIELD, rgb(0xe9edf6)},
+    {&LINE, rgb(0xccd5e7)},
+    {&TEXT, rgb(0x1b2335)},
+    {&MUTED, rgb(0x56617d)},
+    {&BUTTON, rgb(0xe0e6f3)},
+    {&BUTTON_HOVER, rgb(0xcdd8ee)},
+    {&ACCENT, rgb(0x2563d9)},
+    {&ACCENT_DIM, rgb(0xb9d0fb)},
+    {&ACCENT_HOVER, rgb(0xa0bff8)},
+    {&GO, rgb(0xaee3c3)},
+    {&GO_HOVER, rgb(0x90d6ac)},
+    {&GOOD, rgb(0x137a3f)},
+    {&PROGRESS, rgb(0x2fa866)},
+    {&WARNING, rgb(0x995a00)},
+    {&DANGER, rgb(0xcb2b42)},
+    {&SELECT, rgb(0x0088c4)},
+    {&GATES, rgb(0x2f6cd6)},
+    {&IO, rgb(0xbe6e00)},
+    {&WIRING, rgb(0x586c96)},
+    {&PLEXERS, rgb(0x7a4ed8)},
+    {&FLIP_FLOPS, rgb(0xcc3682)},
+    {&MEMORY, rgb(0xce5028)},
+    {&ARITHMETIC, rgb(0x52921a)},
+    {&CHIPS, rgb(0x4c60de)},
+    {&ON_ACCENT, IM_COL32(27, 35, 53, 255)},
+    {&colors::CANVAS, IM_COL32(243, 245, 250, 255)},
+    {&colors::GRID_DOT, IM_COL32(190, 199, 219, 255)},
+    {&colors::BODY, IM_COL32(255, 255, 255, 255)},
+    {&colors::OUTLINE, IM_COL32(93, 106, 138, 255)},
+    {&colors::TEXT, IM_COL32(27, 35, 53, 255)},
+    {&colors::MUTED, IM_COL32(86, 97, 125, 255)},
+    {&colors::SELECTED, IM_COL32(0, 136, 196, 255)},
+    {&colors::ERROR, IM_COL32(212, 36, 58, 255)},
+    {&colors::ZERO, IM_COL32(44, 92, 70, 255)},
+    {&colors::ZERO_TEXT, IM_COL32(44, 92, 70, 255)},
+    {&colors::ONE, IM_COL32(0, 160, 72, 255)},
+    {&colors::UNKNOWN, IM_COL32(72, 96, 240, 255)},
+    {&colors::PARTLY, IM_COL32(160, 112, 0, 255)},
+    {&colors::FLOATING, IM_COL32(134, 142, 164, 255)},
+    {&colors::WARNING, IM_COL32(232, 128, 0, 255)},
+    {&colors::DISPLAY, IM_COL32(20, 24, 34, 255)},
+    {&colors::LABEL, IM_COL32(255, 255, 255, 255)},
+    {&colors::SPOTLIGHT, IM_COL32(70, 130, 240, 255)},
+    {&colors::LED_DEFAULT, IM_COL32(255, 70, 60, 255)},
+    {&colors::LIT, IM_COL32(16, 26, 52, 255)},
+    {&colors::WELL, IM_COL32(222, 228, 240, 255)},
+    {&colors::ON_VALUE, IM_COL32(255, 255, 255, 255)},
 };
 
 Palette palette(Style style) {
@@ -50,9 +113,27 @@ ImU32 mix(ImU32 a, ImU32 b, float t) {
 	return result;
 }
 
+void setLight(bool on) {
+	static const std::vector<ImU32> dark = [] {
+		std::vector<ImU32> all;
+		for (const Shade& shade : SHADES) {
+			all.push_back(*shade.color);
+		}
+		return all;
+	}();
+	light = on;
+	for (size_t i = 0; i < dark.size(); i++) {
+		*SHADES[i].color = on ? SHADES[i].light : dark[i];
+	}
+}
+
 void apply() {
 	ImGuiStyle& style = ImGui::GetStyle();
-	ImGui::StyleColorsDark(&style);
+	if (light) {
+		ImGui::StyleColorsLight(&style);
+	} else {
+		ImGui::StyleColorsDark(&style);
+	}
 	style.WindowPadding = {12.f, 10.f};
 	style.FramePadding = {9.f, 5.f};
 	style.ItemSpacing = {8.f, 7.f};

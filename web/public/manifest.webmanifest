@@ -1,0 +1,15 @@
+{
+  "name": "LogicSim",
+  "short_name": "LogicSim",
+  "description": "A logic-gate simulator: place gates, wire them and watch the signals propagate",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1118",
+  "theme_color": "#151a27",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

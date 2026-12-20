@@ -3,13 +3,15 @@
 // come in through Look.
 
 import { Component, Library, Point } from '../engine/circuit';
-import { Category, ComponentSpec, info, pinIndex } from '../engine/components';
+import type { Category } from '../engine/components';
+import { ComponentSpec, info, pinIndex } from '../engine/components';
 import { Value } from '../engine/value';
 import { Camera, Vec, localToWorld } from './geometry';
 
 export type Rgb = readonly [number, number, number];
 
-/** The same in the desktop app (gui/draw.hpp; engine-tests/theme.spec.ts checks that they agree) */
+/** The colours now (setLight changes them), here as in the dark theme. The same in the desktop app:
+    gui/draw.hpp and gui/theme.cpp (engine-tests/theme.spec.ts checks that they agree) */
 export const COLORS = {
   canvas: [14, 17, 24] as Rgb,
   gridDot: [46, 55, 80] as Rgb,
@@ -30,6 +32,9 @@ export const COLORS = {
   label: [24, 31, 49] as Rgb, // the boxes of names and notes
   spotlight: [110, 168, 255] as Rgb, // the light that follows the pointer
   ledDefault: [255, 70, 60] as Rgb,
+  lit: [255, 255, 255] as Rgb, // what lit things are mixed with
+  well: [28, 32, 40] as Rgb, // a switch's track, a probe's screen
+  onValue: [15, 20, 25] as Rgb, // a bit written on its value's colour
 };
 
 /** A hue for each category of parts: the colours of styles.scss */
@@ -43,7 +48,50 @@ export const HUES: Record<Category, Rgb> = {
   Arithmetic: [155, 220, 92],
   Chips: [127, 147, 255],
 };
-const WHITE: Rgb = [255, 255, 255];
+
+const DARK = { colors: { ...COLORS }, hues: { ...HUES } };
+export const LIGHT: typeof DARK = {
+  colors: {
+    canvas: [243, 245, 250],
+    gridDot: [190, 199, 219],
+    body: [255, 255, 255],
+    outline: [93, 106, 138],
+    text: [27, 35, 53],
+    muted: [86, 97, 125],
+    selected: [0, 136, 196],
+    error: [212, 36, 58],
+    zero: [44, 92, 70],
+    zeroText: [44, 92, 70],
+    one: [0, 160, 72],
+    unknown: [72, 96, 240],
+    partly: [160, 112, 0],
+    floating: [134, 142, 164],
+    warning: [232, 128, 0],
+    display: [20, 24, 34],
+    label: [255, 255, 255],
+    spotlight: [70, 130, 240],
+    ledDefault: [255, 70, 60],
+    lit: [16, 26, 52],
+    well: [222, 228, 240],
+    onValue: [255, 255, 255],
+  },
+  hues: {
+    Gates: [47, 108, 214],
+    'Input / output': [190, 110, 0],
+    Wiring: [88, 108, 150],
+    Plexers: [122, 78, 216],
+    'Flip-flops': [204, 54, 130],
+    Memory: [206, 80, 40],
+    Arithmetic: [82, 146, 26],
+    Chips: [76, 96, 222],
+  },
+};
+
+/** Changes what is drawn from now on to the light or the dark theme */
+export function setLight(light: boolean): void {
+  Object.assign(COLORS, (light ? LIGHT : DARK).colors);
+  Object.assign(HUES, (light ? LIGHT : DARK).hues);
+}
 
 export function css(c: Rgb, alpha = 1): string {
   return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
@@ -123,7 +171,7 @@ class Painter {
   ) {
     this.alpha = look.ghost ? 0.5 : 1;
     const chip = c.kind === 'chip' ? library.find(c.props.chip) : undefined;
-    this.hue = chip ? mix(parseColor(chip.color, HUES.Chips), WHITE, 0.4) : HUES[info(c.kind).category];
+    this.hue = chip ? mix(parseColor(chip.color, HUES.Chips), COLORS.lit, 0.4) : HUES[info(c.kind).category];
     this.body = mix(COLORS.body, this.hue, 0.1);
   }
 
@@ -148,7 +196,7 @@ class Painter {
   outlineColor(): Rgb {
     if (this.look.error) return COLORS.error;
     if (this.look.selected) return COLORS.selected;
-    return mix(mix(COLORS.outline, this.hue, 0.6), mix(this.hue, WHITE, 0.3), this.hover);
+    return mix(mix(COLORS.outline, this.hue, 0.6), mix(this.hue, COLORS.lit, 0.3), this.hover);
   }
   get hover(): number {
     return this.look.hover ?? 0;
@@ -485,7 +533,7 @@ function drawBody(p: Painter): void {
       const on = p.pin('out').isOne;
       const knob = p.look.level ?? (on ? 1 : 0);
       p.box(0.1, 0.1, w - 0.1, h - 0.1, p.body);
-      p.box(0.4, 0.65, 1.6, 1.35, mix([30, 33, 40], dim(COLORS.one, 0.6), knob), 0.35, false);
+      p.box(0.4, 0.65, 1.6, 1.35, mix(COLORS.well, dim(COLORS.one, 0.6), knob), 0.35, false);
       p.circle(0.75 + 0.5 * knob, 1, 0.28, mix(COLORS.muted, COLORS.one, knob), false);
       break;
     }
@@ -523,7 +571,7 @@ function drawBody(p: Painter): void {
       const cell = w / Math.max(width, 1);
       if (width === 1) {
         p.box(0.45, 0.45, w - 0.45, h - 0.45, valueColor(v), input ? 0.08 : 0.5, false);
-        p.text(w / 2, 1, v.binary(), 0.6, [15, 20, 25]);
+        p.text(w / 2, 1, v.binary(), 0.6, COLORS.onValue);
       } else {
         for (let i = 0; i < width; i++) {
           const bit = width - 1 - i;
@@ -535,7 +583,7 @@ function drawBody(p: Painter): void {
     }
     case 'probe': {
       const v = p.pin('in');
-      p.box(0, 0.3, w, h - 0.3, [26, 30, 38], 0.2);
+      p.box(0, 0.3, w, h - 0.3, COLORS.well, 0.2);
       const s = v.width === 1 ? v.binary() : `${v.hex()} ${v.decimal()}`;
       p.title(w / 2, 1, s, v.width > 8 ? 0.42 : 0.55, valueTextColor(v), w - 0.2);
       break;
@@ -595,7 +643,7 @@ function drawBody(p: Painter): void {
     case 'chip': {
       const def = p.library.find(c.props.chip);
       const tint = def ? parseColor(def.color, [52, 70, 104]) : COLORS.error;
-      p.box(0, 0, w, h, dim(tint, 0.55), 0.2);
+      p.box(0, 0, w, h, mix(COLORS.canvas, tint, 0.55), 0.2);
       p.title(w / 2, 0.55, c.props.chip, 0.5, COLORS.text, w - 0.4);
       p.pinLabels(0.5);
       break;

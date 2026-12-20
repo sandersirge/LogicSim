@@ -106,7 +106,7 @@ interface ShownRow {
     .head { position: sticky; top: 0; z-index: 1; background: var(--panel); font-weight: 600; }
     .rows { position: relative; }
     .rows .row { position: absolute; left: 0; right: 0; }
-    .rows .row:nth-child(even) { background: rgb(255 255 255 / 3%); }
+    .rows .row:nth-child(even) { background: color-mix(in srgb, var(--text) 4%, transparent); }
     .row.lit { background: rgb(60 140 90 / 28%) !important; }
     .input { color: var(--muted); }
     .one { color: var(--good); }

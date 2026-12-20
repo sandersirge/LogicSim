@@ -367,7 +367,7 @@ export class TimingPanel implements AfterViewInit, OnDestroy {
             ctx.fillStyle = css(COLORS.unknown, 0.25);
             ctx.fill();
           }
-          ctx.strokeStyle = v.fullyKnown ? 'rgb(150,200,255)' : css(COLORS.unknown);
+          ctx.strokeStyle = v.fullyKnown ? css(COLORS.spotlight) : css(COLORS.unknown);
           ctx.lineWidth = 1.5;
           ctx.stroke();
           const label = timingLabel(v);

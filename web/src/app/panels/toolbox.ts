@@ -4,10 +4,11 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 
 import { countInstances } from '../engine/circuit';
 import { CATEGORIES, Category, KindInfo, allKinds } from '../engine/components';
-import { HUES, parseColor, dim, css } from '../canvas/painter';
+import { COLORS, HUES, parseColor, mix, css } from '../canvas/painter';
 import { ICON_HEIGHT, ICON_WIDTH, partIcon } from '../canvas/part-icon';
 import { EditorService } from '../editor/editor.service';
 import { Icon } from './icon';
+import { SettingsService } from './settings.service';
 
 @Component({
   selector: 'app-toolbox',
@@ -104,7 +105,7 @@ import { Icon } from './icon';
     .parts button {
       display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 2px 6px;
       background: var(--raised); box-shadow: inset 0 0 0 1px transparent;
-      img { transition: transform var(--fast) var(--ease); pointer-events: none; filter: brightness(1.2); }
+      img { transition: transform var(--fast) var(--ease); pointer-events: none; filter: var(--icon-filter, brightness(1.2)); }
       span { font-size: 11.5px; line-height: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--muted);
         transition: color var(--fast) ease; }
       &:hover:not(:disabled) {
@@ -135,13 +136,17 @@ import { Icon } from './icon';
 })
 export class Toolbox {
   private readonly service = inject(EditorService);
-  protected readonly groups = CATEGORIES.filter((c) => c !== 'Chips').map((category) => ({
-    category,
-    hue: css(HUES[category]),
-    kinds: allKinds()
-      .filter((k) => k.category === category)
-      .map((k) => ({ ...k, icon: partIcon(k.kind) })),
-  }));
+  private readonly settings = inject(SettingsService);
+  protected readonly groups = computed(() => {
+    this.settings.light(); // the pictures and hues are the theme's
+    return CATEGORIES.filter((c) => c !== 'Chips').map((category) => ({
+      category,
+      hue: css(HUES[category]),
+      kinds: allKinds()
+        .filter((k) => k.category === category)
+        .map((k) => ({ ...k, icon: partIcon(k.kind) })),
+    }));
+  });
   protected readonly ICON_WIDTH = ICON_WIDTH;
   protected readonly ICON_HEIGHT = ICON_HEIGHT;
   private readonly closed = signal(new Set<Category>());
@@ -155,8 +160,8 @@ export class Toolbox {
   readonly search = signal('');
   protected readonly shown = computed(() => {
     const text = this.search().trim().toLowerCase();
-    if (text === '') return this.groups;
-    return this.groups
+    if (text === '') return this.groups();
+    return this.groups()
       .map((g) => ({ ...g, kinds: g.category.toLowerCase().includes(text) ? g.kinds : g.kinds.filter((k) => k.name.toLowerCase().includes(text)) }))
       .filter((g) => g.kinds.length > 0);
   });
@@ -173,6 +178,7 @@ export class Toolbox {
   });
   protected readonly chips = computed(() => {
     this.service.changes();
+    this.settings.light();
     const e = this.service.editor;
     return e.doc.library.names().map((name) => {
       const def = e.doc.library.find(name)!;
@@ -183,7 +189,7 @@ export class Toolbox {
         placeable,
         inUse: uses > 0 || e.editPath.includes(name),
         usedTip: `Only an unused chip can be deleted (used ${uses} time${uses === 1 ? '' : 's'})`,
-        color: css(dim(parseColor(def.color, [52, 70, 104]), 0.6)),
+        color: css(mix(COLORS.canvas, parseColor(def.color, [52, 70, 104]), 0.6)),
         tip: (def.description || name) + (placeable ? '\nRight click or ⋯: open, delete' : '\nCannot go here: a chip cannot contain itself'),
       };
     });

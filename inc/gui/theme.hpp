@@ -13,36 +13,37 @@ constexpr ImU32 rgb(std::uint32_t hex) {
 	return IM_COL32((hex >> 16) & 255, (hex >> 8) & 255, hex & 255, 255);
 }
 
-inline constexpr ImU32 BG = rgb(0x0e1118);
-inline constexpr ImU32 PANEL = rgb(0x151a27);
-inline constexpr ImU32 RAISED = rgb(0x1e2538);
-inline constexpr ImU32 FIELD = rgb(0x0a0d14);
-inline constexpr ImU32 LINE = rgb(0x2c3652);
-inline constexpr ImU32 TEXT = rgb(0xe8ecf8);
-inline constexpr ImU32 MUTED = rgb(0x98a4c2);
-inline constexpr ImU32 BUTTON = rgb(0x263049);
-inline constexpr ImU32 BUTTON_HOVER = rgb(0x36466f);
-inline constexpr ImU32 ACCENT = rgb(0x6ea8ff);
-inline constexpr ImU32 ACCENT_DIM = rgb(0x3054a6);
-inline constexpr ImU32 ACCENT_HOVER = rgb(0x416bcb);
-inline constexpr ImU32 GO = rgb(0x1f7448);
-inline constexpr ImU32 GO_HOVER = rgb(0x27935b);
-inline constexpr ImU32 GOOD = rgb(0x4fe08a);
-inline constexpr ImU32 PROGRESS = rgb(0x2fb86b);
-inline constexpr ImU32 WARNING = rgb(0xffb84d);
-inline constexpr ImU32 DANGER = rgb(0xff6b7a);
+// The colours now, here as in the dark theme; setLight changes them
+inline ImU32 BG = rgb(0x0e1118);
+inline ImU32 PANEL = rgb(0x151a27);
+inline ImU32 RAISED = rgb(0x1e2538);
+inline ImU32 FIELD = rgb(0x0a0d14);
+inline ImU32 LINE = rgb(0x2c3652);
+inline ImU32 TEXT = rgb(0xe8ecf8);
+inline ImU32 MUTED = rgb(0x98a4c2);
+inline ImU32 BUTTON = rgb(0x263049);
+inline ImU32 BUTTON_HOVER = rgb(0x36466f);
+inline ImU32 ACCENT = rgb(0x6ea8ff);
+inline ImU32 ACCENT_DIM = rgb(0x3054a6);
+inline ImU32 ACCENT_HOVER = rgb(0x416bcb);
+inline ImU32 GO = rgb(0x1f7448);
+inline ImU32 GO_HOVER = rgb(0x27935b);
+inline ImU32 GOOD = rgb(0x4fe08a);
+inline ImU32 PROGRESS = rgb(0x2fb86b);
+inline ImU32 WARNING = rgb(0xffb84d);
+inline ImU32 DANGER = rgb(0xff6b7a);
 // What is selected on the canvas, and a hue for each category of parts
-inline constexpr ImU32 SELECT = rgb(0x45e0ff);
-inline constexpr ImU32 GATES = rgb(0x6ea8ff);
-inline constexpr ImU32 IO = rgb(0xffb454);
-inline constexpr ImU32 WIRING = rgb(0xa3b8dc);
-inline constexpr ImU32 PLEXERS = rgb(0xb18cff);
-inline constexpr ImU32 FLIP_FLOPS = rgb(0xff7eb6);
-inline constexpr ImU32 MEMORY = rgb(0xff8f6b);
-inline constexpr ImU32 ARITHMETIC = rgb(0x9bdc5c);
-inline constexpr ImU32 CHIPS = rgb(0x7f93ff);
+inline ImU32 SELECT = rgb(0x45e0ff);
+inline ImU32 GATES = rgb(0x6ea8ff);
+inline ImU32 IO = rgb(0xffb454);
+inline ImU32 WIRING = rgb(0xa3b8dc);
+inline ImU32 PLEXERS = rgb(0xb18cff);
+inline ImU32 FLIP_FLOPS = rgb(0xff7eb6);
+inline ImU32 MEMORY = rgb(0xff8f6b);
+inline ImU32 ARITHMETIC = rgb(0x9bdc5c);
+inline ImU32 CHIPS = rgb(0x7f93ff);
 
-inline constexpr ImU32 ON_ACCENT = IM_COL32(255, 255, 255, 255); // text on ACCENT_DIM
+inline ImU32 ON_ACCENT = IM_COL32(255, 255, 255, 255); // text on ACCENT_DIM
 
 inline constexpr float RADIUS = 7.f;
 
@@ -50,6 +51,8 @@ inline constexpr float RADIUS = 7.f;
 ImVec4 vec(ImU32 color);
 ImU32 mix(ImU32 a, ImU32 b, float t);
 
+// The light or the dark theme, for the window and the canvas (apply() next)
+void setLight(bool light);
 // Colours and spacing of ImGui's own widgets
 void apply();
 

@@ -14,6 +14,7 @@
 #include <format>
 #include <map>
 #include <sstream>
+#include <tuple>
 
 namespace gui {
 
@@ -1677,7 +1678,25 @@ float Editor::hoverOf(bool wire, int id) const {
 	return it == hovered_.end() ? 0.f : it->second;
 }
 
-void Editor::draw(ImDrawList* list) {
+void Editor::drawPicture(ImDrawList* list, ImVec2 min, ImVec2 max) {
+	const auto shown = std::tuple(camera_, canvasMin_, canvasMax_, selected_, selectedWire_, mode_,
+	                              mouseOver_, mouse_, light_, hovered_, signals_);
+	setCanvas(min, max);
+	fitView();
+	selected_.clear();
+	selectedWire_ = -1;
+	mode_ = Mode::Idle;
+	mouseOver_ = false;
+	mouse_ = {-1e6f, -1e6f};
+	light_ = {};
+	hovered_.clear();
+	signals_.clear();
+	draw(list, true);
+	std::tie(camera_, canvasMin_, canvasMax_, selected_, selectedWire_, mode_, mouseOver_, mouse_, light_,
+	         hovered_, signals_) = shown;
+}
+
+void Editor::draw(ImDrawList* list, bool still) {
 	updateHover();
 	list->PushClipRect(canvasMin_, canvasMax_, true);
 	drawGrid(list, camera_, canvasMin_, canvasMax_, light_);
@@ -1716,7 +1735,6 @@ void Editor::draw(ImDrawList* list) {
 		int net = compiled_.net(w.from.component, w.from.pin);
 		ImU32 color = net >= 0 && sim_.conflict(net) != 0 ? colors::ERROR : valueColor(v);
 		float hover = std::max(hoverOf(true, static_cast<int>(i)), signalHover(net));
-		constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
 		thickness = std::max(1.f / camera_.scale(), thickness) * (1.f + 0.4f * hover);
 		auto under = [&](float units, float pixels) {
 			return thickness + std::max(units, pixels / camera_.scale());
@@ -1725,10 +1743,10 @@ void Editor::draw(ImDrawList* list) {
 			drawHalo(list, camera_, path, withAlpha(colors::SELECTED, 0.22f), under(0.6f, 9.f));
 			drawWire(list, camera_, path, colors::SELECTED, under(0.18f, 3.f));
 		} else if (hover > 0.f) {
-			drawHalo(list, camera_, path, withAlpha(theme::mix(color, WHITE, 0.5f), 0.35f * hover),
+			drawHalo(list, camera_, path, withAlpha(theme::mix(color, colors::LIT, 0.5f), 0.35f * hover),
 			         under(0.4f, 6.f));
 		}
-		drawWire(list, camera_, path, theme::mix(color, WHITE, 0.35f * hover), thickness);
+		drawWire(list, camera_, path, theme::mix(color, colors::LIT, 0.35f * hover), thickness);
 	}
 
 	drawJunctions(list);
@@ -1776,7 +1794,7 @@ void Editor::draw(ImDrawList* list) {
 			list->AddCircle(camera_.toScreen(p), camera_.scale() * 0.3f, colors::SELECTED, 0, 2.f);
 		}
 	}
-	if (!editPath_.empty()) {
+	if (!editPath_.empty() && !still) {
 		// Inside a chip: a frame around the canvas (the breadcrumbs say which chip)
 		list->AddRect({canvasMin_.x + 1.5f, canvasMin_.y + 1.5f}, {canvasMax_.x - 1.5f, canvasMax_.y - 1.5f},
 		              withAlpha(colors::SPOTLIGHT, 0.7f), 0.f, 0, 3.f);

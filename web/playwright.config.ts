@@ -18,6 +18,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     // The animations ease the camera and slide parts; the tests want them where they end up
     reducedMotion: 'reduce',
+    // Only the offline test uses it: each test is a new visitor, for whom it would fetch every file
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }, testIgnore: '*.phone.e2e.ts' },

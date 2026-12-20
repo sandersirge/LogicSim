@@ -94,7 +94,7 @@ table {
     background: var(--field);
   }
   tbody tr:nth-child(even) {
-    background: rgb(255 255 255 / 3%);
+    background: color-mix(in srgb, var(--text) 4%, transparent);
   }
 }
 .correct {

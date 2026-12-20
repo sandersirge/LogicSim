@@ -1,7 +1,9 @@
 // Help > Keyboard and mouse (the ? key): every shortcut and gesture, and what the wire colours mean.
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 
+import { COLORS, css } from '../canvas/painter';
 import { EditorService } from '../editor/editor.service';
+import { SettingsService } from './settings.service';
 
 type Row = [keys: string, what: string];
 const GROUPS: { title: string; rows: Row[] }[] = [
@@ -86,12 +88,10 @@ const GROUPS: { title: string; rows: Row[] }[] = [
         <section>
           <h3>Wire colours</h3>
           <dl class="colours">
-            <dt><i style="background: var(--wire-one)"></i>bright green</dt><dd>1</dd>
-            <dt><i style="background: var(--wire-zero)"></i>dark green</dt><dd>0</dd>
-            <dt><i style="background: var(--wire-unknown)"></i>blue</dt><dd>unknown (X)</dd>
-            <dt><i style="background: var(--wire-partly)"></i>yellow</dt><dd>some bits unknown</dd>
-            <dt><i style="background: var(--wire-floating)"></i>grey</dt><dd>nothing drives it (Z)</dd>
-            <dt><i style="background: var(--wire-error)"></i>red</dt><dd>driven to two values at once</dd>
+            @for (wire of wires(); track wire.name) {
+              <dt><i [style.background]="wire.color"></i>{{ wire.name }}</dt>
+              <dd>{{ wire.means }}</dd>
+            }
           </dl>
         </section>
       </div>
@@ -114,6 +114,18 @@ const GROUPS: { title: string; rows: Row[] }[] = [
 export class ShortcutsDialog {
   protected readonly service = inject(EditorService);
   protected readonly groups = GROUPS;
+  private readonly settings = inject(SettingsService);
+  protected readonly wires = computed(() => {
+    this.settings.light();
+    return [
+      { color: css(COLORS.one), name: 'bright green', means: '1' },
+      { color: css(COLORS.zero), name: 'dark green', means: '0' },
+      { color: css(COLORS.unknown), name: 'blue', means: 'unknown (X)' },
+      { color: css(COLORS.partly), name: 'yellow', means: 'some bits unknown' },
+      { color: css(COLORS.floating), name: 'grey', means: 'nothing drives it (Z)' },
+      { color: css(COLORS.error), name: 'red', means: 'driven to two values at once' },
+    ];
+  });
   private readonly dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

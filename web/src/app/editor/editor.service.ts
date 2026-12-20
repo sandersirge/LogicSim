@@ -7,6 +7,7 @@ import { Wire } from '../engine/circuit';
 import { loadDocument, saveDocument, saveLibrary } from '../engine/json-io';
 import { Animator } from '../canvas/animator';
 import { ContextTarget, Editor } from './editor';
+import { hasCircuit, packCircuit, unpackCircuit } from './share';
 
 const STORAGE_KEY = 'logicsim.work';
 const SAVE_DELAY_MS = 400;
@@ -16,12 +17,13 @@ const FRAME_SIGNAL_MS = 100; // how often panels showing live values redraw
 interface FileHandle {
   name: string;
   getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: string | Blob): Promise<void>; close(): Promise<void> }>;
 }
 interface PickerWindow {
   showOpenFilePicker?(options: object): Promise<FileHandle[]>;
   showSaveFilePicker?(options: object): Promise<FileHandle>;
 }
+const LONG_LINK = 8000; // characters; longer links do not work everywhere
 const PICKER_TYPES = [{ description: 'LogicSim circuit', accept: { 'application/json': ['.json'] } }];
 
 @Injectable({ providedIn: 'root' })
@@ -179,23 +181,61 @@ export class EditorService implements OnDestroy {
     this.act((e) => e.markSaved(handle.name.replace(/\.json$/i, '')));
   }
 
+  /** Copies a link that holds the circuit */
+  async copyLink(): Promise<void> {
+    const name = this.editor.doc.main.name || this.editor.name;
+    const file = JSON.parse(saveDocument(this.editor.doc)) as { circuit: { name: string } };
+    file.circuit.name = name;
+    const link = location.href.replace(/#.*$/, '') + (await packCircuit(JSON.stringify(file)));
+    const long = link.length > LONG_LINK ? `\nIt is long (${link.length} characters): some programs cut such links off. A file is safer.` : '';
+    try {
+      await navigator.clipboard.writeText(link);
+      this.message.set(`The link is copied. The whole circuit is in it: whoever opens it gets a copy.${long}`);
+    } catch {
+      this.message.set(`The browser does not allow copying. The link:\n${link}`);
+    }
+  }
+
+  /** Opens the circuit of the address, if there is one (asks first when there are changes) */
+  async openLink(): Promise<boolean> {
+    if (!hasCircuit(location.hash)) return false;
+    const text = await unpackCircuit(location.hash);
+    // Once: a reload shows the work as it is then
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (text === null) {
+      this.message.set('This link has no whole circuit in it: it may have been cut off.');
+      return false;
+    }
+    return this.mayDiscard() && this.openText(text, 'the circuit of the link');
+  }
+
+  async savePicture(picture: HTMLCanvasElement | null): Promise<void> {
+    const image = picture && (await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, 'image/png')));
+    if (!image) {
+      this.message.set(picture ? 'The picture could not be made.' : 'There is nothing to make a picture of yet.');
+      return;
+    }
+    const types = [{ description: 'PNG image', accept: { 'image/png': ['.png'] } }];
+    await this.saveFile(image, `${this.editor.name || 'circuit'}.png`, types);
+  }
+
   /** Asks where to save the text and saves it: the handle, null when downloaded, undefined when
    *  cancelled or failed */
-  private async saveFile(text: string, suggested: string): Promise<FileHandle | null | undefined> {
+  private async saveFile(data: string | Blob, suggested: string, types = PICKER_TYPES as object[]): Promise<FileHandle | null | undefined> {
     const picker = window as PickerWindow;
     if (!picker.showSaveFilePicker) {
       // No file system access: download it
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      link.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/json' }));
       link.download = suggested;
       link.click();
       URL.revokeObjectURL(link.href);
       return null;
     }
     try {
-      const handle = await picker.showSaveFilePicker({ suggestedName: suggested, types: PICKER_TYPES });
+      const handle = await picker.showSaveFilePicker({ suggestedName: suggested, types });
       const writable = await handle.createWritable();
-      await writable.write(text);
+      await writable.write(data);
       await writable.close();
       return handle;
     } catch (e) {

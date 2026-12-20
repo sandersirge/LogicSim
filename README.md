@@ -51,6 +51,14 @@ right-click the app and choose Open the first time (it is not signed with an App
   the toolbox, open it to change its inside (every instance follows), nest chips in chips, and
   import / export chip libraries
 - Undo / redo, copy / paste, rotate, save and open circuits as JSON
+- Quick editing: a right-click menu for whatever is under the mouse, arrow keys to move the
+  selection, labels and notes edited where they are with a double click
+- Finding your way: an overview map in the corner while part of the circuit is out of view, zoom
+  buttons, a searchable list of every command, part, label and lesson (Ctrl+K), and the whole
+  signal lit up under the mouse
+- A dark and a light theme (View > Light theme), and File > Save as image (PNG)
+- In the browser also: File > Copy link puts the whole circuit into a link, the app can be
+  installed and works without a network, and phones get their buttons within reach of the thumbs
 
 ## Chips
 
@@ -108,7 +116,11 @@ Every option, CLion, formatting, the icon, CI and releases: [docs/building.md](d
 | Drag a part / drag on empty grid | move it / select an area |
 | Double-click a chip | open it to edit its inside (the breadcrumbs lead back) |
 | Right or middle drag, mouse wheel | pan, zoom |
-| Right click or Esc | cancel wiring or placing (Esc during a drag puts the parts back); right click on a wire or pin: show it in the timing diagram |
+| Right click | a menu for the part, wire, pin or empty place under the mouse; while placing or wiring: stop |
+| Esc | cancel wiring or placing (during a drag it puts the parts back) |
+| Double click a part or note, or F2 | edit its label or text in place (a chip opens) |
+| Arrow keys (Shift: 5 steps) | move the selection |
+| Ctrl+K, ? | search all commands; every shortcut and gesture |
 | R, Del, Ctrl+C / X / V / D, Ctrl+Z / Y | rotate, delete, copy / cut / paste / duplicate, undo / redo |
 | Space, `.` | run or pause, step one tick |
 | S | search the toolbox (Enter places the first part found) |

@@ -30,14 +30,6 @@
   --arithmetic: #9bdc5c;
   --chips: #7f93ff;
 
-  /* Wires by their value: COLORS of canvas/painter.ts */
-  --wire-one: rgb(92 240 138);
-  --wire-zero: rgb(32 122 78);
-  --wire-unknown: rgb(98 126 255);
-  --wire-partly: rgb(222 184 84);
-  --wire-floating: rgb(112 120 146);
-  --wire-error: rgb(255 92 108);
-
   --on-accent: white;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow: 0 10px 34px rgb(0 0 0 / 45%);
@@ -46,6 +38,42 @@
   --slow: 240ms;
   --ease: cubic-bezier(0.25, 0.8, 0.3, 1);
   color-scheme: dark;
+}
+
+/* The light theme (View > Light theme); the desktop app has it in gui/theme.cpp */
+:root[data-theme='light'] {
+  --bg: #f3f5fa;
+  --panel: #ffffff;
+  --raised: #eef1f8;
+  --field: #e9edf6;
+  --line: #ccd5e7;
+  --text: #1b2335;
+  --muted: #56617d;
+  --button: #e0e6f3;
+  --button-hover: #cdd8ee;
+  --accent: #2563d9;
+  --accent-dim: #b9d0fb;
+  --accent-hover: #a0bff8;
+  --go: #aee3c3;
+  --go-hover: #90d6ac;
+  --good: #137a3f;
+  --progress: #2fa866;
+  --warning: #995a00;
+  --danger: #cb2b42;
+  --select: #0088c4;
+  --gates: #2f6cd6;
+  --io: #be6e00;
+  --wiring: #586c96;
+  --plexers: #7a4ed8;
+  --flip-flops: #cc3682;
+  --memory: #ce5028;
+  --arithmetic: #52921a;
+  --chips: #4c60de;
+
+  --on-accent: var(--text);
+  --icon-filter: none;
+  --shadow: 0 10px 30px rgb(30 45 85 / 20%);
+  color-scheme: light;
 }
 
 /* Everything that moves uses these two durations */

@@ -12,10 +12,18 @@ namespace gui {
 
 namespace {
 
-const ImVec4 MUTED = theme::vec(theme::MUTED);
-const ImVec4 ACCENT = theme::vec(theme::ACCENT);
-const ImVec4 GOOD = theme::vec(theme::GOOD);
-const ImVec4 WARNING = theme::vec(theme::WARNING);
+ImVec4 muted() {
+	return theme::vec(theme::MUTED);
+}
+ImVec4 accent() {
+	return theme::vec(theme::ACCENT);
+}
+ImVec4 good() {
+	return theme::vec(theme::GOOD);
+}
+ImVec4 warning() {
+	return theme::vec(theme::WARNING);
+}
 
 std::string trim(std::string s) {
 	auto space = [](unsigned char ch) { return std::isspace(ch) != 0; };
@@ -99,7 +107,8 @@ void table(const std::vector<std::string>& rows, int id) {
 
 // A tinted box with wrapped text (hints)
 void card(const std::string& text, ImVec4 tint) {
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4{tint.x * 0.25f, tint.y * 0.25f, tint.z * 0.25f, 0.6f});
+	ImGui::PushStyleColor(ImGuiCol_ChildBg,
+	                      theme::vec(theme::mix(theme::PANEL, ImGui::ColorConvertFloat4ToU32(tint), 0.14f)));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10.f, 8.f});
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 6.f);
 	ImGui::BeginChild(ImGui::GetID(text.c_str()), {0.f, 0.f},
@@ -229,11 +238,11 @@ LessonPanel::Action LessonPanel::drawFinished(Learn& learn) {
 		ImGui::TextColored(color, "%s", text.c_str());
 	};
 	ImGui::SetWindowFontScale(1.25f);
-	centered("Lesson complete!", GOOD);
+	centered("Lesson complete!", good());
 	ImGui::SetWindowFontScale(1.f);
 	int hints = learn.progress().of(lesson_.id).hints;
 	centered(hints == 0 ? "Without any hints." : std::format("With {} hint{}.", hints, hints == 1 ? "" : "s"),
-	         MUTED);
+	         muted());
 	ImGui::Dummy({0.f, 10.f});
 
 	const logic::Lesson* next = learn.progress().next(learn.course());
@@ -244,7 +253,7 @@ LessonPanel::Action LessonPanel::drawFinished(Learn& learn) {
 			action = Action::NextLesson;
 		}
 	} else {
-		centered("You have finished every lesson there is so far.", GOOD);
+		centered("You have finished every lesson there is so far.", good());
 	}
 	if (theme::button("Back to the course", {-1.f, 0.f})) {
 		action = Action::OpenCourse;
@@ -288,7 +297,7 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 	bool done = done_[static_cast<size_t>(step_)];
 
 	// The step
-	ImGui::TextColored(ACCENT, "Step %d of %d%s%s", step_ + 1, count, step.title.empty() ? "" : ": ",
+	ImGui::TextColored(accent(), "Step %d of %d%s%s", step_ + 1, count, step.title.empty() ? "" : ": ",
 	                   step.title.c_str());
 	ImGui::Spacing();
 	lessonText(step.text);
@@ -298,10 +307,10 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 		if (done) {
 			statusMark(ImGui::GetTextLineHeight() + 2.f, 1.0, true);
 			ImGui::SameLine();
-			ImGui::TextColored(GOOD, "Correct!");
+			ImGui::TextColored(good(), "Correct!");
 		} else if (!message_.empty()) {
-			ImGui::TextColored(WARNING, "Not yet:");
-			ImGui::PushStyleColor(ImGuiCol_Text, WARNING);
+			ImGui::TextColored(warning(), "Not yet:");
+			ImGui::PushStyleColor(ImGuiCol_Text, warning());
 			ImGui::TextWrapped("%s", message_.c_str());
 			ImGui::PopStyleColor();
 		}
@@ -353,7 +362,7 @@ LessonPanel::Action LessonPanel::draw(const logic::Document& document, Learn& le
 		int shown = hintsShown_[static_cast<size_t>(step_)];
 		int total = static_cast<int>(step.hints.size());
 		for (int i = 0; i < shown && i < total; i++) {
-			card(std::format("Hint {}: {}", i + 1, step.hints[static_cast<size_t>(i)]), ACCENT);
+			card(std::format("Hint {}: {}", i + 1, step.hints[static_cast<size_t>(i)]), accent());
 		}
 		if (shown < total) {
 			std::string label = std::format("Show a hint ({} of {})", shown + 1, total);

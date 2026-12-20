@@ -89,10 +89,11 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --select LABEL          select the parts with this label (their properties show)
   --truth-table           show Tools > Truth table (of the selected parts, if any)
   --timing                show View > Timing diagram
+  --light                 the light theme
   --collapse              collapse both side panels
   --show WHAT             menu (of what is under --mouse) text (the selected part's, being edited),
                           part (the selected one, in the middle),
-                          commands or shortcuts
+                          commands, shortcuts or picture (the circuit alone, as an image)
   --mouse X,Y             the mouse is at this pixel (what is under it lights up)
 )";
 
@@ -118,6 +119,8 @@ int main(int argc, char* argv[]) {
 			options.learn = true;
 		} else if (arg == "--truth-table") {
 			options.truthTable = true;
+		} else if (arg == "--light") {
+			options.light = true;
 		} else if (arg == "--timing") {
 			options.timing = true;
 		} else if (arg == "--collapse") {

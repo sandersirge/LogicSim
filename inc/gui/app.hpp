@@ -42,6 +42,7 @@ public:
 		int tour = 0;                     // show this step of the tour (1 = the first; 0 = none)
 		std::string select;               // select the parts with this label (for screenshots)
 		bool truthTable = false;          // show Tools > Truth table (for screenshots)
+		bool light = false;               // the light theme
 		bool timing = false;              // show View > Timing diagram
 		std::optional<ImVec2> mouse;      // the mouse is here in the window (for screenshots)
 		bool collapse = false;            // both side panels collapsed (for screenshots)
@@ -79,13 +80,16 @@ private:
 	void updateTitle();
 
 	// What the file dialog is for
-	enum class FileTask { Open, Save, ImportChips, ExportChips };
+	enum class FileTask { Open, Save, ImportChips, ExportChips, SaveImage };
 
 	// Runs the action now, or after asking when there are unsaved changes
 	void guarded(std::function<void()> action);
 	void openFile(const std::filesystem::path& path);
 	void saveOrAsk();
 	void saveTo(const std::filesystem::path& path);
+	bool capture(const std::filesystem::path& path);
+	void clearWindow();
+	bool savePicture(const std::filesystem::path& path);
 	void importChips(const std::filesystem::path& path);
 	void showFileDialog(FileTask task);
 	std::filesystem::path examplesDir() const;
@@ -121,6 +125,7 @@ private:
 	FileTask fileTask_ = FileTask::Open;
 	std::filesystem::path dialogDir_;
 	std::string dialogName_;
+	std::filesystem::path picturePath_; // where to save a picture at the next frame
 	std::filesystem::path replacePath_; // the existing file the Save dialog asks about
 	// New chip from the selection
 	bool chipDialogOpen_ = false;

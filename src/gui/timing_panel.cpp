@@ -1,4 +1,5 @@
 #include "gui/timing_panel.hpp"
+#include "gui/draw.hpp"
 #include "gui/theme.hpp"
 
 #include "core/timing.hpp"
@@ -18,17 +19,6 @@ constexpr float NAMES_WIDTH = 170.f;
 constexpr float AXIS_HEIGHT = 20.f;
 constexpr double MIN_TICKS_PER_PIXEL = 1.0 / 64.0;
 constexpr double MAX_TICKS_PER_PIXEL = 1e6;
-
-const ImU32 ONE = IM_COL32(90, 230, 120, 255);
-const ImU32 ZERO = IM_COL32(40, 130, 70, 255);
-const ImU32 UNKNOWN = IM_COL32(90, 140, 255, 255);
-const ImU32 UNKNOWN_FILL = IM_COL32(90, 140, 255, 60);
-const ImU32 BUS = IM_COL32(150, 200, 255, 255);
-const ImU32 GRID_LINE = IM_COL32(255, 255, 255, 22);
-const ImU32 TEXT = IM_COL32(220, 225, 235, 255);
-const ImU32 MUTED = IM_COL32(150, 158, 175, 255);
-const ImU32 CURSOR = IM_COL32(255, 255, 255, 120);
-const ImU32 MARK = IM_COL32(246, 170, 60, 230);
 
 // A step for the time axis: 1, 2 or 5 times a power of ten, at least minTicks
 double niceStep(double minTicks) {
@@ -229,11 +219,13 @@ void TimingPanel::waves(Editor& editor, ImVec2 origin, ImVec2 size, float rowHei
 	double step = niceStep(70.0 * ticksPerPixel_);
 	for (double t = std::max(0.0, std::ceil(left / step) * step); t <= end_; t += step) {
 		float x = xOf(t);
-		list->AddLine({x, origin.y + AXIS_HEIGHT - 4.f}, {x, origin.y + size.y}, GRID_LINE);
-		list->AddText({x + 3.f, origin.y + 2.f}, MUTED, std::format("{}", static_cast<long long>(t)).c_str());
+		list->AddLine({x, origin.y + AXIS_HEIGHT - 4.f}, {x, origin.y + size.y},
+		              withAlpha(theme::TEXT, 0.09f));
+		list->AddText({x + 3.f, origin.y + 2.f}, theme::MUTED,
+		              std::format("{}", static_cast<long long>(t)).c_str());
 	}
 	float nowX = xOf(now);
-	list->AddLine({nowX, origin.y}, {nowX, origin.y + size.y}, IM_COL32(255, 255, 255, 50));
+	list->AddLine({nowX, origin.y}, {nowX, origin.y + size.y}, withAlpha(theme::TEXT, 0.2f));
 
 	const auto& signals = editor.timingSignals();
 	for (size_t i = 0; i < signals.size(); i++) {
@@ -243,7 +235,7 @@ void TimingPanel::waves(Editor& editor, ImVec2 origin, ImVec2 size, float rowHei
 		const logic::History* h = editor.signalHistory(i);
 		int width = editor.signalWidth(i);
 		if (h == nullptr || h->changes.empty()) {
-			list->AddText({origin.x + 6.f, top}, MUTED, "not connected");
+			list->AddText({origin.x + 6.f, top}, theme::MUTED, "not connected");
 			continue;
 		}
 		const auto& changes = h->changes;
@@ -266,15 +258,15 @@ void TimingPanel::waves(Editor& editor, ImVec2 origin, ImVec2 size, float rowHei
 			logic::Value v = changes[k].value;
 			if (width == 1) {
 				if (!v.fullyKnown()) {
-					list->AddRectFilled({x0, top}, {x1, bottom}, UNKNOWN_FILL);
-					list->AddLine({x0, mid}, {x1, mid}, UNKNOWN, 1.5f);
+					list->AddRectFilled({x0, top}, {x1, bottom}, withAlpha(colors::UNKNOWN, 0.25f));
+					list->AddLine({x0, mid}, {x1, mid}, colors::UNKNOWN, 1.5f);
 					previousY = mid;
 				} else {
 					float y = v.bits ? top : bottom;
 					if (previousY >= 0.f && previousY != y) {
-						list->AddLine({x0, previousY}, {x0, y}, v.bits ? ONE : ZERO, 1.5f);
+						list->AddLine({x0, previousY}, {x0, y}, v.bits ? colors::ONE : colors::ZERO, 1.5f);
 					}
-					list->AddLine({x0, y}, {x1, y}, v.bits ? ONE : ZERO, 2.f);
+					list->AddLine({x0, y}, {x1, y}, v.bits ? colors::ONE : colors::ZERO, 2.f);
 					previousY = y;
 				}
 			} else {
@@ -282,17 +274,17 @@ void TimingPanel::waves(Editor& editor, ImVec2 origin, ImVec2 size, float rowHei
 				float slant = std::min(4.f, (x1 - x0) / 2.f);
 				ImVec2 points[] = {{x0, mid}, {x0 + slant, top},    {x1 - slant, top},
 				                   {x1, mid}, {x1 - slant, bottom}, {x0 + slant, bottom}};
-				ImU32 color = v.fullyKnown() ? BUS : UNKNOWN;
+				ImU32 color = v.fullyKnown() ? colors::SPOTLIGHT : colors::UNKNOWN;
 				if (!v.fullyKnown()) {
-					list->AddConvexPolyFilled(points, 6, UNKNOWN_FILL);
+					list->AddConvexPolyFilled(points, 6, withAlpha(colors::UNKNOWN, 0.25f));
 				}
 				list->AddPolyline(points, 6, color, ImDrawFlags_Closed, 1.5f);
 				std::string label = logic::timingLabel(v);
 				ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
 				float visible0 = std::max(x0, origin.x), visible1 = std::min(x1, origin.x + size.x);
 				if (visible1 - visible0 > textSize.x + 10.f) {
-					list->AddText({(visible0 + visible1 - textSize.x) / 2.f, mid - textSize.y / 2.f}, TEXT,
-					              label.c_str());
+					list->AddText({(visible0 + visible1 - textSize.x) / 2.f, mid - textSize.y / 2.f},
+					              theme::TEXT, label.c_str());
 				}
 			}
 		}
@@ -302,13 +294,13 @@ void TimingPanel::waves(Editor& editor, ImVec2 origin, ImVec2 size, float rowHei
 	for (const auto& mark : {markA_, markB_}) {
 		if (mark) {
 			float x = xOf(static_cast<double>(*mark));
-			list->AddLine({x, origin.y}, {x, origin.y + size.y}, MARK, 1.5f);
+			list->AddLine({x, origin.y}, {x, origin.y + size.y}, colors::WARNING, 1.5f);
 		}
 	}
 	if (hovered) {
 		auto tick = static_cast<logic::Tick>(std::max(0.0, std::round(tickAt(io.MousePos.x))));
 		float x = xOf(static_cast<double>(tick));
-		list->AddLine({x, origin.y}, {x, origin.y + size.y}, CURSOR);
+		list->AddLine({x, origin.y}, {x, origin.y + size.y}, withAlpha(theme::TEXT, 0.47f));
 		std::string tip = std::format("Tick {}", tick);
 		for (size_t i = 0; i < signals.size(); i++) {
 			const logic::History* h = editor.signalHistory(i);

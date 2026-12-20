@@ -78,7 +78,10 @@ logicsim --version | --help
 `--about` shows the About dialog (for a screenshot of it), and `--select LABEL` selects the parts
 with that label so their properties show (`logicsim examples/cpu.json --select program` opens on
 the program ROM's assembly); `--truth-table` shows Tools > Truth table and `--timing` View > Timing diagram; `--collapse` collapses both side
-panels; `--mouse X,Y` puts the mouse at that pixel, so that what is under it lights up. On Windows `--version` and `--help`
+panels; `--mouse X,Y` puts the mouse at that pixel, so that what is under it lights up; `--light` uses the light theme.
+`--show` opens something else: `menu` (the right-click menu of what is under `--mouse`), `text` (the
+selected part's label, being edited), `part` (the selected part in the middle, at 100%), `commands`,
+`shortcuts`, or `picture` (the circuit alone, as File > Save as image saves it). On Windows `--version` and `--help`
 print to the console the program was started from.
 
 ## 3. The Makefile wrapper

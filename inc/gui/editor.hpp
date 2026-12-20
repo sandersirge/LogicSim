@@ -178,7 +178,10 @@ public:
 	void rightClicked(ImVec2 screen);
 
 	// --- Drawing and panels
-	void draw(ImDrawList* list);
+	// `still`: for a picture, without the frame that shows that a chip is open
+	void draw(ImDrawList* list, bool still = false);
+	// The whole circuit between min and max, without what the mouse, the selection or a gesture shows
+	void drawPicture(ImDrawList* list, ImVec2 min, ImVec2 max);
 	void propertiesPanel();
 	// The part (its id) or wire (its index) that a press would act on; a pin has its ring instead
 	struct HoverTarget {

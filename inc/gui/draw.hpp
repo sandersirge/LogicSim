@@ -10,28 +10,32 @@
 
 namespace gui {
 
-// The same in the web version: web/src/app/canvas/painter.ts (theme.spec.ts checks that they agree)
+// The colours now, here as in the dark theme (theme::setLight changes them). The same in the web
+// version: web/src/app/canvas/painter.ts (theme.spec.ts checks that they agree)
 namespace colors {
-inline constexpr ImU32 CANVAS = IM_COL32(14, 17, 24, 255);
-inline constexpr ImU32 GRID_DOT = IM_COL32(46, 55, 80, 255);
-inline constexpr ImU32 BODY = IM_COL32(30, 37, 56, 255);
-inline constexpr ImU32 OUTLINE = IM_COL32(138, 152, 186, 255);
-inline constexpr ImU32 TEXT = IM_COL32(232, 236, 248, 255);
-inline constexpr ImU32 MUTED = IM_COL32(152, 164, 194, 255);
-inline constexpr ImU32 SELECTED = IM_COL32(69, 224, 255, 255);
-inline constexpr ImU32 ERROR = IM_COL32(255, 92, 108, 255);
-inline constexpr ImU32 ZERO = IM_COL32(32, 122, 78, 255);
+inline ImU32 CANVAS = IM_COL32(14, 17, 24, 255);
+inline ImU32 GRID_DOT = IM_COL32(46, 55, 80, 255);
+inline ImU32 BODY = IM_COL32(30, 37, 56, 255);
+inline ImU32 OUTLINE = IM_COL32(138, 152, 186, 255);
+inline ImU32 TEXT = IM_COL32(232, 236, 248, 255);
+inline ImU32 MUTED = IM_COL32(152, 164, 194, 255);
+inline ImU32 SELECTED = IM_COL32(69, 224, 255, 255);
+inline ImU32 ERROR = IM_COL32(255, 92, 108, 255);
+inline ImU32 ZERO = IM_COL32(32, 122, 78, 255);
 // A 0 written on a part: lighter, so that it can be read
-inline constexpr ImU32 ZERO_TEXT = IM_COL32(82, 184, 128, 255);
-inline constexpr ImU32 ONE = IM_COL32(92, 240, 138, 255);
-inline constexpr ImU32 UNKNOWN = IM_COL32(98, 126, 255, 255);
-inline constexpr ImU32 PARTLY = IM_COL32(222, 184, 84, 255);
-inline constexpr ImU32 FLOATING = IM_COL32(112, 120, 146, 255); // Z: nothing drives it
-inline constexpr ImU32 WARNING = IM_COL32(255, 160, 46, 255);
-inline constexpr ImU32 DISPLAY = IM_COL32(10, 12, 18, 255);
-inline constexpr ImU32 LABEL = IM_COL32(24, 31, 49, 255);        // the boxes of names and notes
-inline constexpr ImU32 SPOTLIGHT = IM_COL32(110, 168, 255, 255); // the light that follows the mouse
-inline constexpr ImU32 LED_DEFAULT = IM_COL32(255, 70, 60, 255);
+inline ImU32 ZERO_TEXT = IM_COL32(82, 184, 128, 255);
+inline ImU32 ONE = IM_COL32(92, 240, 138, 255);
+inline ImU32 UNKNOWN = IM_COL32(98, 126, 255, 255);
+inline ImU32 PARTLY = IM_COL32(222, 184, 84, 255);
+inline ImU32 FLOATING = IM_COL32(112, 120, 146, 255); // Z: nothing drives it
+inline ImU32 WARNING = IM_COL32(255, 160, 46, 255);
+inline ImU32 DISPLAY = IM_COL32(10, 12, 18, 255);
+inline ImU32 LABEL = IM_COL32(24, 31, 49, 255);        // the boxes of names and notes
+inline ImU32 SPOTLIGHT = IM_COL32(110, 168, 255, 255); // the light that follows the mouse
+inline ImU32 LED_DEFAULT = IM_COL32(255, 70, 60, 255);
+inline ImU32 LIT = IM_COL32(255, 255, 255, 255);   // what lit things are mixed with
+inline ImU32 WELL = IM_COL32(28, 32, 40, 255);     // a switch's track, a probe's screen
+inline ImU32 ON_VALUE = IM_COL32(15, 20, 25, 255); // a bit written on its value's colour
 } // namespace colors
 
 // The hue of a category of parts (theme.hpp)

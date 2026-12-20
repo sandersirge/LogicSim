@@ -8,14 +8,13 @@
     <span class="title" [title]="state().title">{{ state().title }}</span>
   </div>
   <div class="toolbar">
-    <button type="button" class="narrow" [class.active]="panel() === 'toolbox'" (click)="togglePanel('toolbox')">Parts</button>
     <button type="button" class="primary" data-tour="run" [class.active]="state().running" (click)="toggleRunning()"
             title="Run or pause the simulation (Space)">
-      <app-icon [name]="state().running ? 'pause' : 'play'" />{{ state().running ? 'Pause' : 'Run' }}
+      <app-icon [name]="state().running ? 'pause' : 'play'" /><span class="word">{{ state().running ? 'Pause' : 'Run' }}</span>
     </button>
-    <button type="button" (click)="stepTick()" title="Advance time by one tick (.)"><app-icon name="step-tick" />Step tick</button>
-    <button type="button" (click)="stepEvent()" title="Process a single signal change"><app-icon name="step-event" />Step event</button>
-    <button type="button" (click)="reset()" title="Power on again: every wire unknown, stored values 0"><app-icon name="reset" />Reset</button>
+    <button type="button" (click)="stepTick()" title="Advance time by one tick (.)"><app-icon name="step-tick" /><span class="word">Step tick</span></button>
+    <button type="button" class="wide" (click)="stepEvent()" title="Process a single signal change"><app-icon name="step-event" />Step event</button>
+    <button type="button" (click)="reset()" title="Power on again: every wire unknown, stored values 0"><app-icon name="reset" /><span class="word">Reset</span></button>
     <label class="speed" title="Simulation speed. Each gate delays its output by its delay (1 tick by default), so at low speed you can watch signals travel.">
       <input type="range" min="0" max="1000" aria-label="Speed" [value]="state().speedPosition"
              (input)="setSpeed($any($event.target).value)" />
@@ -28,10 +27,9 @@
       <span class="muted" title="The browser cannot simulate this circuit as fast as set; it runs as fast as it can">at full speed</span>
     }
     <span class="spacer"></span>
-    <button type="button" (click)="fit()" title="Fit the circuit in view (F)"><app-icon name="fit" />Fit</button>
+    <button type="button" (click)="fit()" title="Fit the circuit in view (F)"><app-icon name="fit" /><span class="word">Fit</span></button>
     <button type="button" class="go" data-tour="learn" title="Lessons from the ground up, with your progress (F1)"
-            (click)="learning.learnOpen.set(true)"><app-icon name="learn" />Learn</button>
-    <button type="button" class="narrow" [class.active]="panel() === 'properties'" (click)="togglePanel('properties')">Properties</button>
+            (click)="learning.learnOpen.set(true)"><app-icon name="learn" /><span class="word">Learn</span></button>
   </div>
 </header>
 
@@ -98,6 +96,17 @@
   }
   <span class="hover">{{ hover() }}</span>
 </footer>
+
+@if (layout.narrow()) {
+  <nav class="thumbs" aria-label="Edit">
+    <button type="button" [class.active]="panel() === 'toolbox'" (click)="togglePanel('toolbox')"><app-icon name="parts" />Parts</button>
+    <button type="button" [disabled]="!state().canUndo" (click)="undo()"><app-icon name="undo" />Undo</button>
+    <button type="button" [disabled]="!state().canRedo" (click)="redo()"><app-icon name="redo" />Redo</button>
+    <button type="button" [disabled]="!state().selection && !state().placing" (click)="rotate()"><app-icon name="rotate" />Rotate</button>
+    <button type="button" [disabled]="!state().selection" (click)="remove()"><app-icon name="delete" />Delete</button>
+    <button type="button" [class.active]="panel() === 'properties'" (click)="togglePanel('properties')"><app-icon name="sliders" />Properties</button>
+  </nav>
+}
 
 <input #file type="file" accept=".json,application/json" hidden (change)="fileChosen(file)" />
 <input #chips type="file" accept=".json,application/json" hidden (change)="chipsChosen(chips)" />
