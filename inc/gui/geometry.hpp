@@ -73,6 +73,11 @@ struct Bounds {
 	void add(ImVec2 min, ImVec2 max);
 };
 
+// The camera of the overview: all of the bounds between min and max, centred
+Camera minimapCamera(ImVec2 min, ImVec2 max, const Bounds& bounds);
+// Whether some of the circuit is out of the view (by more than a grid unit: labels have some room)
+bool outOfView(const Bounds& bounds, const Bounds& view);
+
 // The camera that shows everything between min and max on the screen, as large as it can. `layout`:
 // the parts as laid out; `drawnAt`: the bounds as drawn at a scale (pixels per grid unit), larger as
 // notes do not get smaller than they can be read. Where the notes would cost more than 40% of the

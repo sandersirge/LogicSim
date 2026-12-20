@@ -26,7 +26,7 @@ test('wires a switch to an LED and lights it', async ({ page }) => {
 
   // A click on the switch turns it on
   const { x, y } = await (async () => {
-    const box = (await page.locator('app-circuit-canvas canvas').boundingBox())!;
+    const box = (await page.locator('app-circuit-canvas canvas:not(.minimap)').boundingBox())!;
     return { x: box.x + 40 + 3 * 20, y: box.y + 40 + 3 * 20 };
   })();
   await page.mouse.click(x, y);
@@ -86,7 +86,7 @@ test('does a lesson step from the Learn window', async ({ page }) => {
 
   // Placed anywhere in the middle of the canvas: noticed without Check
   await page.locator('app-toolbox .parts button', { hasText: /^AND$/ }).click();
-  const box = (await page.locator('app-circuit-canvas canvas').boundingBox())!;
+  const box = (await page.locator('app-circuit-canvas canvas:not(.minimap)').boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height - 80);
   await expect(panel.locator('.correct')).toBeVisible();
   await panel.getByRole('button', { name: 'Next' }).click();
@@ -101,7 +101,7 @@ test('shows the tour on the first visit and it follows the user', async ({ page 
   await callout.getByRole('button', { name: 'Next' }).click();
   await expect(callout).toContainText('Place a switch');
   await page.locator('app-toolbox .parts button', { hasText: /^Switch$/ }).click();
-  const box = (await page.locator('app-circuit-canvas canvas').boundingBox())!;
+  const box = (await page.locator('app-circuit-canvas canvas:not(.minimap)').boundingBox())!;
   await page.mouse.click(box.x + 60, box.y + box.height - 60);
   await expect(callout).toContainText('Place an LED');
   await callout.getByRole('button', { name: 'End the tour' }).click();

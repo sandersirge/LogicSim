@@ -5,17 +5,22 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import { CircuitCanvas } from './canvas/circuit-canvas';
 import { Editor } from './editor/editor';
 import { EditorService } from './editor/editor.service';
+import { allKinds } from './engine/components';
 import { EXAMPLES } from './examples';
 import { LearnDialog } from './learning/learn-dialog';
 import { LearningService } from './learning/learning.service';
 import { LessonPanel } from './learning/lesson-panel';
 import { TourOverlay } from './learning/tour-overlay';
 import { ChipDialog } from './panels/chip-dialog';
+import { CommandPalette } from './panels/command-palette';
+import { Command, menuCommands } from './panels/commands';
 import { ContextMenu } from './panels/context-menu';
 import { Icon } from './panels/icon';
 import { LayoutService } from './panels/layout.service';
 import { Menu, MenuBar, MenuItem } from './panels/menu-bar';
 import { Properties } from './panels/properties';
+import { SettingsService } from './panels/settings.service';
+import { ShortcutsDialog } from './panels/shortcuts-dialog';
 import { Splitter } from './panels/splitter';
 import { Toolbox } from './panels/toolbox';
 import { TimingPanel } from './panels/timing-panel';
@@ -27,7 +32,7 @@ export const toPosition = (speed: number) => Math.round((Math.log10(speed) / 5) 
 
 @Component({
   selector: 'app-root',
-  imports: [ChipDialog, CircuitCanvas, ContextMenu, Icon, LearnDialog, LessonPanel, MenuBar, Properties, Splitter, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
+  imports: [ChipDialog, CircuitCanvas, CommandPalette, ContextMenu, Icon, LearnDialog, LessonPanel, MenuBar, Properties, ShortcutsDialog, Splitter, TimingPanel, Toolbox, TourOverlay, TruthTableDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +42,7 @@ export class App implements OnInit {
   protected readonly service = inject(EditorService);
   protected readonly learning = inject(LearningService);
   protected readonly layout = inject(LayoutService);
+  private readonly settings = inject(SettingsService);
   /** The lesson being done, for the status bar */
   protected readonly lessonStatus = computed(() => {
     this.learning.changes();
@@ -134,6 +140,8 @@ export class App implements OnInit {
           { label: 'Fit circuit', shortcut: 'F', action: () => this.canvas().fit() },
           { label: 'Zoom in', shortcut: '+', action: () => this.canvas().zoomBy(1.25) },
           { label: 'Zoom out', shortcut: '-', action: () => this.canvas().zoomBy(0.8) },
+          { label: 'Zoom to 100%', shortcut: '0', action: () => this.canvas().zoomTo(1) },
+          { label: this.settings.minimap() ? 'Hide the overview' : 'Overview of large circuits', action: () => this.settings.toggleMinimap() },
           { label: '', separator: true },
           {
             label: this.service.timingOpen() ? 'Hide timing diagram' : 'Timing diagram',
@@ -145,7 +153,10 @@ export class App implements OnInit {
       },
       {
         label: 'Tools',
-        items: [{ label: 'Truth table...', action: () => this.service.truthTableOpen.set(true) }],
+        items: [
+          { label: 'All commands...', shortcut: 'Ctrl+K', action: () => this.service.commandsOpen.set(true) },
+          { label: 'Truth table...', action: () => this.service.truthTableOpen.set(true) },
+        ],
       },
       {
         label: 'Help',
@@ -153,20 +164,29 @@ export class App implements OnInit {
           { label: 'Learn...', shortcut: 'F1', action: () => this.learning.learnOpen.set(true) },
           { label: 'Tour of the window', action: () => this.learning.startTour() },
           { label: '', separator: true },
-          { label: 'Mouse', note: true },
-          { label: '• Toolbox click, then grid click: place (Shift: place more)', note: true },
-          { label: '• Drag from a pin to a pin: wire (a click on the grid adds a bend)', note: true },
-          { label: '• Drag from a wire: a branch of it', note: true },
-          { label: '• Drag a part: move; drag on the grid: select an area', note: true },
-          { label: '• Click a switch / input pin bit: flip it; hold a button', note: true },
-          { label: '• Double-click a chip: open it', note: true },
-          { label: '• Right or middle drag: pan; wheel: zoom; right click: cancel', note: true },
-          { label: 'Touch', note: true },
-          { label: '• Drag on empty space: pan; two fingers: zoom', note: true },
-          { label: 'Wire colours', note: true },
-          { label: '• bright green 1, dark green 0, blue unknown (X), yellow partly known', note: true },
+          { label: 'Keyboard and mouse...', shortcut: '?', action: () => this.service.shortcutsOpen.set(true) },
         ],
       },
+    ];
+  });
+
+  /** What the command list offers: the menus, parts and chips to place, labelled parts and lessons */
+  protected readonly commands = computed<Command[]>(() => {
+    if (!this.service.commandsOpen()) return [];
+    const e = this.editor;
+    const own = ['All commands'];
+    return [
+      ...menuCommands(this.menus()).filter((c) => !own.includes(c.title)),
+      ...allKinds()
+        .filter((k) => k.kind !== 'chip')
+        .map((k) => ({ title: k.name, group: 'Place', run: () => this.service.act((x) => x.startPlacing(k.kind)) })),
+      ...[...e.doc.library.chips.keys()]
+        .filter((name) => e.canPlace(name))
+        .map((name) => ({ title: name, group: 'Place chip', run: () => this.service.act((x) => x.startPlacingChip(name)) })),
+      ...e.current().components
+        .filter((c) => c.label !== '')
+        .map((c) => ({ title: c.label, group: 'Go to', run: () => this.canvas().goTo(c.id) })),
+      ...(this.learning.course()?.lessons ?? []).map((l) => ({ title: l.title, group: 'Lesson', run: () => this.learning.startLesson(l.id) })),
     ];
   });
 
@@ -344,6 +364,10 @@ export class App implements OnInit {
         case 'x': return act((x) => x.cut());
         case 'v': return act((x) => x.paste());
         case 'd': return act((x) => x.duplicate());
+        case 'k':
+          e.preventDefault();
+          this.service.commandsOpen.set(true);
+          return;
         case 'n':
           e.preventDefault();
           return this.newDocument();
@@ -399,6 +423,12 @@ export class App implements OnInit {
         return;
       case '-':
         this.canvas().zoomBy(0.8);
+        return;
+      case '0':
+        this.canvas().zoomTo(1);
+        return;
+      case '?':
+        this.service.shortcutsOpen.set(true);
         return;
       default:
         return;

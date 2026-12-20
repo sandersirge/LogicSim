@@ -90,7 +90,9 @@ Screenshots (the window opens, renders a few frames, saves the picture and close
   --truth-table           show Tools > Truth table (of the selected parts, if any)
   --timing                show View > Timing diagram
   --collapse              collapse both side panels
-  --show WHAT             menu (of what is under --mouse) or text (the selected part's, being edited)
+  --show WHAT             menu (of what is under --mouse) text (the selected part's, being edited),
+                          part (the selected one, in the middle),
+                          commands or shortcuts
   --mouse X,Y             the mouse is at this pixel (what is under it lights up)
 )";
 

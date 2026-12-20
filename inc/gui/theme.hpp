@@ -42,6 +42,8 @@ inline constexpr ImU32 MEMORY = rgb(0xff8f6b);
 inline constexpr ImU32 ARITHMETIC = rgb(0x9bdc5c);
 inline constexpr ImU32 CHIPS = rgb(0x7f93ff);
 
+inline constexpr ImU32 ON_ACCENT = IM_COL32(255, 255, 255, 255); // text on ACCENT_DIM
+
 inline constexpr float RADIUS = 7.f;
 
 // For ImGui's functions that take an ImVec4

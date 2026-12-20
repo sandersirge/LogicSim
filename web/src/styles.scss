@@ -30,6 +30,14 @@
   --arithmetic: #9bdc5c;
   --chips: #7f93ff;
 
+  /* Wires by their value: COLORS of canvas/painter.ts */
+  --wire-one: rgb(92 240 138);
+  --wire-zero: rgb(32 122 78);
+  --wire-unknown: rgb(98 126 255);
+  --wire-partly: rgb(222 184 84);
+  --wire-floating: rgb(112 120 146);
+  --wire-error: rgb(255 92 108);
+
   --on-accent: white;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow: 0 10px 34px rgb(0 0 0 / 45%);

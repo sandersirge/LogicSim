@@ -40,6 +40,10 @@ export class EditorService implements OnDestroy {
   readonly chipDialog = signal(false);
   /** Tools > Truth table is open */
   readonly truthTableOpen = signal(false);
+  /** The command list (Ctrl+K) is open */
+  readonly commandsOpen = signal(false);
+  /** Help > Keyboard and mouse is open */
+  readonly shortcutsOpen = signal(false);
   /** View > Timing diagram is shown */
   readonly timingOpen = signal(false);
   /** A secondary click or long press: the menu for what it was on (in canvas pixels) */

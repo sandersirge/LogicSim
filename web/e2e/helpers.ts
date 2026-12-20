@@ -35,7 +35,7 @@ function escape(text: string): string {
 
 /** The screen position of a grid point on the canvas (after File > New, zoom 1) */
 export async function at(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const box = (await page.locator('app-circuit-canvas canvas').boundingBox())!;
+  const box = (await page.locator('app-circuit-canvas canvas:not(.minimap)').boundingBox())!;
   return { x: box.x + ORIGIN + x * GRID, y: box.y + ORIGIN + y * GRID };
 }
 

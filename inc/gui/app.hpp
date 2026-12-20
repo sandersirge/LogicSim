@@ -2,6 +2,8 @@
 
 // The window: menu bar, simulation toolbar, toolbox on the left, properties on the right, status
 // bar at the bottom and the circuit canvas in the middle.
+#include "core/settings.hpp"
+#include "gui/command_list.hpp"
 #include "gui/editor.hpp"
 #include "gui/learn.hpp"
 #include "gui/lesson_panel.hpp"
@@ -44,13 +46,20 @@ public:
 		std::optional<ImVec2> mouse;      // the mouse is here in the window (for screenshots)
 		bool collapse = false;            // both side panels collapsed (for screenshots)
 		std::string show;                 // for screenshots: "menu" (of what is under the mouse) or
-		                                  // "text" (the selected part's, being edited)
+		                                  // "text" (the selected part's, being edited),
+		                                  // "part" (the selected one, in the middle),
+		                                  // "commands" or "shortcuts"
 	};
 	int run(const Options& options);
 
 private:
 	void loadFonts();
 	void menuBar();
+	std::vector<Menu> menus(); // as they are now; the command list offers the same
+	void openCommands(std::string query = {});
+	void corner(ImVec2 canvasMax);
+	void newCircuit();
+	void saveSettings();
 	void openTruthTable();
 	void toolbar(float y);
 	void toolbox(float y, float height);
@@ -95,6 +104,12 @@ private:
 	float menuHeight_ = 0.f;
 
 	SidePanels panels_;
+	CommandList commandList_;
+	bool shortcutsOpen_ = false; // Help > Keyboard and mouse was picked
+	logic::Settings settings_;
+	std::filesystem::path settingsFile_; // empty: not saved
+	float minimapShown_ = 0.f;
+	std::vector<std::filesystem::path> exampleFiles_;
 	float timingShown_ = 0.f;
 	// The toolbox's search field
 	std::string search_;

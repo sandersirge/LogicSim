@@ -9,10 +9,12 @@ import {
 import { Component as Part, Point, Wire } from '../engine/circuit';
 import { ComponentSpec } from '../engine/components';
 import { EditorService } from '../editor/editor.service';
+import { SettingsService } from '../panels/settings.service';
 import { HoverFade, approach, easeOut } from './animator';
 import {
   Bounds, Camera, GRID, Vec, circuitBounds, cutPath, fittedCamera, localToWorld, pathLength, rotatedSize, wirePath, zoomedAt,
 } from './geometry';
+import { drawMinimap, minimapCamera, outOfView, viewOf } from './minimap';
 import { COLORS, css, drawComponent, drawGrid, mix, noteBox, strokePath, valueColor } from './painter';
 
 const CAMERA_MS = 90; // time constant of zoom and fit easing
@@ -47,6 +49,15 @@ function fieldSize(text: string): { rows: number; cols: number } {
     (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)"
     (pointercancel)="pointerUp($event)" (pointerleave)="leave()" (wheel)="wheel($event)"
     (dblclick)="doubleClick($event)" (contextmenu)="$event.preventDefault()"></canvas>
+    <div class="corner">
+      <canvas #minimap class="minimap" aria-hidden="true" title="The whole circuit: click or drag to move the view"
+              (pointerdown)="minimapDown($event)" (pointermove)="minimapMove($event)"></canvas>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" aria-label="Zoom out" title="Zoom out (-)" (click)="zoomBy(0.8)">−</button>
+        <button type="button" class="percent" aria-label="Zoom to 100%" title="Zoom to 100% (0)" (click)="zoomTo(1)">{{ zoomPercent() }}%</button>
+        <button type="button" aria-label="Zoom in" title="Zoom in (+)" (click)="zoomBy(1.25)">+</button>
+      </div>
+    </div>
     @if (editingBox(); as box) {
       <textarea #text class="in-place" aria-label="Text of the part" spellcheck="false" wrap="off" [class.note]="box.note" [rows]="box.rows" [cols]="box.cols"
                 [style.left.px]="box.x" [style.top.px]="box.y" [style.font-size.px]="box.pixels" [value]="box.text"
@@ -54,10 +65,22 @@ function fieldSize(text: string): { rows: number; cols: number } {
     }`,
   styles: `
     :host { display: block; position: relative; overflow: hidden; touch-action: none; }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    canvas:not(.minimap) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
     canvas.hot { cursor: pointer; }
     canvas.panning { cursor: grabbing; }
     canvas.placing, canvas.wiring { cursor: crosshair; }
+    .corner { position: absolute; right: 12px; bottom: 12px; z-index: 4; display: grid; gap: 8px; justify-items: end; pointer-events: none; > * { pointer-events: auto; } }
+    .minimap {
+      width: 180px; height: 120px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+      cursor: pointer; touch-action: none; transition: opacity var(--slow) ease, visibility var(--slow);
+      &:not(.shown) { opacity: 0; visibility: hidden; }
+    }
+    .zoom {
+      display: flex; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+      button { min-width: 32px; padding: 4px 8px; border-radius: 0; background: none; color: var(--muted); &:hover { color: var(--text); } }
+      .percent { min-width: 54px; font-variant-numeric: tabular-nums; }
+    }
+    @media (max-width: 900px) { .zoom { display: none; } .minimap { width: 120px; height: 84px; } }
     .in-place {
       position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 0.3em 0.6em; resize: none; overflow: hidden;
       font-family: inherit; line-height: 1.2; text-align: center; color: var(--text); background: var(--field);
@@ -73,6 +96,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
 
   readonly service = inject(EditorService);
   readonly editor = this.service.editor;
+  private readonly settings = inject(SettingsService);
   private readonly zone = inject(NgZone);
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private ctx: CanvasRenderingContext2D | null = null;
@@ -100,6 +124,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
   private pointerAt: Vec = { x: 0, y: 0 };
   private light = { at: { x: 0, y: 0 }, strength: 0 };
   private readonly hovered = new HoverFade();
+  private readonly signals = new HoverFade(); // the signal under the pointer, by net
 
   // Gestures
   private pointers = new Map<number, Vec>();
@@ -213,6 +238,68 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     return bounds;
   }
 
+  /** The zoom for the button in the corner */
+  protected readonly zoomPercent = signal(100);
+  private readonly minimapRef = viewChild.required<ElementRef<HTMLCanvasElement>>('minimap');
+  private minimap: Camera | null = null;
+
+  zoomTo(zoom: number): void {
+    this.zoomBy(zoom / this.target.zoom);
+  }
+
+  /** Puts a grid point in the middle of the view, at least at 100% when `close` */
+  private centre(world: Vec, close = false): void {
+    const next = this.target.copy();
+    if (close) next.zoom = Math.max(next.zoom, 1);
+    next.offset = { x: this.width / 2 - world.x * next.scale, y: this.height / 2 - world.y * next.scale };
+    this.target = next;
+    this.velocity = { x: 0, y: 0 };
+  }
+
+  /** Selects a part and shows it in the middle */
+  goTo(id: number): void {
+    const c = this.editor.current().find(id);
+    if (!c) return;
+    const size = rotatedSize(c, this.editor.specOf(c));
+    this.service.act((ed) => {
+      ed.cancel();
+      ed.selected = new Set([id]);
+    });
+    this.centre({ x: c.pos.x + size.x / 2, y: c.pos.y + size.y / 2 }, true);
+  }
+
+  protected minimapDown(e: PointerEvent): void {
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    this.minimapMove(e);
+  }
+
+  protected minimapMove(e: PointerEvent): void {
+    if (e.buttons === 0 || !this.minimap) return;
+    this.centre(this.minimap.toWorld({ x: e.offsetX, y: e.offsetY }));
+  }
+
+  private updateCorner(): void {
+    const percent = Math.round(this.target.zoom * 100);
+    if (percent !== this.zoomPercent()) this.zoomPercent.set(percent);
+    const canvas = this.minimapRef().nativeElement;
+    const bounds = this.settings.minimap() ? circuitBounds(this.editor.current(), this.editor.doc.library) : null;
+    const view = viewOf(this.camera, this.width, this.height);
+    const shown = bounds !== null && outOfView(bounds, view);
+    canvas.classList.toggle('shown', shown);
+    if (!bounds || !shown) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d')!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.minimap = minimapCamera(w, h, bounds);
+    drawMinimap(ctx, w, h, this.minimap, this.editor, view);
+  }
+
   zoomBy(factor: number): void {
     this.target = zoomedAt(this.target, { x: this.width / 2, y: this.height / 2 }, factor);
   }
@@ -246,6 +333,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     const depth = this.editor.editPath.length;
     this.drawnAt.clear();
     this.hovered.clear();
+    this.signals.clear();
     if (depth > this.shownDepth) {
       this.parkedCameras.push(this.target.copy());
       this.fit(false);
@@ -272,6 +360,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     const simulated = performance.now();
     this.moveCamera(dt);
     this.draw(now, dt);
+    this.updateCorner();
     // Visible in the browser's performance tools
     performance.measure('logicsim:simulate', { start, end: simulated });
     performance.measure('logicsim:draw', { start: simulated });
@@ -319,6 +408,8 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
     if (on === 0 && this.light.strength < 0.01) this.light.strength = 0;
     const target = this.pointerOver && this.panning === null && this.pointers.size <= 1 ? this.editor.hoverTarget() : null;
     this.hovered.step(target && `${target.kind} ${target.id}`, dt, this.reduceMotion);
+    const net = this.pointerOver && this.panning === null && this.pointers.size <= 1 ? this.editor.hoverNet() : -1;
+    this.signals.step(net >= 0 ? String(net) : null, dt, this.reduceMotion);
   }
 
   private draw(now: number, dt: number): void {
@@ -354,10 +445,12 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       return wirePath(from, to, bends);
     };
 
-    const lookOf = (id: number) => ({
+    // Tunnels of the signal under the pointer light up with its wires
+    const signalOf = (net: number) => (net >= 0 ? 0.8 * this.signals.level(String(net)) : 0);
+    const lookOf = (id: number, tunnel = false) => ({
       selected: editor.selected.has(id),
       error: editor.errorComponents.has(id),
-      hover: this.hovered.level(`part ${id}`),
+      hover: Math.max(this.hovered.level(`part ${id}`), tunnel ? signalOf(editor.compiled.net(id, 0)) : 0),
     });
     // Notes are cards under the circuit: they never cover a wire or part
     for (const { part, spec } of drawn.values()) {
@@ -376,7 +469,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       if (path.length < 2) return;
       const net = editor.compiled.net(w.from.component, w.from.pin);
       const value = editor.pinValue(w.from.component, w.from.pin);
-      const hover = this.hovered.level(`wire ${i}`);
+      const hover = Math.max(this.hovered.level(`wire ${i}`), signalOf(net));
       const selected = i === editor.selectedWire;
       const width = Math.max(1, (value.width > 1 ? 0.2 : 0.11) * camera.scale) * (1 + 0.4 * hover);
       let screen = path.map((p) => camera.toScreen(p));
@@ -432,7 +525,7 @@ export class CircuitCanvas implements AfterViewInit, OnDestroy {
       if (part.kind === 'led') level = animator.level(id, editor.pinValue(id, 0).isOne ? 1 : 0, dt);
       else if (part.kind === 'switch') level = animator.level(id, part.props.value & 1, dt);
       drawComponent(ctx, camera, part, spec, {
-        ...lookOf(id),
+        ...lookOf(id, part.kind === 'tunnel'),
         pinValue: (pin) => editor.pinValue(id, pin),
         glow: animator.glow(id, now),
         level,

@@ -66,6 +66,18 @@ describe('editor', () => {
     expect(e.hoverTarget()).toBeNull();
   });
 
+  it('lights up the whole signal under the pointer, through tunnels', () => {
+    const { e, sw, led } = switchAndLed();
+    const net = e.compiled.net(sw, 0);
+    e.pointerMove({ x: 4, y: 1.1 }, false);
+    expect(e.hoverNet()).toBe(net);
+    expect(e.hoverText()).toBe('Signal of Switch, pin out: 0');
+    e.pointerMove(pin(e, led, 'in'), false);
+    expect(e.hoverNet()).toBe(net);
+    e.pointerMove({ x: 1, y: 1 }, false);
+    expect(e.hoverNet()).toBe(-1); // a part, not a signal
+  });
+
   it('nudges the selection, several steps in a row as one undo step', () => {
     const { e, sw, led } = switchAndLed();
     e.selected = new Set([sw]);

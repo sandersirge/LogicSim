@@ -118,6 +118,15 @@ public:
 		canvasMax_ = max;
 	}
 	void fitView();
+	void zoomBy(float factor); // around the middle of the view
+	// Selects a part and shows it in the middle, at least at 100%
+	void goTo(int id);
+	// Whether the overview has something to show: part of the circuit is out of view
+	bool partsOutOfView() const;
+	// The overview between min and max: the whole circuit, and a frame around what is in view.
+	void drawMinimap(ImDrawList* list, ImVec2 min, ImVec2 max) const;
+	// A click there: that place moves to the middle of the view
+	void minimapClicked(ImVec2 min, ImVec2 max, ImVec2 at);
 	const Camera& camera() const { return camera_; }
 
 	// --- Simulation
@@ -178,6 +187,8 @@ public:
 		auto operator<=>(const HoverTarget&) const = default;
 	};
 	std::optional<HoverTarget> hoverTarget() const;
+	// The signal under the mouse (of a pin or wire): all of it lights up; -1 for none
+	int hoverNet() const;
 	// The mouse is over the canvas, not over a panel or menu: what is under it lights up
 	void setMouseOver(bool over) { mouseOver_ = over; }
 	// Text for the status bar about the thing under the mouse
@@ -238,6 +249,10 @@ private:
 	// Moves the light towards the mouse and fades what is hovered, by one frame
 	void updateHover();
 	float hoverOf(bool wire, int id) const;
+	float signalHover(int net) const;
+	// Every part (with room for its label) and bend; nullopt when there are none
+	std::optional<Bounds> circuitBounds() const;
+	void centre(ImVec2 world);
 	// The wire layout caches: overlaps (after the netlist or positions change) and junction dots
 	// (also while dragging)
 	void findOverlaps();
@@ -285,6 +300,7 @@ private:
 	bool mouseOver_ = false;
 	Spotlight light_;
 	std::map<HoverTarget, float> hovered_; // how much each is lit, 0..1
+	std::map<int, float> signals_;         // and each net under the mouse
 	std::vector<std::string> hoverPath_;   // the chips open when they were
 	Mode mode_ = Mode::Idle;
 	Mode beforePan_ = Mode::Idle;

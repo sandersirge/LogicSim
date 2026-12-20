@@ -1437,35 +1437,115 @@ bool Editor::keyPressed(const sf::Event::KeyPressed& key) {
 		return true;
 	case Key::Add:
 	case Key::Equal:
-		camera_.zoomAt({(canvasMin_.x + canvasMax_.x) / 2, (canvasMin_.y + canvasMax_.y) / 2}, 1.25f);
+		zoomBy(1.25f);
 		return true;
 	case Key::Subtract:
 	case Key::Hyphen:
-		camera_.zoomAt({(canvasMin_.x + canvasMax_.x) / 2, (canvasMin_.y + canvasMax_.y) / 2}, 0.8f);
+		zoomBy(0.8f);
+		return true;
+	case Key::Num0:
+	case Key::Numpad0:
+		zoomBy(1.f / camera_.zoom);
 		return true;
 	default:
 		return false;
 	}
 }
 
-void Editor::fitView() {
+std::optional<Bounds> Editor::circuitBounds() const {
 	if (current().components.empty()) {
-		camera_.zoom = 1.f;
-		camera_.offset = {canvasMin_.x + 2 * GRID, canvasMin_.y + 2 * GRID};
-		return;
+		return std::nullopt;
 	}
-	Bounds layout{1e9f, 1e9f, -1e9f, -1e9f};
+	Bounds bounds{1e9f, 1e9f, -1e9f, -1e9f};
 	for (const Component& c : current().components) {
 		ImVec2 size = rotatedSize(c, specOf(c));
 		float x = static_cast<float>(c.pos.x), y = static_cast<float>(c.pos.y);
-		layout.add({x, y - 1.f}, {x + size.x, y + size.y}); // room for labels
+		bounds.add({x, y - 1.f}, {x + size.x, y + size.y}); // room for labels
 	}
 	for (const Wire& w : current().wires) {
 		for (Point b : w.bends) {
 			ImVec2 at{static_cast<float>(b.x), static_cast<float>(b.y)};
-			layout.add(at, at);
+			bounds.add(at, at);
 		}
 	}
+	return bounds;
+}
+
+void Editor::centre(ImVec2 world) {
+	camera_.offset = {(canvasMin_.x + canvasMax_.x) / 2 - world.x * camera_.scale(),
+	                  (canvasMin_.y + canvasMax_.y) / 2 - world.y * camera_.scale()};
+}
+
+void Editor::zoomBy(float factor) {
+	camera_.zoomAt({(canvasMin_.x + canvasMax_.x) / 2, (canvasMin_.y + canvasMax_.y) / 2}, factor);
+}
+
+void Editor::goTo(int id) {
+	const Component* c = current().find(id);
+	if (c == nullptr) {
+		return;
+	}
+	cancel();
+	selected_ = {id};
+	camera_.zoom = std::max(camera_.zoom, 1.f);
+	ImVec2 size = rotatedSize(*c, specOf(*c));
+	centre({static_cast<float>(c->pos.x) + size.x / 2, static_cast<float>(c->pos.y) + size.y / 2});
+}
+
+bool Editor::partsOutOfView() const {
+	std::optional<Bounds> bounds = circuitBounds();
+	ImVec2 a = camera_.toWorld(canvasMin_), b = camera_.toWorld(canvasMax_);
+	return bounds && outOfView(*bounds, {a.x, a.y, b.x, b.y});
+}
+
+void Editor::minimapClicked(ImVec2 min, ImVec2 max, ImVec2 at) {
+	if (std::optional<Bounds> bounds = circuitBounds()) {
+		centre(minimapCamera(min, max, *bounds).toWorld(at));
+	}
+}
+
+void Editor::drawMinimap(ImDrawList* list, ImVec2 min, ImVec2 max) const {
+	std::optional<Bounds> bounds = circuitBounds();
+	if (!bounds) {
+		return;
+	}
+	const Camera map = minimapCamera(min, max, *bounds);
+	list->AddRectFilled(min, max, ImGui::GetColorU32(colors::CANVAS), theme::RADIUS);
+	list->PushClipRect(min, max, true);
+	for (const Wire& w : current().wires) {
+		std::vector<Point> path = wirePath(current(), doc_.library, w);
+		ImU32 color = withAlpha(valueColor(pinValue(w.from.component, w.from.pin)), 0.8f);
+		for (size_t i = 1; i < path.size(); i++) {
+			list->AddLine(map.toScreen(path[i - 1]), map.toScreen(path[i]), ImGui::GetColorU32(color));
+		}
+	}
+	for (const Component& c : current().components) {
+		ImVec2 size = rotatedSize(c, specOf(c)), at = map.toScreen(c.pos);
+		ImU32 hue =
+		    withAlpha(categoryColor(logic::info(c.kind).category), c.kind == Kind::Text ? 0.35f : 0.85f);
+		list->AddRectFilled(
+		    at, {at.x + std::max(1.5f, size.x * map.scale()), at.y + std::max(1.5f, size.y * map.scale())},
+		    ImGui::GetColorU32(selected_.contains(c.id) ? colors::SELECTED : hue));
+	}
+	ImVec2 a = map.toScreen(camera_.toWorld(canvasMin_)), b = map.toScreen(camera_.toWorld(canvasMax_));
+	a = {std::max(a.x, min.x + 1.f), std::max(a.y, min.y + 1.f)};
+	b = {std::min(b.x, max.x - 1.f), std::min(b.y, max.y - 1.f)};
+	if (a.x < b.x && a.y < b.y) {
+		list->AddRectFilled(a, b, ImGui::GetColorU32(withAlpha(colors::SELECTED, 0.1f)));
+		list->AddRect(a, b, ImGui::GetColorU32(withAlpha(colors::SELECTED, 0.9f)), 0.f, 0, 1.5f);
+	}
+	list->PopClipRect();
+	list->AddRect(min, max, ImGui::GetColorU32(theme::LINE), theme::RADIUS);
+}
+
+void Editor::fitView() {
+	std::optional<Bounds> bounds = circuitBounds();
+	if (!bounds) {
+		camera_.zoom = 1.f;
+		camera_.offset = {canvasMin_.x + 2 * GRID, canvasMin_.y + 2 * GRID};
+		return;
+	}
+	const Bounds layout = *bounds;
 	camera_ = fittedCamera(canvasMin_, canvasMax_, layout, [&](float scale) {
 		Bounds drawn = layout;
 		for (const Component& c : current().components) {
@@ -1545,6 +1625,7 @@ std::optional<Editor::HoverTarget> Editor::hoverTarget() const {
 void Editor::updateHover() {
 	if (hoverPath_ != editPath_) {
 		hovered_.clear(); // the same ids are other parts there
+		signals_.clear();
 		hoverPath_ = editPath_;
 	}
 	if (light_.strength == 0.f) {
@@ -1557,11 +1638,38 @@ void Editor::updateHover() {
 	if (target) {
 		hovered_.try_emplace(*target, 0.f);
 	}
-	for (auto it = hovered_.begin(); it != hovered_.end();) {
-		float goal = target == it->first ? 1.f : 0.f;
-		it->second = theme::approach(it->second, goal);
-		it = it->second == 0.f ? hovered_.erase(it) : std::next(it);
+	const int net = hoverNet();
+	if (net >= 0) {
+		signals_.try_emplace(net, 0.f);
 	}
+	auto fade = [](auto& levels, const auto& lit) {
+		for (auto it = levels.begin(); it != levels.end();) {
+			it->second = theme::approach(it->second, lit(it->first) ? 1.f : 0.f);
+			it = it->second == 0.f ? levels.erase(it) : std::next(it);
+		}
+	};
+	fade(hovered_, [&](const HoverTarget& t) { return target == t; });
+	fade(signals_, [&](int n) { return n == net; });
+}
+
+int Editor::hoverNet() const {
+	if (!mouseOver_ || (mode_ != Mode::Idle && mode_ != Mode::Wiring)) {
+		return -1;
+	}
+	if (std::optional<PinRef> pin = pinAt(mouseWorld())) {
+		return compiled_.net(pin->component, pin->pin);
+	}
+	std::optional<HoverTarget> target = hoverTarget();
+	if (!target || !target->wire) {
+		return -1;
+	}
+	const PinRef from = current().wires[static_cast<size_t>(target->id)].from;
+	return compiled_.net(from.component, from.pin);
+}
+
+float Editor::signalHover(int net) const {
+	auto it = signals_.find(net);
+	return it == signals_.end() ? 0.f : 0.8f * it->second;
 }
 
 float Editor::hoverOf(bool wire, int id) const {
@@ -1579,6 +1687,9 @@ void Editor::draw(ImDrawList* list) {
 		look.selected = selected_.contains(c.id);
 		look.error = errorComponents_.contains(c.id);
 		look.hover = hoverOf(false, c.id);
+		if (c.kind == Kind::Tunnel) { // it lights up with the wires of its signal
+			look.hover = std::max(look.hover, signalHover(compiled_.net(c.id, 0)));
+		}
 		look.pinValue = [this, id = c.id](int pin) { return pinValue(id, pin); };
 		drawComponent(list, camera_, c, specOf(c), look, doc_.library);
 	};
@@ -1604,7 +1715,7 @@ void Editor::draw(ImDrawList* list) {
 		float thickness = v.width > 1 ? 0.2f : 0.11f;
 		int net = compiled_.net(w.from.component, w.from.pin);
 		ImU32 color = net >= 0 && sim_.conflict(net) != 0 ? colors::ERROR : valueColor(v);
-		float hover = hoverOf(true, static_cast<int>(i));
+		float hover = std::max(hoverOf(true, static_cast<int>(i)), signalHover(net));
 		constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
 		thickness = std::max(1.f / camera_.scale(), thickness) * (1.f + 0.4f * hover);
 		auto under = [&](float units, float pixels) {
@@ -1758,6 +1869,21 @@ std::string Editor::hoverText() const {
 	}
 	if (mode_ != Mode::Moving && overlapAt(world) >= 0) {
 		return "Wires of different signals lie on top of each other here: they are not connected";
+	}
+	if (int wire = wireAt(world); wire >= 0) {
+		const PinRef from = current().wires[static_cast<size_t>(wire)].from;
+		if (const Component* c = current().find(from.component)) {
+			Value v = pinValue(from.component, from.pin);
+			std::string name = !c->label.empty()       ? c->label
+			                   : c->kind == Kind::Chip ? c->props.chip
+			                                           : std::string(logic::info(c->kind).name);
+			ComponentSpec spec = specOf(*c);
+			std::string pin = from.pin >= 0 && from.pin < static_cast<int>(spec.pins.size())
+			                      ? spec.pins[static_cast<size_t>(from.pin)].name
+			                      : "?";
+			std::string text = std::format("Signal of {}, pin {}: {}", name, pin, v.binary());
+			return v.width > 1 ? text + std::format("  = {}  = {}", v.hex(), v.decimal()) : text;
+		}
 	}
 	return {};
 }

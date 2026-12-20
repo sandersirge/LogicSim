@@ -1060,6 +1060,17 @@ export class Editor {
     return wire >= 0 ? { kind: 'wire', id: wire } : null;
   }
 
+  /** The signal under the pointer (of a pin or wire): all of it lights up; -1 for none */
+  hoverNet(): number {
+    if (this.mode !== 'idle' && this.mode !== 'wiring') return -1;
+    const pin = this.pinAt(this.mouse);
+    if (pin) return this.compiled.net(pin.component, pin.pin);
+    const target = this.hoverTarget();
+    if (target?.kind !== 'wire') return -1;
+    const { from } = this.current().wires[target.id];
+    return this.compiled.net(from.component, from.pin);
+  }
+
   /** Text for the status bar about the thing under the pointer */
   hoverText(): string {
     const world = this.mouse;
@@ -1081,6 +1092,14 @@ export class Editor {
     }
     if (this.mode !== 'moving' && this.overlaps.some((s) => distanceToSegment(world, s.a, s.b) < 0.3)) {
       return 'Wires of different signals lie on top of each other here: they are not connected';
+    }
+    const wire = this.current().wires[this.wireAt(world)];
+    const source = wire && this.current().find(wire.from.component);
+    if (source) {
+      const v = this.pinValue(wire.from.component, wire.from.pin);
+      const name = source.label || (source.kind === 'chip' ? source.props.chip : info(source.kind).name);
+      const more = v.width > 1 ? `  = ${v.hex()}  = ${v.decimal()}` : '';
+      return `Signal of ${name}, pin ${this.specOf(source).pins[wire.from.pin]?.name ?? '?'}: ${v.binary()}${more}`;
     }
     return '';
   }

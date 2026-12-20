@@ -223,6 +223,21 @@ void Bounds::add(ImVec2 min, ImVec2 max) {
 	y1 = std::max(y1, max.y);
 }
 
+Camera minimapCamera(ImVec2 min, ImVec2 max, const Bounds& bounds) {
+	constexpr float MARGIN = 8.f; // pixels around the circuit
+	const float w = std::max(bounds.x1 - bounds.x0, 1.f), h = std::max(bounds.y1 - bounds.y0, 1.f);
+	Camera camera;
+	camera.zoom = std::min((max.x - min.x - 2 * MARGIN) / w, (max.y - min.y - 2 * MARGIN) / h) / GRID;
+	camera.offset = {(min.x + max.x) / 2 - (bounds.x0 + bounds.x1) / 2 * camera.scale(),
+	                 (min.y + max.y) / 2 - (bounds.y0 + bounds.y1) / 2 * camera.scale()};
+	return camera;
+}
+
+bool outOfView(const Bounds& bounds, const Bounds& view) {
+	return bounds.x0 < view.x0 - 1.f || bounds.y0 < view.y0 - 1.f || bounds.x1 > view.x1 + 1.f ||
+	       bounds.y1 > view.y1 + 1.f;
+}
+
 Camera fittedCamera(ImVec2 min, ImVec2 max, const Bounds& layout,
                     const std::function<Bounds(float scale)>& drawnAt) {
 	constexpr float MARGIN = 1.5f;                                 // grid units around the circuit

@@ -108,6 +108,18 @@ void nudgeAndMenuTest() {
 	}
 	check(placed && e.selection().size() == 2, "paste here puts the corner under the mouse");
 
+	// The map in the corner, and what it takes to see the whole circuit again
+	const gui::Camera map = gui::minimapCamera({0.f, 0.f}, {180.f, 120.f}, {-10.f, 5.f, 90.f, 45.f});
+	check(std::abs(map.toScreen(ImVec2{-10.f, 5.f}).x - 8.f) < 0.01f &&
+	          std::abs(map.toScreen(ImVec2{40.f, 25.f}).y - 60.f) < 0.01f,
+	      "the overview shows the whole circuit, centred");
+	e.setCanvas({0.f, 0.f}, {800.f, 600.f});
+	e.fitView();
+	check(!e.partsOutOfView(), "no overview while everything is in view");
+	e.goTo(sw);
+	e.zoomBy(8.f);
+	check(e.partsOutOfView() && e.selection() == std::set<int>{sw}, "zoomed in on a part");
+
 	e.setText(sw, "A");
 	check(e.textOf(sw) == "A" && e.circuit().find(sw)->label == "A", "the label is edited in place");
 	e.undo();

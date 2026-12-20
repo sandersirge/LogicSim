@@ -87,6 +87,13 @@ App::App(std::filesystem::path programDir)
 	theme::apply();
 	loadFonts();
 	dialogDir_ = examplesDir();
+	std::error_code error;
+	for (const auto& entry : std::filesystem::directory_iterator(examplesDir(), error)) {
+		if (entry.path().extension() == ".json") {
+			exampleFiles_.push_back(entry.path());
+		}
+	}
+	std::ranges::sort(exampleFiles_);
 	std::filesystem::path settings = logic::settingsFolder();
 	learn_.emplace(dataDir("lessons"), settings.empty() ? settings : settings / "progress.json");
 }
@@ -586,172 +593,256 @@ void App::messageDialog() {
 
 // ------------------------------------------------------------------------------------ Panels
 
+std::vector<Menu> App::menus() {
+	const bool selection = editor_.hasSelection();
+	const bool one = editor_.selection().size() == 1 && editor_.canEditText(*editor_.selection().begin());
+	const MenuItem line;
+	std::vector<MenuItem> examples;
+	for (const std::filesystem::path& file : exampleFiles_) {
+		examples.push_back({.label = file.stem().string(),
+		                    .action = [this, file] { guarded([this, file] { openFile(file); }); }});
+	}
+	return {
+	    {"File",
+	     {{.label = "New", .shortcut = "Ctrl+N", .action = [this] { newCircuit(); }},
+	      {.label = "Open...",
+	       .shortcut = "Ctrl+O",
+	       .action = [this] { guarded([this] { showFileDialog(FileTask::Open); }); }},
+	      {.label = "Examples", .enabled = !examples.empty(), .items = examples},
+	      line,
+	      {.label = "Save", .shortcut = "Ctrl+S", .action = [this] { saveOrAsk(); }},
+	      {.label = "Save as...",
+	       .shortcut = "Ctrl+Shift+S",
+	       .action = [this] { showFileDialog(FileTask::Save); }},
+	      line,
+	      {.label = "Import chips...",
+	       .action = [this] { showFileDialog(FileTask::ImportChips); },
+	       .tooltip = "Add the chips of another circuit or chip library file"},
+	      {.label = "Export chips...",
+	       .action = [this] { showFileDialog(FileTask::ExportChips); },
+	       .enabled = !editor_.document().library.chips.empty(),
+	       .tooltip = "Save all chips of this circuit as a chip library"},
+	      line,
+	      {.label = "Quit",
+	       .shortcut = "Ctrl+Q",
+	       .action = [this] { guarded([this] { window_.close(); }); }}}},
+	    {"Edit",
+	     {{.label = "Undo",
+	       .shortcut = "Ctrl+Z",
+	       .action = [this] { editor_.undo(); },
+	       .enabled = editor_.canUndo()},
+	      {.label = "Redo",
+	       .shortcut = "Ctrl+Y",
+	       .action = [this] { editor_.redo(); },
+	       .enabled = editor_.canRedo()},
+	      line,
+	      {.label = "Cut", .shortcut = "Ctrl+X", .action = [this] { editor_.cut(); }, .enabled = selection},
+	      {.label = "Copy",
+	       .shortcut = "Ctrl+C",
+	       .action = [this] { editor_.copySelection(); },
+	       .enabled = selection},
+	      {.label = "Paste",
+	       .shortcut = "Ctrl+V",
+	       .action = [this] { editor_.paste(); },
+	       .enabled = editor_.canPaste()},
+	      {.label = "Duplicate",
+	       .shortcut = "Ctrl+D",
+	       .action = [this] { editor_.duplicate(); },
+	       .enabled = selection},
+	      {.label = "Delete",
+	       .shortcut = "Del",
+	       .action = [this] { editor_.deleteSelection(); },
+	       .enabled = selection},
+	      {.label = "Rotate",
+	       .shortcut = "R",
+	       .action = [this] { editor_.rotateSelection(); },
+	       .enabled = selection || editor_.placing()},
+	      {.label = "Edit label", .shortcut = "F2", .action = [this] { editor_.editText(); }, .enabled = one},
+	      line,
+	      {.label = "Tidy wires",
+	       .action = [this] { editor_.tidyWires(); },
+	       .enabled = editor_.canTidy(),
+	       .tooltip = "Route the selected wires (and the wires between selected parts) again, around parts "
+	                  "and other signals' wires"},
+	      {.label = "Select all", .shortcut = "Ctrl+A", .action = [this] { editor_.selectAll(); }}}},
+	    {"Simulation",
+	     {{.label = editor_.running() ? "Pause" : "Run",
+	       .shortcut = "Space",
+	       .action = [this] { editor_.setRunning(!editor_.running()); }},
+	      {.label = "Step one tick", .shortcut = ".", .action = [this] { editor_.stepTick(); }},
+	      {.label = "Step one event", .action = [this] { editor_.stepEvent(); }},
+	      {.label = "Reset (power on)", .action = [this] { editor_.resetSimulation(); }}}},
+	    {"View",
+	     {{.label = "Fit circuit", .shortcut = "F", .action = [this] { editor_.fitView(); }},
+	      {.label = "Zoom in", .shortcut = "+", .action = [this] { editor_.zoomBy(1.25f); }},
+	      {.label = "Zoom out", .shortcut = "-", .action = [this] { editor_.zoomBy(0.8f); }},
+	      {.label = "Zoom to 100%",
+	       .shortcut = "0",
+	       .action = [this] { editor_.zoomBy(1.f / editor_.camera().zoom); }},
+	      line,
+	      {.label = "Overview of large circuits",
+	       .action =
+	           [this] {
+		           settings_.minimap = !settings_.minimap;
+		           saveSettings();
+	           },
+	       .checked = settings_.minimap,
+	       .tooltip = "A small map in the corner while part of the circuit is out of view"},
+	      {.label = "Timing diagram",
+	       .action = [this] { timing_.open = !timing_.open; },
+	       .checked = timing_.open,
+	       .tooltip = "Chosen signals over time, under the canvas"},
+	      {.label = "Toolbox",
+	       .shortcut = "T",
+	       .action = [this] { panels_.toggle(PanelSide::Left); },
+	       .checked = panels_.open(PanelSide::Left)},
+	      {.label = "Properties",
+	       .shortcut = "P",
+	       .action = [this] { panels_.toggle(PanelSide::Right); },
+	       .checked = panels_.open(PanelSide::Right)},
+	      {.label = "Search parts", .shortcut = "S", .action = [this] { focusSearch(); }}}},
+	    {"Tools",
+	     {{.label = "All commands...", .shortcut = "Ctrl+K", .action = [this] { openCommands(); }},
+	      {.label = "Truth table...",
+	       .shortcut = "Ctrl+T",
+	       .action = [this] { openTruthTable(); },
+	       .tooltip = "Every combination of the inputs and what the outputs show (of the selected parts, "
+	                  "if any are selected)"}}},
+	    {"Help",
+	     {{.label = "Learn...", .shortcut = "F1", .action = [this] { learn_->open(); }},
+	      {.label = "Tour of the window", .action = [this] { startTour(); }},
+	      line,
+	      {.label = "Keyboard and mouse...", .shortcut = "?", .action = [this] { shortcutsOpen_ = true; }},
+	      {.label = "About LogicSim", .action = [this] { aboutOpen_ = true; }}}},
+	};
+}
+
+void App::newCircuit() {
+	guarded([this] {
+		editor_.newDocument();
+		lesson_.reset();
+	});
+}
+
 void App::menuBar() {
 	if (!ImGui::BeginMainMenuBar()) {
 		return;
 	}
 	menuHeight_ = ImGui::GetWindowSize().y;
-	if (ImGui::BeginMenu("File")) {
-		if (ImGui::MenuItem("New", "Ctrl+N")) {
-			guarded([this] {
-				editor_.newDocument();
-				lesson_.reset();
-			});
-		}
-		if (ImGui::MenuItem("Open...", "Ctrl+O")) {
-			guarded([this] { showFileDialog(FileTask::Open); });
-		}
-		if (ImGui::BeginMenu("Examples")) {
-			std::error_code error;
-			std::vector<std::filesystem::path> files;
-			for (const auto& entry : std::filesystem::directory_iterator(examplesDir(), error)) {
-				if (entry.path().extension() == ".json") {
-					files.push_back(entry.path());
+	std::function<void()> picked;
+	auto draw = [&](auto&& self, const std::vector<MenuItem>& items) -> void {
+		for (const MenuItem& item : items) {
+			if (!item.items.empty()) {
+				if (ImGui::BeginMenu(item.label.c_str(), item.enabled)) {
+					self(self, item.items);
+					ImGui::EndMenu();
+				}
+			} else if (item.label.empty()) {
+				ImGui::Separator();
+			} else {
+				const char* shortcut = item.shortcut.empty() ? nullptr : item.shortcut.c_str();
+				if (ImGui::MenuItem(item.label.c_str(), shortcut, item.checked, item.enabled)) {
+					picked = item.action;
+				}
+				if (!item.tooltip.empty()) {
+					ImGui::SetItemTooltip("%s", item.tooltip.c_str());
 				}
 			}
-			std::ranges::sort(files);
-			if (files.empty()) {
-				ImGui::TextDisabled("No examples found");
-			}
-			for (const std::filesystem::path& file : files) {
-				if (ImGui::MenuItem(file.stem().string().c_str())) {
-					guarded([this, file] { openFile(file); });
-				}
-			}
+		}
+	};
+	for (const Menu& menu : menus()) {
+		if (ImGui::BeginMenu(menu.label.c_str())) {
+			draw(draw, menu.items);
 			ImGui::EndMenu();
 		}
-		ImGui::Separator();
-		if (ImGui::MenuItem("Save", "Ctrl+S")) {
-			saveOrAsk();
-		}
-		if (ImGui::MenuItem("Save as...", "Ctrl+Shift+S")) {
-			showFileDialog(FileTask::Save);
-		}
-		ImGui::Separator();
-		if (ImGui::MenuItem("Import chips...")) {
-			showFileDialog(FileTask::ImportChips);
-		}
-		ImGui::SetItemTooltip("Add the chips of another circuit or chip library file");
-		if (ImGui::MenuItem("Export chips...", nullptr, false, !editor_.document().library.chips.empty())) {
-			showFileDialog(FileTask::ExportChips);
-		}
-		ImGui::SetItemTooltip("Save all chips of this circuit as a chip library");
-		ImGui::Separator();
-		if (ImGui::MenuItem("Quit", "Ctrl+Q")) {
-			guarded([this] { window_.close(); });
-		}
-		ImGui::EndMenu();
-	}
-	if (ImGui::BeginMenu("Edit")) {
-		if (ImGui::MenuItem("Undo", "Ctrl+Z", false, editor_.canUndo())) {
-			editor_.undo();
-		}
-		if (ImGui::MenuItem("Redo", "Ctrl+Y", false, editor_.canRedo())) {
-			editor_.redo();
-		}
-		ImGui::Separator();
-		if (ImGui::MenuItem("Cut", "Ctrl+X", false, editor_.hasSelection())) {
-			editor_.cut();
-		}
-		if (ImGui::MenuItem("Copy", "Ctrl+C", false, editor_.hasSelection())) {
-			editor_.copySelection();
-		}
-		if (ImGui::MenuItem("Paste", "Ctrl+V", false, editor_.canPaste())) {
-			editor_.paste();
-		}
-		if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, editor_.hasSelection())) {
-			editor_.duplicate();
-		}
-		if (ImGui::MenuItem("Delete", "Del", false, editor_.hasSelection())) {
-			editor_.deleteSelection();
-		}
-		if (ImGui::MenuItem("Rotate", "R", false, editor_.hasSelection())) {
-			editor_.rotateSelection();
-		}
-		ImGui::Separator();
-		if (ImGui::MenuItem("Edit label", "F2", false,
-		                    editor_.selection().size() == 1 &&
-		                        editor_.canEditText(*editor_.selection().begin()))) {
-			editor_.editText();
-		}
-		ImGui::Separator();
-		if (ImGui::MenuItem("Tidy wires", nullptr, false, editor_.canTidy())) {
-			editor_.tidyWires();
-		}
-		ImGui::SetItemTooltip(
-		    "Route the selected wires (and the wires between selected parts) again, around parts "
-		    "and other signals' wires");
-		if (ImGui::MenuItem("Select all", "Ctrl+A")) {
-			editor_.selectAll();
-		}
-		ImGui::EndMenu();
-	}
-	if (ImGui::BeginMenu("Simulation")) {
-		if (ImGui::MenuItem(editor_.running() ? "Pause" : "Run", "Space")) {
-			editor_.setRunning(!editor_.running());
-		}
-		if (ImGui::MenuItem("Step one tick", ".")) {
-			editor_.stepTick();
-		}
-		if (ImGui::MenuItem("Step one event")) {
-			editor_.stepEvent();
-		}
-		if (ImGui::MenuItem("Reset (power on)")) {
-			editor_.resetSimulation();
-		}
-		ImGui::EndMenu();
-	}
-	if (ImGui::BeginMenu("View")) {
-		if (ImGui::MenuItem("Fit circuit", "F")) {
-			editor_.fitView();
-		}
-		ImGui::MenuItem("Timing diagram", nullptr, &timing_.open);
-		ImGui::SetItemTooltip("Chosen signals over time, under the canvas");
-		ImGui::Separator();
-		if (ImGui::MenuItem("Toolbox", "T", panels_.open(PanelSide::Left))) {
-			panels_.toggle(PanelSide::Left);
-		}
-		if (ImGui::MenuItem("Properties", "P", panels_.open(PanelSide::Right))) {
-			panels_.toggle(PanelSide::Right);
-		}
-		if (ImGui::MenuItem("Search parts", "S")) {
-			focusSearch();
-		}
-		ImGui::EndMenu();
-	}
-	if (ImGui::BeginMenu("Tools")) {
-		if (ImGui::MenuItem("Truth table...", "Ctrl+T")) {
-			openTruthTable();
-		}
-		ImGui::SetItemTooltip(
-		    "Every combination of the inputs and what the outputs show (of the selected parts, "
-		    "if any are selected)");
-		ImGui::EndMenu();
-	}
-	if (ImGui::BeginMenu("Help")) {
-		if (ImGui::MenuItem("Learn...", "F1")) {
-			learn_->open();
-		}
-		if (ImGui::MenuItem("Tour of the window")) {
-			startTour();
-		}
-		ImGui::Separator();
-		ImGui::TextDisabled("Mouse");
-		ImGui::BulletText("Toolbox click, then grid click: place (Shift: place more)");
-		ImGui::BulletText("Drag from a pin to a pin: wire (click on the grid adds bends)");
-		ImGui::BulletText("Drag a part: move; drag on the grid: select an area");
-		ImGui::BulletText("Click a switch / input pin bit: flip it; hold a button");
-		ImGui::BulletText("Double-click a chip: open it");
-		ImGui::BulletText("Right or middle drag: pan; wheel: zoom; right click: cancel");
-		ImGui::TextDisabled("Wire colours");
-		ImGui::BulletText("bright green 1, dark green 0, blue unknown (X), yellow partly known");
-		ImGui::Separator();
-		if (ImGui::MenuItem("About LogicSim")) {
-			aboutOpen_ = true;
-		}
-		ImGui::EndMenu();
 	}
 	ImGui::EndMainMenuBar();
+	if (picked) {
+		picked();
+	}
+}
+
+void App::openCommands(std::string query) {
+	std::vector<Command> commands = menuCommands(menus());
+	std::erase_if(commands, [](const Command& c) { return c.title == "All commands"; });
+	for (const logic::KindInfo& kind : logic::allKinds()) {
+		if (kind.kind != logic::Kind::Chip) {
+			commands.push_back(
+			    {std::string(kind.name), "Place", "", [this, k = kind.kind] { editor_.startPlacing(k); }});
+		}
+	}
+	for (const auto& [name, chip] : editor_.document().library.chips) {
+		if (editor_.canPlace(name)) {
+			commands.push_back({name, "Place chip", "", [this, name] { editor_.startPlacingChip(name); }});
+		}
+	}
+	for (const Component& c : editor_.circuit().components) {
+		if (!c.label.empty()) {
+			commands.push_back({c.label, "Go to", "", [this, id = c.id] { editor_.goTo(id); }});
+		}
+	}
+	for (const logic::Lesson& lesson : learn_->course().lessons) {
+		commands.push_back({lesson.title, "Lesson", "", [this, id = lesson.id] { startLesson(id); }});
+	}
+	commandList_.open(std::move(commands), std::move(query));
+}
+
+void App::saveSettings() {
+	if (!settingsFile_.empty()) {
+		(void)logic::saveSettingsFile(settingsFile_, settings_); // else they last until the app is closed
+	}
+}
+
+// The overview and the zoom, in the corner of the canvas
+void App::corner(ImVec2 canvasMax) {
+	constexpr float MARGIN = 14.f, WIDTH = 200.f, HEIGHT = 132.f, ZOOM_HEIGHT = 30.f;
+	constexpr ImGuiWindowFlags FLAGS =
+	    ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+	    ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing |
+	    ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBackground;
+	const ImVec2 corner{canvasMax.x - MARGIN - 8.f, canvasMax.y - MARGIN};
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.f, 0.f});
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, {1.f, 1.f});
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {0.f, 0.f});
+
+	constexpr float BUTTON = 32.f, PERCENT = 60.f;
+	const ImVec2 zoomMin{corner.x - 2 * BUTTON - PERCENT, corner.y - ZOOM_HEIGHT};
+	place(zoomMin.x, zoomMin.y, 2 * BUTTON + PERCENT, ZOOM_HEIGHT);
+	ImGui::Begin("Zoom", nullptr, FLAGS);
+	ImGui::GetWindowDrawList()->AddRectFilled(zoomMin, corner, theme::RAISED, theme::RADIUS);
+	ImGui::PushStyleColor(ImGuiCol_Button, {0.f, 0.f, 0.f, 0.f});
+	if (ImGui::Button("-", {BUTTON, ZOOM_HEIGHT})) {
+		editor_.zoomBy(0.8f);
+	}
+	ImGui::SameLine();
+	const std::string percent = std::format("{:.0f}%##percent", editor_.camera().zoom * 100.f);
+	if (ImGui::Button(percent.c_str(), {PERCENT, ZOOM_HEIGHT})) {
+		editor_.zoomBy(1.f / editor_.camera().zoom);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("+", {BUTTON, ZOOM_HEIGHT})) {
+		editor_.zoomBy(1.25f);
+	}
+	ImGui::PopStyleColor();
+	ImGui::GetWindowDrawList()->AddRect(zoomMin, corner, theme::LINE, theme::RADIUS);
+	ImGui::End();
+
+	const bool wanted = settings_.minimap && editor_.partsOutOfView();
+	minimapShown_ = theme::approach(minimapShown_, wanted ? 1.f : 0.f);
+	if (minimapShown_ > 0.f) {
+		const ImVec2 min{corner.x - WIDTH, zoomMin.y - 10.f - HEIGHT}, max{corner.x, zoomMin.y - 10.f};
+		place(min.x, min.y, WIDTH, HEIGHT);
+		ImGui::PushStyleVar(ImGuiStyleVar_Alpha, minimapShown_);
+		ImGui::Begin("Overview", nullptr, FLAGS | (wanted ? 0 : ImGuiWindowFlags_NoInputs));
+		ImGui::InvisibleButton("map", {WIDTH, HEIGHT});
+		if (ImGui::IsItemActive()) {
+			editor_.minimapClicked(min, max, ImGui::GetMousePos());
+		}
+		editor_.drawMinimap(ImGui::GetWindowDrawList(), min, max);
+		ImGui::End();
+		ImGui::PopStyleVar();
+	}
+	ImGui::PopStyleVar(3);
 }
 
 void App::contextMenu() {
@@ -1328,16 +1419,19 @@ bool App::appKey(const sf::Event::KeyPressed& key) {
 		case Key::S:
 			focusSearch();
 			return true;
+		case Key::Slash:
+			if (!key.shift) {
+				return false;
+			}
+			shortcutsOpen_ = true; // ?
+			return true;
 		default:
 			return false;
 		}
 	}
 	switch (key.code) {
 	case Key::N:
-		guarded([this] {
-			editor_.newDocument();
-			lesson_.reset();
-		});
+		newCircuit();
 		return true;
 	case Key::O:
 		guarded([this] { showFileDialog(FileTask::Open); });
@@ -1350,6 +1444,9 @@ bool App::appKey(const sf::Event::KeyPressed& key) {
 		return true;
 	case Key::T:
 		openTruthTable();
+		return true;
+	case Key::K:
+		openCommands();
 		return true;
 	default:
 		return false;
@@ -1376,6 +1473,8 @@ int App::run(const Options& options) {
 		std::filesystem::path settings = logic::settingsFolder();
 		if (!settings.empty()) {
 			panels_.useFile(settings / "layout.json");
+			settingsFile_ = settings / "settings.json";
+			settings_ = logic::loadSettingsFile(settingsFile_);
 		}
 	} else {
 		theme::setAnimated(false); // everything where it ends up, whatever the frame rate
@@ -1403,6 +1502,8 @@ int App::run(const Options& options) {
 	}
 	if (options.show == "text") {
 		editor_.editText();
+	} else if (options.show == "shortcuts") {
+		shortcutsOpen_ = true;
 	}
 	if (options.truthTable) {
 		openTruthTable();
@@ -1484,6 +1585,8 @@ int App::run(const Options& options) {
 		confirmDialog();
 		messageDialog();
 		aboutDialog();
+		commandList_.draw();
+		drawShortcuts(shortcutsOpen_);
 		if (truthTable_.draw()) {
 			openTruthTable();
 		}
@@ -1505,6 +1608,7 @@ int App::run(const Options& options) {
 		panels_.drawEdge(PanelSide::Left, panelsTop, panelsHeight);
 		panels_.drawEdge(PanelSide::Right, panelsTop, panelsHeight);
 		contextMenu();
+		corner({panels_.canvasRight(), canvasBottom});
 		editor_.textField();
 		editor_.setCanvas({panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom});
 		anchors_["canvas"] = Box{{panels_.canvasLeft(), panelsTop}, {panels_.canvasRight(), canvasBottom}};
@@ -1523,6 +1627,11 @@ int App::run(const Options& options) {
 				editor_.setRunning(false);
 				editor_.runTicks(options.ticks);
 			}
+		}
+		if (frames == 1 && options.show == "part" && editor_.hasSelection()) {
+			editor_.goTo(*editor_.selection().begin());
+		} else if (frames == 1 && options.show == "commands") {
+			openCommands("and"); // now: the windows that appear in the first frame would close it
 		}
 		if (options.screenshot.empty()) {
 			editor_.update(elapsed.asSeconds());
